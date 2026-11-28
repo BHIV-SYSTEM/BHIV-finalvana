@@ -383,6 +383,15 @@
         // Build UI overlays (layer control, legend, status indicator, selector)
         this._injectUIControls();
 
+        // Listen to overview map base layer select dropdown
+        const select = document.getElementById("overviewMapLayerSelect");
+        if (select) {
+          const self = this;
+          select.addEventListener("change", function (e) {
+            self.setBaseLayer(e.target.value);
+          });
+        }
+
         this.updateStatus();
         console.log("[VanaGeo] VANA Geospatial Control Map initialized.");
       } catch (err) {
@@ -393,50 +402,7 @@
     },
 
     _initBaseTiles: function () {
-      const self = this;
-      const tileUrl = VanaGeoConfig.getTileUrl();
-      const attribution = VanaGeoConfig.getAttribution();
-      const hasKey = !!getGeoapifyKey();
-
-      if (this.baseTileLayer) {
-        this.map.removeLayer(this.baseTileLayer);
-      }
-
-      this.baseTileLayer = L.tileLayer(tileUrl, {
-        subdomains: "abcd",
-        attribution: attribution,
-        maxZoom: VanaGeoConfig.maxZoom
-      });
-
-      // Toggle dark styling filter on tiles when using standard OSM
-      if (this.map && this.map.getPanes && this.map.getPanes().tilePane) {
-        const pane = this.map.getPanes().tilePane;
-        if (hasKey) {
-          pane.classList.remove("dark-tile-mode");
-        } else {
-          pane.classList.add("dark-tile-mode");
-        }
-      }
-
-      let tileErrors = 0;
-      this.baseTileLayer.on("tileerror", function (error) {
-        tileErrors++;
-        if (tileErrors > 3) {
-          self.mapStatus.provider = "ERROR";
-          self.updateStatus();
-          self._showTileErrorBanner("Map Provider Tile Error: Check Geoapify configuration or network connectivity.");
-        }
-      });
-
-      this.baseTileLayer.on("load", function () {
-        if (tileErrors === 0) {
-          self.mapStatus.provider = hasKey ? "GEOAPIFY_ONLINE" : "OSM_FALLBACK";
-          self.updateStatus();
-          self._hideTileErrorBanner();
-        }
-      });
-
-      this.baseTileLayer.addTo(this.map);
+      this.setBaseLayer(this.currentBaseLayerType || "dark");
     },
 
     _showTileErrorBanner: function (msg) {
@@ -806,7 +772,9 @@
         layerPanel.className = "geo-layer-panel"; layerPanel.style.display = "none";
         layerPanel.innerHTML = '<div class="geo-layer-header">' +
             '<span>Map Layers</span>' +
-            '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>' +
+            '<button type="button" class="geo-layer-close-btn" onclick="window.VanaGeoEngine.toggleLayerPanel()" style="background:none;border:none;color:#647A71;cursor:pointer;padding:2px;display:flex;align-items:center;" title="Close layer panel">' +
+              '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>' +
+            '</button>' +
           '</div>' +
           '<div class="geo-layer-group-title">Active Layers</div>' +
           '<div class="geo-layer-item">' +
@@ -827,6 +795,13 @@
             '<label class="geo-layer-label">' +
               '<input type="checkbox" id="chkLayerAlerts" checked onchange="window.VanaGeoEngine.toggleLayer(\'alerts\', this.checked)">' +
               '<span>Active Alerts</span>' +
+            '</label>' +
+            '<span class="geo-layer-badge active">Active</span>' +
+          '</div>' +
+          '<div class="geo-layer-item">' +
+            '<label class="geo-layer-label">' +
+              '<input type="checkbox" id="chkLayerBoundaries" checked onchange="window.VanaGeoEngine.toggleLayer(\'boundaries\', this.checked)">' +
+              '<span>State & Forest Boundary</span>' +
             '</label>' +
             '<span class="geo-layer-badge active">Active</span>' +
           '</div>' +
@@ -892,6 +867,101 @@
     },
 
     // ── 7. ACTIONS & NAVIGATION ─────────────────────────────────────────
+    toggleLayerPanel: function () {
+      let panel = document.getElementById("geoLayerPanel");
+      if (!panel) {
+        this._injectUIControls();
+        panel = document.getElementById("geoLayerPanel");
+      }
+      if (!panel) return;
+
+      const isOpen = panel.classList.toggle("open");
+      panel.style.display = isOpen ? "block" : "none";
+      const layerBtn = document.getElementById("btnMapLayersToggle");
+      if (layerBtn) {
+        layerBtn.classList.toggle("active", isOpen);
+      }
+    },
+
+    setBaseLayer: function (layerType) {
+      if (!this.map) return;
+      layerType = (layerType || "dark").toLowerCase();
+      this.currentBaseLayerType = layerType;
+
+      const self = this;
+      const key = getGeoapifyKey();
+      let tileUrl = "";
+      let attribution = "";
+      let subdomains = "abcd";
+
+      if (layerType === "satellite") {
+        tileUrl = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+        attribution = 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and GIS User Community';
+        subdomains = "";
+      } else if (layerType === "terrain") {
+        tileUrl = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}";
+        attribution = 'Tiles &copy; Esri &mdash; Sources: Esri, USGS, NOAA';
+        subdomains = "";
+      } else {
+        // "dark" (Dark Matter)
+        if (key) {
+          tileUrl = "https://maps.geoapify.com/v1/tile/dark-matter-dark-grey/{z}/{x}/{y}.png?apiKey=" + encodeURIComponent(key);
+          attribution = 'Powered by <a href="https://www.geoapify.com/" target="_blank">Geoapify</a> | &copy; OpenStreetMap contributors';
+          subdomains = "abcd";
+        } else {
+          tileUrl = "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
+          attribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
+          subdomains = "abcd";
+        }
+      }
+
+      if (this.baseTileLayer) {
+        this.map.removeLayer(this.baseTileLayer);
+        this.baseTileLayer = null;
+      }
+
+      const tileOpts = {
+        attribution: attribution,
+        maxZoom: VanaGeoConfig.maxZoom
+      };
+      if (subdomains) tileOpts.subdomains = subdomains;
+
+      this.baseTileLayer = L.tileLayer(tileUrl, tileOpts);
+
+      if (this.map.getPanes && this.map.getPanes().tilePane) {
+        const pane = this.map.getPanes().tilePane;
+        pane.classList.remove("dark-tile-mode");
+      }
+
+      let tileErrors = 0;
+      this.baseTileLayer.on("tileerror", function () {
+        tileErrors++;
+        if (tileErrors > 5) {
+          self.mapStatus.provider = "ERROR";
+          self.updateStatus();
+        }
+      });
+
+      this.baseTileLayer.on("load", function () {
+        if (tileErrors === 0) {
+          self.mapStatus.provider = key ? "GEOAPIFY_ONLINE" : "CARTO_ONLINE";
+          self.updateStatus();
+          self._hideTileErrorBanner();
+        }
+      });
+
+      this.baseTileLayer.addTo(this.map);
+      if (this.baseTileLayer.bringToBack) {
+        this.baseTileLayer.bringToBack();
+      }
+
+      // Sync select input if present
+      const select = document.getElementById("overviewMapLayerSelect");
+      if (select && select.value !== layerType) {
+        select.value = layerType;
+      }
+    },
+
     toggleLayer: function (layerKey, enabled) {
       this.layerStates[layerKey] = enabled;
       const targetLayer = this.layers[layerKey];

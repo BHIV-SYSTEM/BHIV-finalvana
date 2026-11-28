@@ -1210,6 +1210,13 @@ input[type="submit"]:focus-visible {
   color: #36e879;
 }
 
+.floating-btn.active {
+  background: rgba(34, 197, 94, 0.35);
+  border-color: #22c55e;
+  color: #36e879;
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.45);
+}
+
 /* Bottom Legend Bar overlaid on map */
 .map-overlay-legend {
   position: absolute;

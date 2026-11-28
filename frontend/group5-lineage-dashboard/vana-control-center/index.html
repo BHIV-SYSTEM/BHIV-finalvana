@@ -71,10 +71,10 @@
         <span class="icon-badge">3</span>
       </button>
 
-      <!-- Theme / Sun Icon Button -->
-      <button class="header-icon-btn" title="Display Theme" onclick="if(window.toggleTheme)window.toggleTheme()">
+      <!-- Theme / Sun Icon Button (Hidden pending approval) -->
+      <!-- <button class="header-icon-btn" title="Display Theme" onclick="if(window.toggleTheme)window.toggleTheme()">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
-      </button>
+      </button> -->
 
       <!-- Hidden backward-compatibility elements for app.js -->
       <div style="display:none;" id="legacyHeaderHooks">
@@ -349,9 +349,9 @@
                   <span class="pulse-dot"></span> Live
                 </span>
                 <div class="select-wrapper">
-                  <select class="dark-select-compact" id="overviewMapLayerSelect">
-                    <option value="satellite">Satellite ▾</option>
-                    <option value="dark">Dark Matter</option>
+                  <select class="dark-select-compact" id="overviewMapLayerSelect" onchange="if(window.VanaGeoEngine)window.VanaGeoEngine.setBaseLayer(this.value)" title="Switch Base Map Style">
+                    <option value="dark" selected>Dark Matter</option>
+                    <option value="satellite">Satellite</option>
                     <option value="terrain">Terrain</option>
                   </select>
                 </div>
@@ -370,7 +370,7 @@
                 <button class="floating-btn" onclick="if(window.resetMapExtent)window.resetMapExtent()" title="Recenter Maharashtra">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>
                 </button>
-                <button class="floating-btn" onclick="if(window.VanaGeoEngine)window.VanaGeoEngine.toggleLayerPanel()" title="Toggle Layers">
+                <button class="floating-btn" id="btnMapLayersToggle" onclick="if(window.VanaGeoEngine)window.VanaGeoEngine.toggleLayerPanel()" title="Toggle Layers">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
                 </button>
               </div>
