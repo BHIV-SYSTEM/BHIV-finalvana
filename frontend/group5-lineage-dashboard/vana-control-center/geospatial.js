@@ -765,8 +765,8 @@
       // Ensure relative positioning
       container.style.position = "relative";
 
-      // 1. Layer Control Panel
-      if (!document.getElementById("geoLayerPanel")) {
+      // 1. Layer Control Panel (only inject if toggle button exists)
+      if (document.getElementById("btnMapLayersToggle") && !document.getElementById("geoLayerPanel")) {
         const layerPanel = document.createElement("div");
         layerPanel.id = "geoLayerPanel";
         layerPanel.className = "geo-layer-panel"; layerPanel.style.display = "none";
