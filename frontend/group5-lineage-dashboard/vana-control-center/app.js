@@ -164,8 +164,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   }
 
-  await loadDefaultEvidencePack();
-  await fetchLive();
+  // Parallelize initial static data load & live API intake
+  await Promise.all([
+    loadDefaultEvidencePack(),
+    fetchLive()
+  ]);
 
   // Restore persisted desktop sidebar collapsed state
   if (window.innerWidth > 768) {
@@ -619,6 +622,17 @@ async function fetchLive(targetObservationId) {
   let g2Success = false;
   let g4Success = false;
 
+  // STEP 1 & 1b: Fetch Observation and Dashboard Summary Concurrently
+  const summaryPromise = vanaFetch(`${g1Base}/api/v1/dashboard/summary`, {
+    headers: { "Accept": "application/json" }
+  }).then(async summaryRes => {
+    if (summaryRes.ok) {
+      data.summary = await summaryRes.json();
+    }
+  }).catch(err => {
+    console.warn("[VANA Live Path] Summary endpoint fallback:", err.message);
+  });
+
   // STEP 1: Observation Intake & Canonical Retrieval
   try {
     const g1Res = await vanaFetch(`${g1Base}/observations/${encodeURIComponent(currentObservationId)}`, {
@@ -688,17 +702,8 @@ async function fetchLive(targetObservationId) {
     g1Success = false;
   }
 
-  // STEP 1b: MasterDB Live Aggregate Summary (Authentic SQLite Metrics)
-  try {
-    const summaryRes = await vanaFetch(`${g1Base}/api/v1/dashboard/summary`, {
-      headers: { "Accept": "application/json" }
-    });
-    if (summaryRes.ok) {
-      data.summary = await summaryRes.json();
-    }
-  } catch (err) {
-    console.warn("[VANA Live Path] Summary endpoint fallback:", err.message);
-  }
+  // Await aggregate summary completion
+  await summaryPromise;
 
   // STEP 2: Scientific Context & Decision Resolve (Fail-Closed)
   let g2Ruling = "ABSTAIN";
