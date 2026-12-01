@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vana-config
+  namespace: vana
+data:
+  VANA_ENV: "production"
+  POSTGRES_USER: "vana"
+  POSTGRES_DB: "vana_masterdb"
+  # Replace with the actual public frontend origin.
+  VANA_CORS_ORIGINS: "https://vana.example.com"
+  VANA_G1_URL: "http://vana-masterdb:8000"
+  VANA_BACKEND_URL: "http://vana-auth:8000"
+  VANA_G4_URL: "http://vana-auth:8000"
+  VANA_G2_URL: "https://niyantran.blackholeinfiverse.com"
+  SANSKAR_SERVICE_URL: "http://vana-auth:8000"
+  GROUP1_SERVICE_URL: "http://vana-masterdb:8000"
+  NEXT_PUBLIC_VANA_GROUP2_URL: "https://niyantran.blackholeinfiverse.com/api/group2/context/resolve"
+  NEXT_PUBLIC_VANA_GROUP4_URL: "http://vana-auth:8000"
+  VANA_SESSION_TTL_SECONDS: "86400"
