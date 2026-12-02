@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="login-html">
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="vite-api-url" content="">
   <title>Sign In · VANA Environmental Intelligence Command Center</title>
   <meta name="description"
@@ -13,13 +13,20 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=21">
+  <link rel="stylesheet" href="styles.css?v=60">
   <link rel="icon" type="image/png" sizes="64x64" href="assets/vana-favicon.png">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/vana-favicon-32.png">
   <link rel="shortcut icon" href="favicon.ico">
 
   <style>
     /* Dedicated Page-Level Styling for Standalone Sign In */
+    html.login-html {
+      height: auto !important;
+      min-height: 100dvh !important;
+      overflow-x: hidden !important;
+      overflow-y: auto !important;
+    }
+
     body.login-body {
       background-image:
         radial-gradient(circle at center, rgba(0, 15, 11, 0.42), rgba(0, 10, 8, 0.72)),
@@ -29,21 +36,26 @@
       background-repeat: no-repeat;
       background-attachment: fixed;
       background-color: #030A08;
-      min-height: 100vh;
+      width: 100% !important;
+      height: auto !important;
+      min-height: 100dvh !important;
       display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: center;
-      padding: 32px 16px;
+      justify-content: flex-start;
+      padding: 28px 16px;
       margin: 0;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       color: #E8F0EC;
       box-sizing: border-box;
+      overflow-x: hidden !important;
+      overflow-y: auto !important;
     }
 
     .login-container {
       width: 100%;
       max-width: 480px;
-      margin: 0 auto;
+      margin: auto;
     }
 
     .login-card {
@@ -136,8 +148,122 @@
     }
 
     @media (max-width: 580px) {
+      body.login-body {
+        background-attachment: scroll;
+        padding: 18px 12px;
+      }
+
+      .login-card {
+        padding: 26px 18px 22px;
+        border-radius: 16px;
+      }
+
+      .login-header {
+        margin-bottom: 18px;
+      }
+
+      .login-brand-logo-img {
+        height: 34px;
+      }
+
+      .login-title {
+        font-size: 1.28rem;
+      }
+
+      .login-subtitle {
+        font-size: 0.62rem;
+        letter-spacing: 0.08em;
+      }
+
+      .role-selection-section {
+        margin-top: 18px;
+        margin-bottom: 16px;
+      }
+
       .role-cards-grid {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .role-choice-card {
+        padding: 13px 6px 11px;
+        min-height: 76px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .login-body .form-group {
+        padding: 0;
+        margin-bottom: 15px;
+      }
+
+      .login-input {
+        font-size: 16px;
+        padding: 12px 14px;
+      }
+
+      .login-input.has-toggle {
+        padding-right: 48px;
+      }
+
+      .password-toggle-btn {
+        min-width: 38px;
+        min-height: 38px;
+        right: 6px;
+      }
+
+      .btn-submit {
+        min-height: 46px;
+        margin-top: 18px;
+        font-size: 0.94rem;
+      }
+    }
+
+    @media (max-width: 359px) {
+      body.login-body {
+        padding: 12px 10px;
+      }
+
+      .login-card {
+        padding: 22px 14px 18px;
+      }
+
+      .role-choice-card {
+        padding: 11px 4px 10px;
+      }
+
+      .role-name {
+        font-size: 0.76rem;
+      }
+
+      .role-desc {
+        font-size: 0.63rem;
+      }
+    }
+
+    @media (max-height: 520px) and (max-width: 950px) {
+      body.login-body {
+        background-attachment: scroll;
+        padding: 14px 16px;
+      }
+
+      .login-container {
+        max-width: 560px;
+      }
+
+      .login-card {
+        padding: 20px 22px;
+      }
+
+      .role-cards-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .role-choice-card {
+        padding: 10px 6px;
       }
     }
 
@@ -494,8 +620,8 @@
   </div>
 
   <!-- Load Scripts in Correct Dependency Order -->
-  <script src="config.js?v=21"></script>
-  <script src="admin-auth.js?v=21"></script>
+  <script src="config.js?v=25"></script>
+  <script src="admin-auth.js?v=26"></script>
 
   <script>
     // ── ROLE SELECTION INTERACTIVITY ─────────────────────────────────────────

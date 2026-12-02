@@ -903,15 +903,15 @@
         attribution = 'Tiles &copy; Esri &mdash; Sources: Esri, USGS, NOAA';
         subdomains = "";
       } else {
-        // "dark" (Dark Matter)
+        // "dark" (Geoapify Dark Matter or OpenStreetMap dark-mode fallback)
         if (key) {
           tileUrl = "https://maps.geoapify.com/v1/tile/dark-matter-dark-grey/{z}/{x}/{y}.png?apiKey=" + encodeURIComponent(key);
-          attribution = 'Powered by <a href="https://www.geoapify.com/" target="_blank">Geoapify</a> | &copy; OpenStreetMap contributors';
+          attribution = 'Powered by <a href="https://www.geoapify.com/" target="_blank">Geoapify</a> | &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors';
           subdomains = "abcd";
         } else {
-          tileUrl = "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
-          attribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
-          subdomains = "abcd";
+          tileUrl = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+          attribution = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors';
+          subdomains = "";
         }
       }
 
@@ -930,7 +930,11 @@
 
       if (this.map.getPanes && this.map.getPanes().tilePane) {
         const pane = this.map.getPanes().tilePane;
-        pane.classList.remove("dark-tile-mode");
+        if (layerType !== "satellite" && layerType !== "terrain" && !key) {
+          pane.classList.add("dark-tile-mode");
+        } else {
+          pane.classList.remove("dark-tile-mode");
+        }
       }
 
       let tileErrors = 0;
@@ -939,12 +943,15 @@
         if (tileErrors > 5) {
           self.mapStatus.provider = "ERROR";
           self.updateStatus();
+          self._showTileErrorBanner("Map Provider Tile Error: Check tile provider configuration or network connectivity.");
         }
       });
 
       this.baseTileLayer.on("load", function () {
         if (tileErrors === 0) {
-          self.mapStatus.provider = key ? "GEOAPIFY_ONLINE" : "CARTO_ONLINE";
+          self.mapStatus.provider = key
+            ? "GEOAPIFY_ONLINE"
+            : ((layerType === "satellite" || layerType === "terrain") ? "ESRI_ONLINE" : "OSM_FALLBACK");
           self.updateStatus();
           self._hideTileErrorBanner();
         }

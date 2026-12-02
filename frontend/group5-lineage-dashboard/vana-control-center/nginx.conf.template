@@ -44,6 +44,10 @@ server {
         rewrite ^ /login.html last;
     }
 
+    location = /preview {
+        rewrite ^ /preview.html last;
+    }
+
     location = /admin {
         rewrite ^ /admin.html last;
     }

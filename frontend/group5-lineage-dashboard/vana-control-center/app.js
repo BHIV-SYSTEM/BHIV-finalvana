@@ -171,7 +171,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   ]);
 
   // Restore persisted desktop sidebar collapsed state
-  if (window.innerWidth > 768) {
+  if (window.innerWidth > 1024) {
     try {
       const persistedCollapsed = sessionStorage.getItem("vana_sidebar_collapsed");
       const urlParams = new URLSearchParams(window.location.search);
@@ -250,6 +250,12 @@ function initDashboardAuthUI() {
 
     if (sideUserName) sideUserName.textContent = user.name || "Authenticated Official";
     if (sideUserRole) sideUserRole.textContent = user.roleLabel || normalizedRole;
+
+    const mobileInitialsEl = document.getElementById("mobileProfileInitials");
+    if (mobileInitialsEl) {
+      const initials = (user.name || "AU").split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
+      mobileInitialsEl.textContent = initials || "AU";
+    }
 
     if (ministerName) ministerName.textContent = user.name || "Authenticated Official";
     if (ministerRole) ministerRole.textContent = `${user.roleLabel || normalizedRole} · VANA`;
@@ -381,6 +387,24 @@ function closeUserProfileMenu() {
   if (card) card.classList.remove("open");
 }
 
+function toggleMobileHeaderProfile(event) {
+  if (event) event.stopPropagation();
+  const pop = document.getElementById("mobileProfilePopover");
+  if (!pop) return;
+  const isHidden = pop.style.display === "none" || !pop.style.display;
+  if (isHidden) {
+    updateUserProfileMenuContent();
+    pop.style.display = "flex";
+  } else {
+    pop.style.display = "none";
+  }
+}
+
+function closeMobileHeaderProfile() {
+  const pop = document.getElementById("mobileProfilePopover");
+  if (pop) pop.style.display = "none";
+}
+
 function updateUserProfileMenuContent() {
   const auth = window.VANA_AUTH;
   const user = auth ? auth.getCurrentUser() : null;
@@ -393,43 +417,58 @@ function updateUserProfileMenuContent() {
   const logoutWrap = document.getElementById("menuLogoutWrap");
   const avatarCircle = document.getElementById("menuAvatarCircle");
 
+  const mNameEl = document.getElementById("mobileMenuUserName");
+  const mEmailEl = document.getElementById("mobileMenuUserEmail");
+  const mRoleTagEl = document.getElementById("mobileMenuRoleTag");
+  const mAvatarCircle = document.getElementById("mobileMenuAvatarCircle");
+  const mInitialsEl = document.getElementById("mobileProfileInitials");
+
   if (!isAuth || !user) {
     window.location.replace("login.html");
     return;
   }
 
   const activeRole = (user.role || "").toUpperCase();
+  const displayName = user.name || "Authenticated Official";
+  const displayEmail = user.email || "auth@vana.gov.in";
+  const displayRole = user.roleLabel || activeRole;
 
-  if (nameEl) nameEl.textContent = user.name || "Authenticated Official";
-  if (emailEl) emailEl.textContent = user.email || "auth@vana.gov.in";
-  if (roleTagEl) {
-    roleTagEl.textContent = user.roleLabel || activeRole;
+  if (nameEl) nameEl.textContent = displayName;
+  if (emailEl) emailEl.textContent = displayEmail;
+  if (mNameEl) mNameEl.textContent = displayName;
+  if (mEmailEl) mEmailEl.textContent = displayEmail;
+
+  [roleTagEl, mRoleTagEl].forEach(tag => {
+    if (!tag) return;
+    tag.textContent = displayRole;
     if (activeRole === "ADMIN" || activeRole === "PLATFORM_ADMIN") {
-      roleTagEl.style.color = "#C4B5FD";
-      roleTagEl.style.borderColor = "rgba(139, 92, 246, 0.4)";
-      roleTagEl.style.background = "rgba(139, 92, 246, 0.15)";
+      tag.style.color = "#C4B5FD";
+      tag.style.borderColor = "rgba(139, 92, 246, 0.4)";
+      tag.style.background = "rgba(139, 92, 246, 0.15)";
     } else if (activeRole === "FOREST_OFFICER") {
-      roleTagEl.style.color = "#60A5FA";
-      roleTagEl.style.borderColor = "rgba(59, 130, 246, 0.4)";
-      roleTagEl.style.background = "rgba(59, 130, 246, 0.15)";
+      tag.style.color = "#60A5FA";
+      tag.style.borderColor = "rgba(59, 130, 246, 0.4)";
+      tag.style.background = "rgba(59, 130, 246, 0.15)";
     } else if (activeRole === "FOREST_DWELLER" || activeRole === "DWELLER" || activeRole === "COMMUNITY") {
-      roleTagEl.style.color = "#FDE68A";
-      roleTagEl.style.borderColor = "rgba(245, 158, 11, 0.4)";
-      roleTagEl.style.background = "rgba(245, 158, 11, 0.15)";
+      tag.style.color = "#FDE68A";
+      tag.style.borderColor = "rgba(245, 158, 11, 0.4)";
+      tag.style.background = "rgba(245, 158, 11, 0.15)";
     } else {
-      roleTagEl.style.color = "#4ADE80";
-      roleTagEl.style.borderColor = "rgba(34, 197, 94, 0.4)";
-      roleTagEl.style.background = "rgba(34, 197, 94, 0.15)";
+      tag.style.color = "#4ADE80";
+      tag.style.borderColor = "rgba(34, 197, 94, 0.4)";
+      tag.style.background = "rgba(34, 197, 94, 0.15)";
     }
-  }
+  });
 
-  if (avatarCircle) {
-    const initials = (user.name || "AU").split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
-    avatarCircle.textContent = initials;
-    avatarCircle.style.background = user.roleColor || "rgba(34, 197, 94, 0.2)";
-    avatarCircle.style.color = "#fff";
-    avatarCircle.style.fontWeight = "700";
-  }
+  const initials = displayName.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase() || "AU";
+  if (mInitialsEl) mInitialsEl.textContent = initials;
+  [avatarCircle, mAvatarCircle].forEach(av => {
+    if (!av) return;
+    av.textContent = initials;
+    av.style.background = user.roleColor || "rgba(34, 197, 94, 0.2)";
+    av.style.color = "#fff";
+    av.style.fontWeight = "700";
+  });
 
   if (signinWrap) signinWrap.style.display = "none";
   if (logoutWrap) logoutWrap.style.display = "block";
@@ -437,6 +476,7 @@ function updateUserProfileMenuContent() {
 
 function openManualLogin(roleKey) {
   closeUserProfileMenu();
+  closeMobileHeaderProfile();
   if (roleKey) {
     window.location.href = `login.html?role=${encodeURIComponent(roleKey)}`;
   } else {
@@ -449,11 +489,12 @@ async function handleUserProfileLogout() {
     await window.VANA_AUTH.logout();
   }
   closeUserProfileMenu();
+  closeMobileHeaderProfile();
   initDashboardAuthUI();
   window.location.href = "login.html";
 }
 
-// Global outside-click handler to dismiss profile menu
+// Global outside-click handler to dismiss profile menus
 document.addEventListener("click", function(event) {
   const menu = document.getElementById("userProfileMenu");
   const btn = document.getElementById("sidebarUserProfileBtn");
@@ -462,7 +503,44 @@ document.addEventListener("click", function(event) {
       closeUserProfileMenu();
     }
   }
+  const mPop = document.getElementById("mobileProfilePopover");
+  const mBtn = document.getElementById("mobileHeaderProfileBtn");
+  if (mPop && mPop.style.display !== "none") {
+    if (!mPop.contains(event.target) && (!mBtn || !mBtn.contains(event.target))) {
+      closeMobileHeaderProfile();
+    }
+  }
 });
+
+// Close drawer/popover on Escape and invalidate Leaflet map on resize/orientation change
+document.addEventListener("keydown", function(event) {
+  if (event.key === "Escape") {
+    closeMobileSidebar();
+    closeUserProfileMenu();
+    closeMobileHeaderProfile();
+  }
+});
+
+(function bindResponsiveMapResize() {
+  let resizeTimer = null;
+  function onViewportChange() {
+    if (window.innerWidth > 1024) {
+      const sidebar = document.getElementById("mainSidebar");
+      const backdrop = document.getElementById("sidebarBackdrop");
+      if (sidebar) sidebar.classList.remove("mobile-open");
+      if (backdrop) backdrop.classList.remove("active");
+      closeMobileHeaderProfile();
+    }
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (window.VanaGeoEngine && window.VanaGeoEngine.map) {
+        window.VanaGeoEngine.map.invalidateSize();
+      }
+    }, 180);
+  }
+  window.addEventListener("resize", onViewportChange);
+  window.addEventListener("orientationchange", onViewportChange);
+})();
 
 // =============================================================================
 // REAL-TIME CLOCK (IST & UTC)
@@ -3657,7 +3735,7 @@ function selectRegion(zoneKey) {
 // NAVIGATION & VIEW SWITCHING (SYNCHRONIZED DESKTOP & MOBILE)
 // =============================================================================
 function closeMobileSidebar() {
-  if (window.innerWidth <= 768) {
+  if (window.innerWidth <= 1024) {
     const sidebar = document.getElementById("mainSidebar");
     const backdrop = document.getElementById("sidebarBackdrop");
     const toggleBtn = document.getElementById("sidebarToggleBtn");
@@ -3920,9 +3998,9 @@ function toggleSidebar(forceState) {
   const toggleBtn = document.getElementById("sidebarToggleBtn");
   if (!sidebar) return;
 
-  const isMobile = window.innerWidth <= 768;
+  const isMobileOrTablet = window.innerWidth <= 1024;
 
-  if (isMobile) {
+  if (isMobileOrTablet) {
     let isOpen;
     if (forceState !== undefined) {
       isOpen = !!forceState;
@@ -5458,4 +5536,71 @@ function applyForestScheme(schemeName) {
     alert(`Application initiated for: "${schemeName}". Van Dhan Kendra / Tribal Dept notified!`);
   }
 }
+
+// =============================================================================
+// POINTER / MOUSE DRAG-TO-SCROLL FOR HORIZONTAL RESPONSIVE TABLES
+// =============================================================================
+(function initHorizontalTableDrag() {
+  const SELECTOR = ".table-responsive, .dweller-table-wrap";
+  let activeWrap = null;
+  let startX = 0;
+  let startScrollLeft = 0;
+  let hasDragged = false;
+
+  function markScrollableTables() {
+    document.querySelectorAll(SELECTOR).forEach(el => {
+      if (el.scrollWidth > el.clientWidth + 2) {
+        el.classList.add("is-scrollable");
+      } else {
+        el.classList.remove("is-scrollable");
+      }
+    });
+  }
+
+  document.addEventListener("mousedown", function (e) {
+    if (e.button !== 0) return;
+    if (e.target.closest("button, a, input, select, textarea, label")) return;
+    const wrap = e.target.closest(SELECTOR);
+    if (!wrap || wrap.scrollWidth <= wrap.clientWidth + 2) return;
+
+    activeWrap = wrap;
+    startX = e.clientX;
+    startScrollLeft = wrap.scrollLeft;
+    hasDragged = false;
+    wrap.classList.add("is-dragging");
+  });
+
+  document.addEventListener("mousemove", function (e) {
+    if (!activeWrap) return;
+    const dx = e.clientX - startX;
+    if (Math.abs(dx) > 4) {
+      hasDragged = true;
+    }
+    if (hasDragged) {
+      e.preventDefault();
+      activeWrap.scrollLeft = startScrollLeft - dx;
+    }
+  });
+
+  function endDrag() {
+    if (!activeWrap) return;
+    const finishedWrap = activeWrap;
+    activeWrap.classList.remove("is-dragging");
+    activeWrap = null;
+    if (hasDragged) {
+      const suppressClick = function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+      };
+      finishedWrap.addEventListener("click", suppressClick, { capture: true, once: true });
+      setTimeout(() => finishedWrap.removeEventListener("click", suppressClick, { capture: true }), 50);
+    }
+  }
+
+  document.addEventListener("mouseup", endDrag);
+  window.addEventListener("blur", endDrag);
+  window.addEventListener("resize", () => setTimeout(markScrollableTables, 150));
+  window.addEventListener("DOMContentLoaded", () => setTimeout(markScrollableTables, 400));
+  window.refreshScrollableTables = markScrollableTables;
+})();
 

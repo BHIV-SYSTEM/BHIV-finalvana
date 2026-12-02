@@ -188,6 +188,8 @@ class VANAHandler(http.server.SimpleHTTPRequestHandler):
         clean_path = parsed.path.rstrip("/")
         if clean_path in ("/login", "login"):
             self.path = "/login.html" + (("?" + parsed.query) if parsed.query else "")
+        elif clean_path in ("/preview", "preview"):
+            self.path = "/preview.html" + (("?" + parsed.query) if parsed.query else "")
         elif clean_path in ("/admin", "admin"):
             self.path = "/index.html" + (("?" + parsed.query) if parsed.query else "")
         elif clean_path in ("/field-agent", "/forest-officer"):

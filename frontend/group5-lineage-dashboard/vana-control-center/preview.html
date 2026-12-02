@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VANA · Live Responsive Preview Viewer</title>
+  <meta name="description" content="Interactive Desktop, Tablet, and Mobile live responsive preview viewer for the VANA Environmental Intelligence Command Center.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="assets/vana-logo.svg">
+  <style>
+    :root {
+      --bg-app: #040B0A;
+      --bg-bar: rgba(7, 20, 17, 0.94);
+      --bg-chip: rgba(13, 30, 26, 0.85);
+      --border-card: rgba(34, 197, 94, 0.25);
+      --border-subtle: rgba(255, 255, 255, 0.1);
+      --primary-green: #20D66B;
+      --bright-green: #36E879;
+      --text-primary: #E8F0EC;
+      --text-secondary: #9BAFA7;
+      --text-muted: #647A71;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(32, 214, 107, 0.08), transparent 45%),
+        radial-gradient(circle at 80% 90%, rgba(56, 189, 248, 0.06), transparent 45%),
+        var(--bg-app);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Preview Control Toolbar */
+    .preview-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      padding: 10px 18px;
+      background: var(--bg-bar);
+      border-bottom: 1px solid var(--border-card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      z-index: 50;
+      flex-shrink: 0;
+    }
+
+    .tb-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tb-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-right: 12px;
+      border-right: 1px solid var(--border-subtle);
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .tb-brand img {
+      height: 22px;
+      width: auto;
+      display: block;
+    }
+
+    .tb-brand-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--primary-green);
+      background: rgba(32, 214, 107, 0.12);
+      border: 1px solid rgba(32, 214, 107, 0.3);
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .segmented-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px;
+      background: var(--bg-chip);
+      border: 1px solid var(--border-card);
+      border-radius: 8px;
+    }
+
+    .tb-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .tb-btn:hover {
+      color: #FFFFFF;
+      background: rgba(32, 214, 107, 0.1);
+    }
+
+    .tb-btn.active {
+      background: rgba(32, 214, 107, 0.2);
+      border-color: rgba(32, 214, 107, 0.45);
+      color: var(--bright-green);
+      box-shadow: 0 0 10px rgba(32, 214, 107, 0.16);
+    }
+
+    .tb-btn svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    .preset-dim {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      opacity: 0.85;
+    }
+
+    .tb-select {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 7px;
+      background: var(--bg-chip);
+      border: 1px solid var(--border-card);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .tb-select:focus {
+      border-color: var(--primary-green);
+    }
+
+    .tb-meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 7px;
+      background: rgba(3, 18, 15, 0.9);
+      border: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .tb-meta-pill .dim-accent {
+      color: var(--bright-green);
+      font-weight: 700;
+    }
+
+    .tb-meta-pill .scale-tag {
+      color: var(--text-muted);
+      font-size: 10.5px;
+    }
+
+    .tb-action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 7px;
+      background: var(--bg-chip);
+      border: 1px solid var(--border-card);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .tb-action-btn:hover {
+      border-color: var(--primary-green);
+      color: var(--bright-green);
+      background: rgba(32, 214, 107, 0.14);
+    }
+
+    /* Live Preview Stage */
+    .preview-stage {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 20px;
+      position: relative;
+    }
+
+    .device-scale-wrap {
+      display: flex;
+      justify-content: center;
+      transform-origin: top center;
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      flex-shrink: 0;
+    }
+
+    .device-bezel {
+      background: #071210;
+      border: 2px solid rgba(34, 197, 94, 0.32);
+      border-radius: 22px;
+      padding: 12px;
+      box-shadow:
+        0 24px 70px rgba(0, 0, 0, 0.85),
+        0 0 0 1px rgba(255, 255, 255, 0.05) inset,
+        0 0 36px rgba(32, 214, 107, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: border-radius 0.2s ease, padding 0.2s ease;
+    }
+
+    .device-bezel.is-desktop {
+      border-radius: 12px;
+      padding: 8px;
+    }
+
+    .device-notch-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 6px 8px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .device-notch-pill {
+      width: 56px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .device-bezel.is-desktop .device-notch-pill {
+      display: none;
+    }
+
+    .device-screen {
+      background: #030A08;
+      border-radius: 12px;
+      overflow: hidden;
+      outline: 1px solid rgba(255, 255, 255, 0.08);
+      position: relative;
+      transition: width 0.2s ease, height 0.2s ease;
+    }
+
+    .device-bezel.is-desktop .device-screen {
+      border-radius: 6px;
+    }
+
+    #previewFrame {
+      display: block;
+      border: none;
+      width: 100%;
+      height: 100%;
+      background: #030A08;
+    }
+
+    .preview-footer-hint {
+      padding: 6px 16px;
+      background: rgba(5, 13, 12, 0.92);
+      border-top: 1px solid rgba(34, 197, 94, 0.14);
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .preview-footer-hint strong {
+      color: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+
+  <header class="preview-toolbar">
+    <div class="tb-group">
+      <a href="index.html" class="tb-brand" title="Open Full Operational Dashboard">
+        <img src="assets/vana-logo.svg" alt="VANA">
+        <span class="tb-brand-badge">Responsive Preview</span>
+      </a>
+
+      <!-- Device Categories -->
+      <div class="segmented-group" role="group" aria-label="Device Category">
+        <button type="button" class="tb-btn" id="modeDesktopBtn" onclick="selectPreset('desktop', 1440, 900)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          <span>Desktop Preview</span>
+        </button>
+        <button type="button" class="tb-btn" id="modeTabletBtn" onclick="selectPreset('tablet', 768, 1024)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+          <span>Tablet Preview</span>
+        </button>
+        <button type="button" class="tb-btn active" id="modeMobileBtn" onclick="selectPreset('mobile390', 390, 844)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+          <span>Mobile Preview</span>
+        </button>
+      </div>
+
+      <!-- Exact Viewport Presets -->
+      <div class="segmented-group" role="group" aria-label="Viewport Presets">
+        <button type="button" class="tb-btn" id="preset1440Btn" onclick="selectPreset('desktop', 1440, 900)">
+          <span class="preset-dim">1440px</span>
+        </button>
+        <button type="button" class="tb-btn" id="preset768Btn" onclick="selectPreset('tablet', 768, 1024)">
+          <span class="preset-dim">768px</span>
+        </button>
+        <button type="button" class="tb-btn active" id="preset390Btn" onclick="selectPreset('mobile390', 390, 844)">
+          <span class="preset-dim">390px</span>
+        </button>
+        <button type="button" class="tb-btn" id="preset375Btn" onclick="selectPreset('mobile375', 375, 812)">
+          <span class="preset-dim">375px</span>
+        </button>
+        <button type="button" class="tb-btn" id="preset320Btn" onclick="selectPreset('mobile320', 320, 568)" title="Compact 320px Mobile Check">
+          <span class="preset-dim">320px</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="tb-group">
+      <!-- Orientation Switcher -->
+      <div class="segmented-group" role="group" aria-label="Orientation">
+        <button type="button" class="tb-btn active" id="orientPortraitBtn" onclick="setOrientation('portrait')" title="Portrait Orientation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/></svg>
+          <span>Portrait</span>
+        </button>
+        <button type="button" class="tb-btn" id="orientLandscapeBtn" onclick="setOrientation('landscape')" title="Landscape Orientation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/></svg>
+          <span>Landscape</span>
+        </button>
+      </div>
+
+      <!-- Running App Page Switcher -->
+      <select class="tb-select" id="routeSelector" onchange="navigatePreview(this.value)" title="Switch Running Application View">
+        <option value="index.html">Dashboard · Overview</option>
+        <option value="index.html#spatial">Dashboard · Spatial Intelligence</option>
+        <option value="index.html#sensor-intake">Dashboard · Sensor Intake</option>
+        <option value="index.html#masterdb">Dashboard · MasterDB</option>
+        <option value="index.html#decisions">Dashboard · Pravah / Niyantran</option>
+        <option value="index.html#fieldops">Dashboard · Field Operations</option>
+        <option value="login.html">Sign In Page (login.html)</option>
+      </select>
+
+      <!-- Live Dimensions & Scale Readout -->
+      <div class="tb-meta-pill" id="dimReadoutPill">
+        <span class="dim-accent" id="dimReadoutText">390 × 844</span>
+        <span class="scale-tag" id="scaleReadoutText">(100%)</span>
+      </div>
+
+      <button type="button" class="tb-action-btn" id="fitModeBtn" onclick="toggleFitMode()" title="Toggle Fit-to-Screen vs 1:1 Native Zoom">
+        <span id="fitModeLabel">Fit: Auto</span>
+      </button>
+
+      <button type="button" class="tb-action-btn" onclick="reloadPreview()" title="Reload Running App Frame">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        <span>Reload</span>
+      </button>
+
+      <a href="index.html" class="tb-action-btn" target="_blank" title="Open Live App in Full Tab">
+        <span>Open App ↗</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="preview-stage" id="previewStage">
+    <div class="device-scale-wrap" id="deviceScaleWrap">
+      <div class="device-bezel" id="deviceBezel">
+        <div class="device-notch-bar">
+          <span id="deviceLabelTag">Mobile · 390px</span>
+          <div class="device-notch-pill"></div>
+          <span id="deviceOrientTag">Portrait</span>
+        </div>
+        <div class="device-screen" id="deviceScreen" style="width:390px;height:844px;">
+          <iframe id="previewFrame" src="index.html" title="VANA Running Application Preview"></iframe>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="preview-footer-hint">
+    <span><strong>Live Running App:</strong> Shares the active authenticated session &amp; backend proxy with this host. Use the page selector or sign in directly inside the viewport.</span>
+    <span id="frameLocationDisplay" style="font-family:var(--font-mono);color:var(--primary-green);">Loaded: index.html</span>
+  </footer>
+
+  <script>
+    const state = {
+      presetKey: "mobile390",
+      baseWidth: 390,
+      baseHeight: 844,
+      orientation: "portrait",
+      fitAuto: true
+    };
+
+    function getActiveDimensions() {
+      const isDesktop = state.presetKey === "desktop";
+      if (state.orientation === "portrait") {
+        // For desktop, default 1440x900 is natural landscape desktop; portrait swaps to 900x1440
+        return isDesktop
+          ? { w: state.baseHeight, h: state.baseWidth }
+          : { w: state.baseWidth, h: state.baseHeight };
+      } else {
+        return isDesktop
+          ? { w: state.baseWidth, h: state.baseHeight }
+          : { w: Math.max(state.baseWidth, state.baseHeight), h: Math.min(state.baseWidth, state.baseHeight) };
+      }
+    }
+
+    function selectPreset(key, w, h) {
+      state.presetKey = key;
+      state.baseWidth = w;
+      state.baseHeight = h;
+      // Default desktop to landscape, tablet & mobile to portrait
+      state.orientation = (key === "desktop") ? "landscape" : "portrait";
+      applyViewport();
+    }
+
+    function setOrientation(orient) {
+      state.orientation = orient;
+      applyViewport();
+    }
+
+    function toggleFitMode() {
+      state.fitAuto = !state.fitAuto;
+      const lbl = document.getElementById("fitModeLabel");
+      if (lbl) lbl.textContent = state.fitAuto ? "Fit: Auto" : "Zoom: 100%";
+      applyViewport();
+    }
+
+    function applyViewport() {
+      const dims = getActiveDimensions();
+      const screen = document.getElementById("deviceScreen");
+      const bezel = document.getElementById("deviceBezel");
+      const wrap = document.getElementById("deviceScaleWrap");
+      const stage = document.getElementById("previewStage");
+
+      if (screen) {
+        screen.style.width = dims.w + "px";
+        screen.style.height = dims.h + "px";
+      }
+
+      if (bezel) {
+        bezel.classList.toggle("is-desktop", state.presetKey === "desktop");
+      }
+
+      // Calculate scale factor preserving true iframe viewport width for CSS media queries
+      let scale = 1;
+      if (state.fitAuto && stage && bezel) {
+        const availW = Math.max(300, stage.clientWidth - 48);
+        const availH = Math.max(300, stage.clientHeight - 48);
+        const bezelW = dims.w + 28;
+        const bezelH = dims.h + 52;
+        scale = Math.min(1, availW / bezelW, availH / bezelH);
+        scale = Math.max(0.25, Math.round(scale * 100) / 100);
+      }
+
+      if (wrap) {
+        wrap.style.transform = `scale(${scale})`;
+        // Adjust bottom margin so scaled container doesn't leave huge blank scroll space
+        if (bezel) {
+          const totalH = (dims.h + 52);
+          wrap.style.marginBottom = scale < 1 ? `-${Math.round(totalH * (1 - scale))}px` : "0px";
+        }
+      }
+
+      // Sync active button states
+      document.getElementById("modeDesktopBtn")?.classList.toggle("active", state.presetKey === "desktop");
+      document.getElementById("modeTabletBtn")?.classList.toggle("active", state.presetKey === "tablet");
+      document.getElementById("modeMobileBtn")?.classList.toggle("active", state.presetKey.startsWith("mobile"));
+
+      document.getElementById("preset1440Btn")?.classList.toggle("active", state.presetKey === "desktop");
+      document.getElementById("preset768Btn")?.classList.toggle("active", state.presetKey === "tablet");
+      document.getElementById("preset390Btn")?.classList.toggle("active", state.presetKey === "mobile390");
+      document.getElementById("preset375Btn")?.classList.toggle("active", state.presetKey === "mobile375");
+      document.getElementById("preset320Btn")?.classList.toggle("active", state.presetKey === "mobile320");
+
+      document.getElementById("orientPortraitBtn")?.classList.toggle("active", state.orientation === "portrait");
+      document.getElementById("orientLandscapeBtn")?.classList.toggle("active", state.orientation === "landscape");
+
+      const dimText = document.getElementById("dimReadoutText");
+      const scaleText = document.getElementById("scaleReadoutText");
+      const devLabel = document.getElementById("deviceLabelTag");
+      const orientTag = document.getElementById("deviceOrientTag");
+
+      if (dimText) dimText.textContent = `${dims.w} × ${dims.h}`;
+      if (scaleText) scaleText.textContent = `(${Math.round(scale * 100)}%)`;
+
+      const nameMap = {
+        desktop: "Desktop · 1440px",
+        tablet: "Tablet · 768px",
+        mobile390: "Mobile · 390px",
+        mobile375: "Mobile · 375px",
+        mobile320: "Mobile · 320px"
+      };
+      if (devLabel) devLabel.textContent = nameMap[state.presetKey] || `${dims.w}px`;
+      if (orientTag) orientTag.textContent = state.orientation === "portrait" ? "Portrait" : "Landscape";
+
+      // Trigger resize inside same-origin iframe so Leaflet map re-measures cleanly
+      const frame = document.getElementById("previewFrame");
+      try {
+        if (frame && frame.contentWindow) {
+          frame.contentWindow.dispatchEvent(new Event("resize"));
+          if (frame.contentWindow.VanaGeoEngine && frame.contentWindow.VanaGeoEngine.map) {
+            setTimeout(() => {
+              try { frame.contentWindow.VanaGeoEngine.map.invalidateSize(); } catch (e) {}
+            }, 220);
+          }
+        }
+      } catch (e) {}
+    }
+
+    function navigatePreview(targetPath) {
+      const frame = document.getElementById("previewFrame");
+      if (!frame) return;
+      if (frame.getAttribute("src") !== targetPath && frame.contentWindow?.location?.pathname?.endsWith("index.html") && targetPath.startsWith("index.html#")) {
+        const hash = targetPath.split("#")[1];
+        frame.contentWindow.location.hash = "#" + hash;
+      } else {
+        frame.src = targetPath;
+      }
+    }
+
+    function reloadPreview() {
+      const frame = document.getElementById("previewFrame");
+      if (!frame) return;
+      try {
+        frame.contentWindow.location.reload();
+      } catch (e) {
+        frame.src = frame.src;
+      }
+    }
+
+    document.getElementById("previewFrame")?.addEventListener("load", function () {
+      const display = document.getElementById("frameLocationDisplay");
+      try {
+        const loc = this.contentWindow.location;
+        const path = (loc.pathname.split("/").pop() || "index.html") + (loc.hash || "");
+        if (display) display.textContent = "Loaded: " + path;
+        const sel = document.getElementById("routeSelector");
+        if (sel) {
+          if (path.startsWith("login.html")) sel.value = "login.html";
+          else if (sel.querySelector(`option[value="${path}"]`)) sel.value = path;
+          else if (path.startsWith("index.html")) sel.value = "index.html";
+        }
+      } catch (e) {}
+    });
+
+    window.addEventListener("resize", applyViewport);
+    window.addEventListener("DOMContentLoaded", applyViewport);
+  </script>
+</body>
+</html>
