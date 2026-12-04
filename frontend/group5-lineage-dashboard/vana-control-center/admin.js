@@ -698,7 +698,10 @@ async function runHealthCheck() {
     var badge = document.getElementById("health-badge-" + c.key);
 
     var t0 = Date.now();
-    var checkedAt = new Date().toLocaleTimeString();
+    var locale = (window.VanaI18n && window.VanaI18n.getLocale) ? window.VanaI18n.getLocale() : "en-IN";
+    var checkedAt = (window.VanaFormat && window.VanaFormat.formatTime)
+      ? window.VanaFormat.formatTime(new Date(), locale)
+      : new Date().toLocaleTimeString("en-GB", { hour12: false });
     try {
       var res = await adminFetch(c.url, { method: "GET", headers: { "Accept": "application/json" } });
       var latency = Date.now() - t0;
@@ -1130,7 +1133,10 @@ function _buildAuditRowsHtml() {
     return '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:20px;">No actions recorded in this session yet.</td></tr>';
   }
   return log.map(function (entry) {
-    var ts = new Date(entry.ts).toLocaleTimeString("en-GB") + " " + new Date(entry.ts).toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
+    var locale = (window.VanaI18n && window.VanaI18n.getLocale) ? window.VanaI18n.getLocale() : "en-IN";
+    var ts = (window.VanaFormat && window.VanaFormat.formatTime && window.VanaFormat.formatDate)
+      ? (window.VanaFormat.formatTime(entry.ts, locale) + " " + window.VanaFormat.formatDate(entry.ts, locale, { day: "2-digit", month: "short" }))
+      : (new Date(entry.ts).toLocaleTimeString("en-GB") + " " + new Date(entry.ts).toLocaleDateString("en-GB", { day: "2-digit", month: "short" }));
     return '<tr>' +
       '<td class="mono">' + ts + '</td>' +
       '<td>' + entry.userName + '</td>' +

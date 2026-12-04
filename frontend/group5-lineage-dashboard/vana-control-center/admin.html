@@ -233,9 +233,17 @@
   </div>
 </div>
 
-<!-- Script loading order: config → auth → admin -->
+<!-- Script loading order: i18n → config → auth → admin -->
+<script src="i18n/languages.js?v=1"></script>
+<script src="i18n/translate.js?v=1"></script>
+<script src="i18n/format.js?v=1"></script>
+<script src="i18n/strings/en.js?v=1"></script>
+<script src="i18n/strings/hi.js?v=1"></script>
+<script src="i18n/strings/mr.js?v=1"></script>
+<script src="i18n/phrase-map.js?v=1"></script>
+<script src="i18n/i18n.js?v=2"></script>
 <script src="config.js?v=17"></script>
 <script src="admin-auth.js?v=17"></script>
-<script src="admin.js?v=17"></script>
+<script src="admin.js?v=18"></script>
 </body>
 </html>

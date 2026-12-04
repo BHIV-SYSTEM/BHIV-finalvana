@@ -504,10 +504,18 @@
           iconSize: [12, 12],
           iconAnchor: [6, 6]
         });
-        const statusHtml = isLive 
-          ? '<span style="color:#22c55e;">● ' + s.statusText + '</span>'
-          : '<span style="color:#94a3b8;">○ ' + s.statusText + '</span>';
-        L.marker(s.coords, { icon: icon }).bindPopup('<strong>' + s.name + '</strong><br>' + statusHtml).addTo(this.layers.observations);
+        L.marker(s.coords, { icon: icon }).bindPopup(function () {
+          const tStatus = (window.VanaI18n && window.VanaI18n.t)
+            ? window.VanaI18n.t(isLive ? "geo.activeSensor" : "geo.plannedSensor", null, s.statusText)
+            : s.statusText;
+          const tName = (window.VanaPhraseTranslator && window.VanaI18n)
+            ? window.VanaPhraseTranslator.translateText(s.name, window.VanaI18n.getLanguage())
+            : s.name;
+          const statusHtml = isLive
+            ? '<span style="color:#22c55e;">● ' + tStatus + '</span>'
+            : '<span style="color:#94a3b8;">○ ' + tStatus + '</span>';
+          return '<strong>' + tName + '</strong><br>' + statusHtml;
+        }).addTo(this.layers.observations);
       });
 
       // Add system audit markers
@@ -518,7 +526,13 @@
           iconSize: [16, 16],
           iconAnchor: [8, 8]
         });
-        L.marker(a.coords, { icon: icon }).bindPopup('<strong>' + a.name + '</strong><br><span>' + a.region + '</span><br><small style="color:var(--text-muted);">' + a.desc + '</small>').addTo(this.layers.alerts);
+        L.marker(a.coords, { icon: icon }).bindPopup(function () {
+          const lang = (window.VanaI18n && window.VanaI18n.getLanguage) ? window.VanaI18n.getLanguage() : "en";
+          const tr = (window.VanaPhraseTranslator && lang !== "en")
+            ? function (txt) { return window.VanaPhraseTranslator.translateText(txt, lang); }
+            : function (txt) { return txt; };
+          return '<strong>' + tr(a.name) + '</strong><br><span>' + tr(a.region) + '</span><br><small style="color:var(--text-muted);">' + tr(a.desc) + '</small>';
+        }).addTo(this.layers.alerts);
       });
 
       // Add amber surveillance zones
@@ -529,7 +543,16 @@
           iconSize: [16, 16],
           iconAnchor: [8, 8]
         });
-        L.marker(z.coords, { icon: icon }).bindPopup('<strong>' + z.name + '</strong><br>▲ Surveillance Zone').addTo(this.layers.zones);
+        L.marker(z.coords, { icon: icon }).bindPopup(function () {
+          const lang = (window.VanaI18n && window.VanaI18n.getLanguage) ? window.VanaI18n.getLanguage() : "en";
+          const tr = (window.VanaPhraseTranslator && lang !== "en")
+            ? function (txt) { return window.VanaPhraseTranslator.translateText(txt, lang); }
+            : function (txt) { return txt; };
+          const zoneLabel = (window.VanaI18n && window.VanaI18n.t)
+            ? window.VanaI18n.t("overview.legendSurveillanceZone", null, "Surveillance Zone")
+            : "Surveillance Zone";
+          return '<strong>' + tr(z.name) + '</strong><br>▲ ' + zoneLabel;
+        }).addTo(this.layers.zones);
       });
     },
 
@@ -943,7 +966,10 @@
         if (tileErrors > 5) {
           self.mapStatus.provider = "ERROR";
           self.updateStatus();
-          self._showTileErrorBanner("Map Provider Tile Error: Check tile provider configuration or network connectivity.");
+          const errBannerMsg = (window.VanaI18n && window.VanaI18n.t)
+            ? window.VanaI18n.t("geo.tileErrorBanner", null, "Map Provider Tile Error: Check tile provider configuration or network connectivity.")
+            : "Map Provider Tile Error: Check tile provider configuration or network connectivity.";
+          self._showTileErrorBanner(errBannerMsg);
         }
       });
 
@@ -1018,28 +1044,37 @@
       const text = document.getElementById("geoStatusText");
       if (!pill || !text) return;
 
+      const tGeo = function (key, fallback) {
+        return (window.VanaI18n && typeof window.VanaI18n.t === "function")
+          ? window.VanaI18n.t(key, null, fallback)
+          : fallback;
+      };
+
       const isGeoapify = this.mapStatus.provider === "GEOAPIFY_ONLINE";
+      const isEsri = this.mapStatus.provider === "ESRI_ONLINE";
       const isOsm = this.mapStatus.provider === "OSM_FALLBACK";
       const isError = this.mapStatus.provider === "ERROR";
 
       const providerLabel = isGeoapify
-        ? "Geoapify Online"
-        : (isOsm
-          ? "OSM Development Fallback"
-          : (isError
-            ? "Map Provider Error"
-            : "Connecting Provider..."));
+        ? tGeo("geo.geoapifyOnline", "Geoapify Online")
+        : (isEsri
+          ? tGeo("geo.esriOnline", "Esri Cartographic Online")
+          : (isOsm
+            ? tGeo("geo.osmFallback", "OSM Development Fallback")
+            : (isError
+              ? tGeo("geo.providerError", "Map Provider Error")
+              : tGeo("geo.connectingProvider", "Connecting Provider..."))));
 
       const dataLabel = (this.mapStatus.data === "LIVE_PARTIAL")
-        ? "VANA Data: Partial (1 Live · 5 Pending)"
+        ? tGeo("geo.dataPartial", "VANA Data: Partial (1 Live · 5 Pending)")
         : (this.mapStatus.data === "LIVE")
-          ? "VANA Data: Live Confirmed"
-          : "VANA Data: Unavailable (Fail-Closed)";
+          ? tGeo("geo.dataLive", "VANA Data: Live Confirmed")
+          : tGeo("geo.dataUnavailable", "VANA Data: Unavailable (Fail-Closed)");
 
       text.innerHTML = '<strong>' + providerLabel + '</strong> · ' + dataLabel;
 
       if (indicator) {
-        indicator.className = "geo-status-indicator " + (isError ? "error" : (isGeoapify ? "online" : "fallback"));
+        indicator.className = "geo-status-indicator " + (isError ? "error" : ((isGeoapify || isEsri) ? "online" : "fallback"));
       }
     },
 

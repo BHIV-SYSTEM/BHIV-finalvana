@@ -22,6 +22,7 @@ COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY index.html login.html admin.html preview.html /usr/share/nginx/html/
 COPY config.js app.js admin.js admin-auth.js geospatial.js /usr/share/nginx/html/
 COPY styles.css admin.css geospatial.css /usr/share/nginx/html/
+COPY i18n/ /usr/share/nginx/html/i18n/
 COPY SOURCE_EVIDENCE_PACK_EMITTED_TC-Z03-EXT-OPENMETEO-OBS001.json /usr/share/nginx/html/
 COPY assets/ /usr/share/nginx/html/assets/
 

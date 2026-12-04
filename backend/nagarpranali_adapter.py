@@ -89,23 +89,51 @@ def _match_zone(
     return None
 
 
+def _normalize_lang(lang: Optional[str]) -> str:
+    """Normalize an explicit language code or Accept-Language header to 'en', 'hi', or 'mr'."""
+    if not isinstance(lang, str):
+        return "en"
+    raw = lang.strip().lower()
+    if not raw:
+        return "en"
+    for part in raw.split(","):
+        token = part.split(";")[0].strip().replace("_", "-")
+        primary = token.split("-")[0]
+        if primary in ("en", "hi", "mr"):
+            return primary
+    return "en"
+
+
 def resolve_environmental_context(
     lat: Optional[float] = None,
     lon: Optional[float] = None,
     location_name: Optional[str] = None,
     zone_id: Optional[str] = None,
     observation_id: Optional[str] = None,
+    lang: str = "en",
 ) -> Dict[str, Any]:
     """
     Authoritatively resolves environmental intelligence for Nagarpranali requests.
     Enforces the Fail-Closed Security Doctrine: unverified locations return explicit ABSTAIN (noop).
+    Canonical identifiers and statutory literals remain untranslated; narrative fields localize to en/hi/mr.
     """
+    resolved_lang = _normalize_lang(lang)
     now_iso = datetime.now(timezone.utc).isoformat()
     trace_id = f"VANA-NP-{uuid.uuid4().hex[:12]}"
     matched = _match_zone(lat=lat, lon=lon, location_name=location_name, zone_id=zone_id)
 
     if not matched:
         abstain_id = f"ABS-{uuid.uuid4().hex[:12].upper()}"
+        abstain_reasons = {
+            "en": "Location outside verified forest / mangrove surveillance boundary. Failing closed to ABSTAIN.",
+            "hi": "स्थान सत्यापित वन / मैंग्रोव निगरानी सीमा से बाहर है। फेल-क्लोज़्ड नियम के अनुसार ABSTAIN लागू।",
+            "mr": "ठिकाण प्रमाणित वन / खारफुटी देखरेख सीमेबाहेर आहे. फेल-क्लोज्ड नियमानुसार ABSTAIN लागू.",
+        }
+        abstain_summaries = {
+            "en": "Unmapped area. No verified forest or mangrove hazard detected. Escalation not required.",
+            "hi": "गैर-वन क्षेत्र। कोई सत्यापित वन या मैंग्रोव जोखिम नहीं मिला। उच्च स्तर पर भेजने की आवश्यकता नहीं।",
+            "mr": "नोंदणीकृत नसलेला परिसर. कोणताही प्रमाणित वन किंवा खारफुटी धोका आढळला नाही. पुढील कार्यवाहीची गरज नाही.",
+        }
         return {
             "status": "abstain",
             "governance_status": "governed_abstention",
@@ -113,8 +141,9 @@ def resolve_environmental_context(
             "abstention_id": abstain_id,
             "trace_id": trace_id,
             "timestamp": now_iso,
-            "reason": "Location outside verified forest / mangrove surveillance boundary. Failing closed to ABSTAIN.",
-            "plain_language_summary": "Unmapped area. No verified forest or mangrove hazard detected. Escalation not required.",
+            "language": resolved_lang,
+            "reason": abstain_reasons[resolved_lang],
+            "plain_language_summary": abstain_summaries[resolved_lang],
         }
 
     z_id, meta = matched
@@ -136,6 +165,22 @@ def resolve_environmental_context(
     except Exception:
         pass  # Fall back to verified envelope constants
 
+    canopy_pct = int(canopy_density * 100)
+    success_summaries = {
+        "en": (
+            f"Verified {meta['zone_name']}. Critical ecological zone ({meta['protection_class']}) "
+            f"with {canopy_pct}% canopy density. High flood retention barrier."
+        ),
+        "hi": (
+            f"सत्यापित {meta['zone_name']}। {canopy_pct}% वन आच्छादन घनत्व वाला महत्वपूर्ण पारिस्थितिक क्षेत्र "
+            f"({meta['protection_class']})। उच्च बाढ़ रोधी सुरक्षा।"
+        ),
+        "mr": (
+            f"प्रमाणित {meta['zone_name']}. {canopy_pct}% वृक्ष आच्छादन घनतेसह महत्त्वाचे पर्यावरणीय क्षेत्र "
+            f"({meta['protection_class']}). उच्च पूर प्रतिबंधक संरक्षण."
+        ),
+    }
+
     return {
         "status": "success",
         "zone_id": z_id,
@@ -147,10 +192,8 @@ def resolve_environmental_context(
         "canonical_record_id": canonical_id,
         "governance_status": "governed_verified",
         "statutory_action": "ALLOW",
-        "plain_language_summary": (
-            f"Verified {meta['zone_name']}. Critical ecological zone ({meta['protection_class']}) "
-            f"with {int(canopy_density * 100)}% canopy density. High flood retention barrier."
-        ),
+        "language": resolved_lang,
+        "plain_language_summary": success_summaries[resolved_lang],
         "trace_id": trace_id,
         "timestamp": now_iso,
     }
@@ -436,6 +479,7 @@ def format_citizen_ux_card(
     lon: Optional[float] = None,
     location_name: Optional[str] = None,
     signal_type: Optional[str] = "Civic / Environmental Report",
+    lang: str = "en",
 ) -> Dict[str, Any]:
     """
     Formats an ultra-simple, plain-language UX response card tailored for
@@ -445,74 +489,175 @@ def format_citizen_ux_card(
       - Zero cryptic database internals or dark patterns.
       - Clear explanation of: What happened, What was found, What happens next.
     """
+    resolved_lang = _normalize_lang(lang)
     env_ctx = resolve_environmental_context(
         lat=lat,
         lon=lon,
         location_name=location_name,
+        lang=resolved_lang,
     )
+
+    language_options = [
+        {"code": "en", "label": "English"},
+        {"code": "hi", "label": "हिन्दी (Hindi)"},
+        {"code": "mr", "label": "मराठी (Marathi)"},
+    ]
 
     if env_ctx.get("status") == "success":
         canopy_pct = int(env_ctx.get("tree_canopy_density", 0) * 100)
+        zone_name = env_ctx.get("zone_name")
+        protection_class = env_ctx.get("protection_class")
+
+        copy_by_lang = {
+            "en": {
+                "screen_title": "Area Environmental Check",
+                "primary_action": "View Full Details",
+                "badge_text": "Protected Green Zone",
+                "headline": f"Your area is inside {zone_name}",
+                "plain_explanation": (
+                    f"This zone is officially recognized as an {protection_class}. "
+                    f"It has {canopy_pct}% dense tree/mangrove cover which naturally protects neighboring "
+                    f"homes against coastal flooding and monsoon waterlogging."
+                ),
+                "what_happens_next": (
+                    "Your report has been shared directly with the local Forest Officer and Municipal Ward Cell. "
+                    "A verification team will inspect this location."
+                ),
+                "assistance_note": "No technical knowledge required. We have recorded your submission safely.",
+                "ai_guidance": "Keep safe distance from active creek edges and review verification details with the Forest Officer desk.",
+            },
+            "hi": {
+                "screen_title": "क्षेत्र पर्यावरणीय जांच",
+                "primary_action": "पूरा विवरण देखें",
+                "badge_text": "संरक्षित हरित क्षेत्र",
+                "headline": f"आपका क्षेत्र {zone_name} के अंतर्गत है",
+                "plain_explanation": (
+                    f"यह क्षेत्र आधिकारिक रूप से {protection_class} के रूप में मान्यता प्राप्त है। "
+                    f"यहाँ {canopy_pct}% घना वृक्ष/मैंग्रोव आवरण है जो आसपास के घरों को तटीय बाढ़ और मानसून जलभराव से बचाता है।"
+                ),
+                "what_happens_next": (
+                    "आपकी रिपोर्ट सीधे स्थानीय वन अधिकारी (Forest Officer) और नगर वार्ड प्रकोष्ठ को भेज दी गई है। "
+                    "एक सत्यापन दल इस स्थान का निरीक्षण करेगा।"
+                ),
+                "assistance_note": "किसी तकनीकी जानकारी की आवश्यकता नहीं है। आपकी जानकारी सुरक्षित रूप से दर्ज कर ली गई है।",
+                "ai_guidance": "सक्रिय खाड़ी किनारों से सुरक्षित दूरी बनाए रखें और वन अधिकारी डेस्क से सत्यापन विवरण देखें।",
+            },
+            "mr": {
+                "screen_title": "परिसर पर्यावरणीय तपासणी",
+                "primary_action": "संपूर्ण तपशील पहा",
+                "badge_text": "संरक्षित हरित क्षेत्र",
+                "headline": f"तुमचा परिसर {zone_name} क्षेत्रामध्ये आहे",
+                "plain_explanation": (
+                    f"हा परिसर अधिकृतपणे {protection_class} म्हणून ओळखला जातो. "
+                    f"येथे {canopy_pct}% दाट वृक्ष/खारफुटी आच्छादन असून ते आजूबाजूच्या घरांचे किनारी पूर आणि पावसाळी पाणी साचण्यापासून संरक्षण करते."
+                ),
+                "what_happens_next": (
+                    "तुमचा अहवाल थेट स्थानिक वन अधिकारी (Forest Officer) आणि महापालिका प्रभाग कक्षाकडे पाठवला आहे. "
+                    "पडताळणी पथक या ठिकाणाची पाहणी करेल."
+                ),
+                "assistance_note": "कोणत्याही तांत्रिक ज्ञानाची आवश्यकता नाही. तुमची नोंद सुरक्षितरीत्या जतन केली आहे.",
+                "ai_guidance": "सक्रिय खाडीच्या काठापासून सुरक्षित अंतर ठेवा आणि वन अधिकारी कक्षाकडून पडताळणी तपशील तपासा.",
+            },
+        }[resolved_lang]
+
         return {
-            "screen_title": "Area Environmental Check",
-            "primary_action": "View Full Details",
+            "screen_title": copy_by_lang["screen_title"],
+            "primary_action": copy_by_lang["primary_action"],
+            "language": resolved_lang,
             "badge": {
-                "text": "Protected Green Zone",
+                "text": copy_by_lang["badge_text"],
                 "type": "ecological_protected",
                 "color": "green",
             },
-            "headline": f"Your area is inside {env_ctx.get('zone_name')}",
-            "plain_explanation": (
-                f"This zone is officially recognized as an {env_ctx.get('protection_class')}. "
-                f"It has {canopy_pct}% dense tree/mangrove cover which naturally protects neighboring "
-                f"homes against coastal flooding and monsoon waterlogging."
-            ),
+            "headline": copy_by_lang["headline"],
+            "plain_explanation": copy_by_lang["plain_explanation"],
             "what_system_understood": {
-                "location_recognized": env_ctx.get("zone_name"),
+                "location_recognized": zone_name,
                 "district": env_ctx.get("district"),
                 "report_category": signal_type,
             },
-            "what_happens_next": (
-                "Your report has been shared directly with the local Forest Officer and Municipal Ward Cell. "
-                "A verification team will inspect this location."
-            ),
+            "what_happens_next": copy_by_lang["what_happens_next"],
             "receipt_id": env_ctx.get("canonical_record_id"),
-            "assistance_note": "No technical knowledge required. We have recorded your submission safely.",
-            "language_options": [
-                {"code": "en", "label": "English"},
-                {"code": "hi", "label": "हिन्दी (Hindi)"},
-                {"code": "mr", "label": "मराठी (Marathi)"},
-            ],
+            "assistance_note": copy_by_lang["assistance_note"],
+            "ai_guidance": copy_by_lang["ai_guidance"],
+            "language_options": language_options,
         }
 
+    unmapped_copy = {
+        "en": {
+            "screen_title": "Area Environmental Check",
+            "primary_action": "Report Civic Issue",
+            "badge_text": "Urban Civic Zone",
+            "headline": "No protected forest or mangrove zone found here",
+            "plain_explanation": (
+                "This location is handled under standard municipal jurisdiction. "
+                "There are no critical forest or mangrove reservations at these coordinates."
+            ),
+            "default_loc": "General Urban Area",
+            "status_label": "Standard Municipal Area",
+            "what_happens_next": (
+                "Your issue has been routed to the Municipal Ward Disaster Management Desk for normal handling."
+            ),
+            "assistance_note": "Standard civic routing active. Forest guard intervention not required.",
+            "ai_guidance": "Continue through your local municipal ward desk; environmental escalation is not required here.",
+        },
+        "hi": {
+            "screen_title": "क्षेत्र पर्यावरणीय जांच",
+            "primary_action": "नागरिक समस्या दर्ज करें",
+            "badge_text": "शहरी नागरिक क्षेत्र",
+            "headline": "यहाँ कोई संरक्षित वन या मैंग्रोव क्षेत्र नहीं मिला",
+            "plain_explanation": (
+                "यह स्थान सामान्य नगर निगम क्षेत्राधिकार के अंतर्गत आता है। "
+                "इन निर्देशांकों पर कोई संवेदनशील वन या मैंग्रोव आरक्षित क्षेत्र नहीं है।"
+            ),
+            "default_loc": "सामान्य शहरी क्षेत्र",
+            "status_label": "सामान्य नगर निगम क्षेत्र",
+            "what_happens_next": (
+                "आपकी शिकायत सामान्य कार्यवाही के लिए नगर वार्ड आपदा प्रबंधन डेस्क को भेज दी गई है।"
+            ),
+            "assistance_note": "सामान्य नागरिक प्रक्रिया सक्रिय है। वन रक्षक हस्तक्षेप की आवश्यकता नहीं है।",
+            "ai_guidance": "अपनी स्थानीय नगर वार्ड डेस्क के माध्यम से आगे बढ़ें; यहाँ वन विभाग हस्तक्षेप की आवश्यकता नहीं है।",
+        },
+        "mr": {
+            "screen_title": "परिसर पर्यावरणीय तपासणी",
+            "primary_action": "नागरी तक्रार नोंदवा",
+            "badge_text": "शहरी नागरी क्षेत्र",
+            "headline": "येथे कोणतेही संरक्षित वन किंवा खारफुटी क्षेत्र आढळले नाही",
+            "plain_explanation": (
+                "हे ठिकाण नियमित महापालिका कार्यक्षेत्रात येते. "
+                "या निर्देशांकांवर कोणतेही संवेदनशील वन किंवा खारफुटी आरक्षित क्षेत्र नाही."
+            ),
+            "default_loc": "सामान्य शहरी परिसर",
+            "status_label": "सामान्य महापालिका क्षेत्र",
+            "what_happens_next": (
+                "तुमची तक्रार नियमित कार्यवाहीसाठी महापालिका प्रभाग आपत्ती व्यवस्थापन कक्षाकडे पाठवली आहे."
+            ),
+            "assistance_note": "सामान्य नागरी प्रक्रिया सुरू आहे. वनरक्षक हस्तक्षेपाची आवश्यकता नाही.",
+            "ai_guidance": "स्थानिक महापालिका प्रभाग कक्षाद्वारे पुढील कार्यवाही करा; येथे वन विभागाच्या हस्तक्षेपाची गरज नाही.",
+        },
+    }[resolved_lang]
+
     return {
-        "screen_title": "Area Environmental Check",
-        "primary_action": "Report Civic Issue",
+        "screen_title": unmapped_copy["screen_title"],
+        "primary_action": unmapped_copy["primary_action"],
+        "language": resolved_lang,
         "badge": {
-            "text": "Urban Civic Zone",
+            "text": unmapped_copy["badge_text"],
             "type": "standard_civic",
             "color": "blue",
         },
-        "headline": "No protected forest or mangrove zone found here",
-        "plain_explanation": (
-            "This location is handled under standard municipal jurisdiction. "
-            "There are no critical forest or mangrove reservations at these coordinates."
-        ),
+        "headline": unmapped_copy["headline"],
+        "plain_explanation": unmapped_copy["plain_explanation"],
         "what_system_understood": {
-            "location_recognized": location_name or "General Urban Area",
-            "status": "Standard Municipal Area",
+            "location_recognized": location_name or unmapped_copy["default_loc"],
+            "status": unmapped_copy["status_label"],
             "report_category": signal_type,
         },
-        "what_happens_next": (
-            "Your issue has been routed to the Municipal Ward Disaster Management Desk for normal handling."
-        ),
+        "what_happens_next": unmapped_copy["what_happens_next"],
         "receipt_id": env_ctx.get("abstention_id"),
-        "assistance_note": "Standard civic routing active. Forest guard intervention not required.",
-        "language_options": [
-            {"code": "en", "label": "English"},
-            {"code": "hi", "label": "हिन्दी (Hindi)"},
-            {"code": "mr", "label": "मराठी (Marathi)"},
-        ],
+        "assistance_note": unmapped_copy["assistance_note"],
+        "ai_guidance": unmapped_copy["ai_guidance"],
+        "language_options": language_options,
     }
 
 

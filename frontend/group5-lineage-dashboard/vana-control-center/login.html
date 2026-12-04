@@ -5,15 +5,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="vite-api-url" content="">
-  <title>Sign In · VANA Environmental Intelligence Command Center</title>
+  <title data-i18n="login.pageTitle">Sign In · VANA Environmental Intelligence Command Center</title>
   <meta name="description"
     content="Role-based authentication portal for the VANA Environmental Intelligence Command Center.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=60">
+  <link rel="stylesheet" href="styles.css?v=62">
   <link rel="icon" type="image/png" sizes="64x64" href="assets/vana-favicon.png">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/vana-favicon-32.png">
   <link rel="shortcut icon" href="favicon.ico">
@@ -67,8 +67,23 @@
       box-shadow: 0 25px 65px rgba(0, 0, 0, 0.85), 0 0 35px rgba(32, 214, 107, 0.08);
       padding: 38px 34px 34px 34px;
       position: relative;
-      overflow: hidden;
+      overflow: visible;
       box-sizing: border-box;
+    }
+
+    .login-lang-bar {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      margin-bottom: 10px;
+      position: relative;
+      z-index: 30;
+    }
+
+    @media (max-width: 430px) {
+      .login-card {
+        padding: 24px 18px 24px 18px;
+      }
     }
 
     /* Top Curved Edge Cyan-Green Glow Accent */
@@ -493,14 +508,19 @@
   <div class="login-container">
     <div class="login-card">
 
+      <!-- Language Switcher Bar -->
+      <div class="login-lang-bar">
+        <div id="loginLangSwitcher"></div>
+      </div>
+
       <!-- Branding Header -->
       <div class="login-header">
         <!-- Official VANA Brand Logo -->
         <div class="login-brand-wrap" title="VANA: Forest Intelligence Command Center">
           <img src="assets/vana-logo.svg" alt="VANA Logo" class="login-brand-logo-img">
         </div>
-        <h1 class="login-title">Sign In</h1>
-        <div class="login-subtitle">ENVIRONMENTAL INTELLIGENCE COMMAND CENTER</div>
+        <h1 class="login-title" data-i18n="login.title">Sign In</h1>
+        <div class="login-subtitle" data-i18n="login.subtitle">ENVIRONMENTAL INTELLIGENCE COMMAND CENTER</div>
       </div>
 
       <!-- Error Alert Banner -->
@@ -511,7 +531,7 @@
 
         <!-- Role Selection Options (Admin, Field Agent, Forest Officer) -->
         <div class="role-selection-section">
-          <label class="role-selection-label">SELECT DESIGNATED ROLE</label>
+          <label class="role-selection-label" data-i18n="login.selectRole">SELECT DESIGNATED ROLE</label>
           <div class="role-cards-grid">
 
             <!-- Admin Card -->
@@ -523,8 +543,8 @@
                     points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
                 </svg>
               </div>
-              <div class="role-name">Admin</div>
-              <div class="role-desc">System Control</div>
+              <div class="role-name" data-i18n="login.roleAdmin">Admin</div>
+              <div class="role-desc" data-i18n="login.roleAdminDesc">System Control</div>
             </div>
 
             <!-- Field Agent Card (Default) -->
@@ -540,8 +560,8 @@
                   <line x1="19" y1="12" x2="22" y2="12" />
                 </svg>
               </div>
-              <div class="role-name">Field Agent</div>
-              <div class="role-desc">Sensor Intake</div>
+              <div class="role-name" data-i18n="login.roleField">Field Agent</div>
+              <div class="role-desc" data-i18n="login.roleFieldDesc">Sensor Intake</div>
             </div>
 
             <!-- Forest Officer Card -->
@@ -554,8 +574,8 @@
                   <path d="M8 3.5h8l1 1.8H7z" />
                 </svg>
               </div>
-              <div class="role-name">Forest Officer</div>
-              <div class="role-desc">Statutory Cover</div>
+              <div class="role-name" data-i18n="login.roleForest">Forest Officer</div>
+              <div class="role-desc" data-i18n="login.roleForestDesc">Statutory Cover</div>
             </div>
 
             <!-- Forest Dweller Card -->
@@ -568,8 +588,8 @@
                   <circle cx="12" cy="16" r="1" />
                 </svg>
               </div>
-              <div class="role-name">Forest Dweller</div>
-              <div class="role-desc">Community Safety</div>
+              <div class="role-name" data-i18n="login.roleDweller">Forest Dweller</div>
+              <div class="role-desc" data-i18n="login.roleDwellerDesc">Community Safety</div>
             </div>
 
           </div>
@@ -579,21 +599,22 @@
 
         <!-- Email Field -->
         <div class="form-group">
-          <label for="loginEmail" class="form-label">AUTHORIZED EMAIL ADDRESS</label>
+          <label for="loginEmail" class="form-label" data-i18n="login.emailLabel">AUTHORIZED EMAIL ADDRESS</label>
           <div class="input-wrapper">
-            <input type="email" id="loginEmail" class="login-input" placeholder="Enter authorized email" required
-              autocomplete="off" autofocus>
+            <input type="email" id="loginEmail" class="login-input" placeholder="Enter authorized email"
+              data-i18n-placeholder="login.emailPlaceholder" required autocomplete="off" autofocus>
           </div>
         </div>
 
         <!-- Password Field with Toggle -->
         <div class="form-group">
-          <label for="loginPassword" class="form-label">PASSWORD</label>
+          <label for="loginPassword" class="form-label" data-i18n="login.passwordLabel">PASSWORD</label>
           <div class="input-wrapper">
             <input type="password" id="loginPassword" class="login-input has-toggle" placeholder="Enter password"
-              required autocomplete="new-password">
+              data-i18n-placeholder="login.passwordPlaceholder" required autocomplete="new-password">
             <button type="button" id="passwordToggleBtn" class="password-toggle-btn"
-              onclick="togglePasswordVisibility()" aria-label="Toggle password visibility" title="Show password">
+              onclick="togglePasswordVisibility()" aria-label="Toggle password visibility" title="Show password"
+              data-i18n-title="login.showPassword">
               <svg id="eyeIconOpen" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 stroke-width="2">
                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
@@ -612,7 +633,7 @@
         <!-- Submit Button -->
         <button type="submit" id="loginSubmitBtn" class="btn-submit">
           <span class="login-spinner" id="loginSpinner"></span>
-          <span id="loginBtnText">Sign In</span>
+          <span id="loginBtnText" data-i18n="login.signInBtn">Sign In</span>
         </button>
 
       </form>
@@ -620,10 +641,26 @@
   </div>
 
   <!-- Load Scripts in Correct Dependency Order -->
+  <script src="i18n/languages.js?v=1"></script>
+  <script src="i18n/translate.js?v=1"></script>
+  <script src="i18n/format.js?v=1"></script>
+  <script src="i18n/strings/en.js?v=1"></script>
+  <script src="i18n/strings/hi.js?v=1"></script>
+  <script src="i18n/strings/mr.js?v=1"></script>
+  <script src="i18n/phrase-map.js?v=1"></script>
+  <script src="i18n/i18n.js?v=2"></script>
+  <script src="i18n/language-switcher.js?v=1"></script>
   <script src="config.js?v=25"></script>
   <script src="admin-auth.js?v=26"></script>
 
   <script>
+    function tLogin(key, vars, fallback) {
+      if (window.VanaI18n && typeof window.VanaI18n.t === "function") {
+        return window.VanaI18n.t(key, vars, fallback);
+      }
+      return fallback || key;
+    }
+
     // ── ROLE SELECTION INTERACTIVITY ─────────────────────────────────────────
     let currentSelectedRole = "FIELD_AGENT";
 
@@ -654,35 +691,51 @@
     // ── PASSWORD VISIBILITY TOGGLE ─────────────────────────────────────────
     let isPasswordVisible = false;
 
+    function syncPasswordToggleLabel() {
+      const toggleBtn = document.getElementById("passwordToggleBtn");
+      if (!toggleBtn) return;
+      const key = isPasswordVisible ? "login.hidePassword" : "login.showPassword";
+      const fallback = isPasswordVisible ? "Hide password" : "Show password";
+      toggleBtn.setAttribute("data-i18n-title", key);
+      toggleBtn.title = tLogin(key, null, fallback);
+    }
+
     function togglePasswordVisibility() {
       const passInput = document.getElementById("loginPassword");
       const eyeOpen = document.getElementById("eyeIconOpen");
       const eyeClosed = document.getElementById("eyeIconClosed");
-      const toggleBtn = document.getElementById("passwordToggleBtn");
 
       isPasswordVisible = !isPasswordVisible;
       if (isPasswordVisible) {
         passInput.type = "text";
         eyeOpen.style.display = "none";
         eyeClosed.style.display = "block";
-        toggleBtn.title = "Hide password";
       } else {
         passInput.type = "password";
         eyeOpen.style.display = "block";
         eyeClosed.style.display = "none";
-        toggleBtn.title = "Show password";
       }
+      syncPasswordToggleLabel();
     }
 
     // ── ERROR HANDLING ─────────────────────────────────────────────────────
-    function showError(msg) {
+    let lastErrorState = null;
+
+    function showError(msgOrKey, vars, fallback) {
       const errEl = document.getElementById("loginErrorAlert");
-      errEl.textContent = msg;
+      if (msgOrKey && String(msgOrKey).startsWith("login.")) {
+        lastErrorState = { key: msgOrKey, vars: vars || null, fallback: fallback || msgOrKey };
+        errEl.textContent = tLogin(msgOrKey, vars, fallback);
+      } else {
+        lastErrorState = null;
+        errEl.textContent = msgOrKey;
+      }
       errEl.style.display = "block";
       errEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
 
     function clearError() {
+      lastErrorState = null;
       const errEl = document.getElementById("loginErrorAlert");
       errEl.textContent = "";
       errEl.style.display = "none";
@@ -704,12 +757,12 @@
       const selectedRole = currentSelectedRole;
 
       if (!email) {
-        showError("Please enter your authorized email address.");
+        showError("login.errMissingEmail", null, "Please enter your authorized email address.");
         emailInput.focus();
         return;
       }
       if (!password) {
-        showError("Please enter your password.");
+        showError("login.errMissingPassword", null, "Please enter your password.");
         passInput.focus();
         return;
       }
@@ -717,18 +770,18 @@
       // Set Loading State
       submitBtn.disabled = true;
       spinner.style.display = "inline-block";
-      btnText.textContent = "Authenticating...";
+      btnText.textContent = tLogin("login.authenticating", null, "Authenticating...");
 
       try {
         if (!window.VANA_AUTH) {
-          showError("Authentication subsystem unavailable. Please refresh the page.");
+          showError("login.errAuthUnavailable", null, "Authentication subsystem unavailable. Please refresh the page.");
           return;
         }
 
         const res = await window.VANA_AUTH.login(email, password, selectedRole);
 
         if (res.success && res.user) {
-          btnText.textContent = "Redirecting...";
+          btnText.textContent = tLogin("login.redirecting", null, "Redirecting...");
           passInput.value = "";
 
           // Check if there is a specific redirect query parameter
@@ -751,14 +804,18 @@
             window.location.href = "index.html";
           }
         } else {
-          showError(res.error || "Authentication failed. Please verify your credentials and selected role.");
+          if (res.error) {
+            showError(res.error);
+          } else {
+            showError("login.errAuthFailed", null, "Authentication failed. Please verify your credentials and selected role.");
+          }
         }
       } catch (err) {
-        showError("Connection error reaching authentication service: " + err.message);
+        showError("login.errConnection", { message: err.message }, "Connection error reaching authentication service: " + err.message);
       } finally {
         submitBtn.disabled = false;
         spinner.style.display = "none";
-        btnText.textContent = "Sign In";
+        btnText.textContent = tLogin("login.signInBtn", null, "Sign In");
       }
     }
 
@@ -769,8 +826,32 @@
       if (passInput) passInput.value = "";
     }
 
+    function syncLoginTranslations() {
+      if (window.VanaI18n) {
+        window.VanaI18n.applyDomTranslations(document);
+        document.title = tLogin("login.pageTitle", null, document.title);
+      }
+      syncPasswordToggleLabel();
+      if (lastErrorState) {
+        const errEl = document.getElementById("loginErrorAlert");
+        if (errEl && errEl.style.display === "block") {
+          errEl.textContent = tLogin(lastErrorState.key, lastErrorState.vars, lastErrorState.fallback);
+        }
+      }
+    }
+
     // Pre-select role if specified in query param (e.g. login.html?role=ADMIN)
     window.addEventListener("DOMContentLoaded", () => {
+      if (window.VanaLanguageSwitcher) {
+        window.VanaLanguageSwitcher.mount("#loginLangSwitcher");
+      }
+      syncLoginTranslations();
+      if (window.VanaI18n) {
+        window.VanaI18n.onChange(() => {
+          syncLoginTranslations();
+        });
+      }
+
       clearCredentialsFields();
       // Slightly delayed clearing to override aggressive browser autofill
       setTimeout(clearCredentialsFields, 50);

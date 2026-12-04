@@ -4846,11 +4846,10 @@ pre, code, .code-block, .json-box {
     gap: 4px;
   }
   #systemStatusText {
-    font-size: 9px;
-    max-width: 52px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    display: none;
+  }
+  .system-status-pill {
+    padding: 5px 6px;
   }
   .header-icon-btn {
     width: 28px;
@@ -4881,14 +4880,13 @@ pre, code, .code-block, .json-box {
 @media (max-width: 359px) {
   .header-brand-logo-img {
     height: 16px !important;
-    max-width: 56px;
+    max-width: 54px;
   }
   .gov-emblem-img {
     height: 20px !important;
   }
   .gov-title {
-    font-size: 8.5px;
-    max-width: 64px;
+    display: none;
   }
   #systemStatusText {
     display: none;
@@ -6261,4 +6259,155 @@ pre, code, .code-block, .json-box {
   border-top: 1px solid rgba(34, 197, 94, 0.18);
   margin-top: 8px;
   padding-top: 8px;
+}
+
+/* ==========================================================================
+   VANA ACCESSIBLE LANGUAGE SWITCHER (EN / HI / MR)
+   ========================================================================== */
+html[lang="hi"] body,
+html[lang="mr"] body {
+  font-family: 'Inter', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.vana-lang-switcher {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.vana-lang-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 9999px;
+  background: rgba(13, 28, 26, 0.78);
+  border: 1px solid rgba(34, 197, 94, 0.34);
+  color: #E8F0EC;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+
+.vana-lang-btn:hover,
+.vana-lang-switcher.open .vana-lang-btn {
+  background: rgba(34, 197, 94, 0.16);
+  border-color: rgba(34, 197, 94, 0.65);
+  color: #36E879;
+}
+
+.vana-lang-globe {
+  color: #20D66B;
+  flex-shrink: 0;
+}
+
+.vana-lang-caret {
+  color: #9BAFA7;
+  transition: transform 0.15s ease;
+  flex-shrink: 0;
+}
+
+.vana-lang-switcher.open .vana-lang-caret {
+  transform: rotate(180deg);
+  color: #36E879;
+}
+
+.vana-lang-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 158px;
+  padding: 5px;
+  background: rgba(6, 24, 19, 0.98);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(34, 197, 94, 0.4);
+  border-radius: 10px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85), 0 0 18px rgba(32, 214, 107, 0.14);
+  z-index: 1400;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.vana-lang-menu[hidden] {
+  display: none !important;
+}
+
+.vana-lang-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: #E8F0EC;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.vana-lang-option:hover,
+.vana-lang-option:focus-visible {
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(34, 197, 94, 0.35);
+  color: #FFFFFF;
+}
+
+.vana-lang-option.active,
+.vana-lang-option[aria-selected="true"] {
+  background: rgba(34, 197, 94, 0.22);
+  border-color: rgba(34, 197, 94, 0.55);
+  color: #36E879;
+  font-weight: 700;
+}
+
+.vana-lang-opt-code {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: #8EA39A;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.vana-lang-option.active .vana-lang-opt-code {
+  color: #20D66B;
+  background: rgba(32, 214, 107, 0.16);
+}
+
+@media (max-width: 480px) {
+  .vana-lang-btn {
+    height: 28px;
+    padding: 0 7px;
+    gap: 4px;
+    font-size: 10.5px;
+  }
+  .vana-lang-globe {
+    width: 12px;
+    height: 12px;
+  }
+  .vana-lang-caret {
+    width: 10px;
+    height: 10px;
+  }
+}
+
+@media (max-width: 375px) {
+  .vana-lang-caret {
+    display: none;
+  }
 }

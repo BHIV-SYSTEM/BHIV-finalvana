@@ -381,22 +381,35 @@ def get_nagarpranali_component_status():
     return nagarpranali_adapter.get_component_status()
 
 
+def _resolve_request_lang(lang: Optional[str] = None, accept_language: Optional[str] = None) -> str:
+    """Resolve UI/API language from explicit parameter or Accept-Language header, guarding FastAPI HeaderInfo objects."""
+    if isinstance(lang, str) and lang.strip():
+        return nagarpranali_adapter._normalize_lang(lang)
+    if isinstance(accept_language, str) and accept_language.strip():
+        return nagarpranali_adapter._normalize_lang(accept_language)
+    return "en"
+
+
 @app.get("/api/nagarpranali/citizen-view")
 def get_nagarpranali_citizen_view(
     lat: Optional[float] = None,
     lon: Optional[float] = None,
     location: Optional[str] = None,
     signal_type: Optional[str] = "Civic / Environmental Report",
+    lang: Optional[str] = None,
+    accept_language: Optional[str] = Header(None),
 ):
     """
     Returns a plain-language, first-time-user UX view card formatted
     strictly per Section 5 UX requirements (one primary action, no dark patterns).
     """
+    resolved_lang = _resolve_request_lang(lang, accept_language)
     return nagarpranali_adapter.format_citizen_ux_card(
         lat=lat,
         lon=lon,
         location_name=location,
         signal_type=signal_type,
+        lang=resolved_lang,
     )
 
 
@@ -499,6 +512,7 @@ class AgentInteractRequest(BaseModel):
     user_prompt: str = ""
     context: Optional[Dict[str, Any]] = None
     session_id: Optional[str] = "default_session"
+    lang: Optional[str] = None
 
 
 class AgentToggleRequest(BaseModel):
@@ -525,26 +539,29 @@ def get_agent_metrics():
 @app.post("/api/agents/interact")
 def interact_with_agent(
     req: AgentInteractRequest,
-    authorization: Optional[str] = Header(None)
+    authorization: Optional[str] = Header(None),
+    accept_language: Optional[str] = Header(None),
 ):
     """
     Controlled interaction with a registered agent.
     Applies user-pause checks, rate limiting, and fail-closed governance bounds.
     """
     user_role = "FIELD_AGENT"
-    if authorization:
+    if isinstance(authorization, str) and authorization:
         try:
             user = get_authenticated_user(authorization)
             user_role = user.get("role", "FIELD_AGENT")
         except Exception:
             pass
 
+    resolved_lang = _resolve_request_lang(req.lang, accept_language)
     return agent_orchestrator.interact(
         agent_id=req.agent_id,
         user_prompt=req.user_prompt,
         context=req.context,
         user_role=user_role,
         session_id=req.session_id or "default_session",
+        lang=resolved_lang,
     )
 
 

@@ -8,10 +8,10 @@
   <meta name="description" content="Autonomous environmental surveillance, statutory governance assessments, and multi-agency compliance verification across Maharashtra monitoring zones.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Noto+Sans+Devanagari:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
   <!-- Leaflet CSS for accurate geographic tile mapping -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="styles.css?v=61">
+  <link rel="stylesheet" href="styles.css?v=62">
   <link rel="stylesheet" href="geospatial.css?v=50">
   <!-- Official VANA Brand Favicons -->
   <link rel="icon" type="image/svg+xml" href="assets/vana-logo.svg">
@@ -29,7 +29,7 @@
   <header class="top-header">
     <div class="header-left">
       <!-- Mobile / Tablet Hamburger Drawer Toggle (hidden on desktop >= 1025px) -->
-      <button type="button" class="mobile-hamburger-btn" id="sidebarToggleBtn" onclick="toggleSidebar()" aria-label="Open navigation" aria-expanded="false" title="Toggle Navigation Menu">
+      <button type="button" class="mobile-hamburger-btn" id="sidebarToggleBtn" onclick="toggleSidebar()" aria-label="Open navigation" data-i18n-aria-label="nav.openMenu" aria-expanded="false" title="Toggle Navigation Menu">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
       </button>
 
@@ -37,7 +37,7 @@
       <a href="index.html" class="header-brand-wrap" title="VANA: Forest Intelligence Command Center">
         <span class="header-brand-titles">
           <img src="assets/vana-logo.svg" alt="VANA Logo" class="header-brand-logo-img" style="height:27px;width:101px;display:block;object-fit:contain;">
-          <span class="header-brand-subtitle">Environmental Intelligence Command Center</span>
+          <span class="header-brand-subtitle" data-i18n="header.brandSubtitle">Environmental Intelligence Command Center</span>
         </span>
       </a>
 
@@ -48,8 +48,8 @@
       <a href="index.html" class="gov-id-badge" title="Government of Maharashtra · Department of Environment &amp; Climate Change">
         <img src="assets/maharashtra-emblem-clean.png?v=5" alt="Government of Maharashtra" class="gov-emblem-img" style="height:34px;width:auto;object-fit:contain;display:block;">
         <span class="gov-text-block">
-          <span class="gov-title">Government of Maharashtra</span>
-          <span class="gov-subtitle">Department of Environment &amp; Climate Change</span>
+          <span class="gov-title" data-i18n="header.govTitle">Government of Maharashtra</span>
+          <span class="gov-subtitle" data-i18n="header.govSubtitle">Department of Environment &amp; Climate Change</span>
         </span>
       </a>
     </div>
@@ -58,7 +58,7 @@
       <!-- Service Availability Status Indicator -->
       <div class="system-status-pill" id="systemStatusPill" title="Real-time backend connectivity status">
         <span class="pulse-dot"></span>
-        <span id="systemStatusText">System Operational</span>
+        <span id="systemStatusText" data-i18n="header.systemOperational">System Operational</span>
       </div>
 
       <!-- Real-Time Digital Clock Widget -->
@@ -70,15 +70,18 @@
         </div>
       </div>
 
+      <!-- Accessible Multilingual Switcher (English / Hindi / Marathi) -->
+      <div id="headerLangSwitcher"></div>
+
       <!-- Subsystem Alerts Feed Button with Badge 3 -->
-      <button class="header-icon-btn" title="Subsystem Alerts Feed (3 Active Alerts)" onclick="switchMainTab('monitoringView', document.getElementById('navItemMonitoring'))">
+      <button class="header-icon-btn" title="Subsystem Alerts Feed (3 Active Alerts)" data-i18n-title="header.alertsFeedTitle" onclick="switchMainTab('monitoringView', document.getElementById('navItemMonitoring'))">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
         <span class="icon-badge">3</span>
       </button>
 
       <!-- Mobile / Tablet Compact Profile Button & Popover (hidden on desktop >= 1025px) -->
       <div class="mobile-header-profile-wrap">
-        <button type="button" class="header-icon-btn mobile-profile-btn" id="mobileHeaderProfileBtn" onclick="toggleMobileHeaderProfile(event)" aria-label="Account Profile" title="Account Profile &amp; Sign Out">
+        <button type="button" class="header-icon-btn mobile-profile-btn" id="mobileHeaderProfileBtn" onclick="toggleMobileHeaderProfile(event)" aria-label="Account Profile" data-i18n-aria-label="header.accountProfile" title="Account Profile &amp; Sign Out">
           <span class="mobile-profile-initials" id="mobileProfileInitials">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
           </span>
@@ -88,20 +91,20 @@
             <div class="profile-menu-user-row">
               <div class="user-avatar-circle sm" id="mobileMenuAvatarCircle">AD</div>
               <div class="profile-menu-names">
-                <div class="profile-menu-name" id="mobileMenuUserName">Authenticated User</div>
+                <div class="profile-menu-name" id="mobileMenuUserName" data-i18n="header.authenticatedUser">Authenticated User</div>
                 <div class="profile-menu-email" id="mobileMenuUserEmail">auth@vana.gov.in</div>
               </div>
             </div>
-            <div class="profile-menu-role-tag" id="mobileMenuRoleTag">Active Role</div>
+            <div class="profile-menu-role-tag" id="mobileMenuRoleTag" data-i18n="header.activeRole">Active Role</div>
           </div>
           <div class="profile-menu-divider"></div>
           <button type="button" class="profile-action-btn" onclick="openManualLogin()" title="Switch account role">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
-            <span>Switch / Sign In as Other Role</span>
+            <span data-i18n="header.switchRole">Switch / Sign In as Other Role</span>
           </button>
           <button type="button" class="profile-action-btn logout-action" onclick="handleUserProfileLogout()" title="Log out of current session">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-            <span>Log Out Current Account</span>
+            <span data-i18n="header.logOutCurrent">Log Out Current Account</span>
           </button>
         </div>
       </div>
@@ -141,56 +144,56 @@
         <!-- 1. Dashboard -->
         <a class="nav-item active" id="navItemOverview" href="#overview" onclick="switchMainTab('overviewView', this); return false;" title="Command Center Overview Dashboard">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-          <span>Dashboard</span>
+          <span data-i18n="nav.dashboard">Dashboard</span>
         </a>
 
         <!-- 2. Spatial Intelligence -->
         <a class="nav-item" id="navItemMap" href="#spatial" onclick="switchMainTab('mapView', this); return false;" title="Spatial Intelligence &amp; Geographic Monitoring">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg>
-          <span>Spatial Intelligence</span>
+          <span data-i18n="nav.spatialIntelligence">Spatial Intelligence</span>
         </a>
 
         <!-- 3. Sensor Intake -->
         <a class="nav-item" id="navItemMonitoring" href="#sensor-intake" onclick="switchMainTab('monitoringView', this); return false;" title="Sensor Intake &amp; Telemetry Feeds">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4.93 19.07A10 10 0 0 1 12 16a10 10 0 0 1 7.07 3.07M12 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M2.05 12a15 15 0 0 1 19.9 0"/><path d="M8.5 15.5a5 5 0 0 1 7 0"/></svg>
-          <span>Sensor Intake</span>
+          <span data-i18n="nav.sensorIntake">Sensor Intake</span>
         </a>
 
         <!-- 4. MasterDB -->
         <a class="nav-item" id="navItemMasterDB" href="#masterdb" onclick="switchMainTab('masterdb', this); return false;" title="MasterDB Canonical Records &amp; Datasets">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
-          <span>MasterDB</span>
+          <span data-i18n="nav.masterdb">MasterDB</span>
         </a>
 
         <!-- 5. Pravah / Niyantran -->
         <a class="nav-item" id="navItemDecisions" href="#decisions" onclick="switchMainTab('decisionsView', this); return false;" title="Pravah / Niyantran Scientific Decision Brain">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2a4 4 0 0 0-4 4c0 1.1.45 2.1 1.17 2.83L8 10a4 4 0 0 0-4 4c0 1.1.45 2.1 1.17 2.83L4 18a4 4 0 0 0 4 4h8a4 4 0 0 0 4-4l-1.17-1.17A3.99 3.99 0 0 0 20 14a4 4 0 0 0-4-4l-1.17-1.17A3.99 3.99 0 0 0 16 6a4 4 0 0 0-4-4z"/></svg>
-          <span>Pravah / Niyantran</span>
+          <span data-i18n="nav.pravahNiyantran">Pravah / Niyantran</span>
         </a>
 
         <!-- 6. Analytics & Reports -->
         <a class="nav-item" id="navItemAnalytics" href="#analytics" onclick="switchMainTab('analyticsView', this); return false;" title="Analytics &amp; Statutory Reports">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
-          <span>Analytics &amp; Reports</span>
+          <span data-i18n="nav.analyticsReports">Analytics &amp; Reports</span>
         </a>
 
         <!-- 7. Field Operations -->
         <a class="nav-item" id="navItemFieldOps" href="#fieldops" onclick="switchMainTab('fieldOps', this); return false;" title="Field Operations &amp; Drone Surveillance">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>
-          <span>Field Operations</span>
+          <span data-i18n="nav.fieldOperations">Field Operations</span>
         </a>
 
         <!-- 8. Forest Dweller Community Portal (Visible exclusively for Forest Dweller role) -->
         <a class="nav-item" id="navItemDweller" href="#dweller" onclick="switchMainTab('dwellerView', this); return false;" style="display:none;" title="Forest Dweller Community Safety &amp; Farming">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#F59E0B;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          <span id="navItemDwellerLabel">Forest Dweller</span>
+          <span id="navItemDwellerLabel" data-i18n="nav.forestDweller">Forest Dweller</span>
         </a>
 
         <!-- Administration (Administrative Section) -->
         <div class="nav-divider" id="adminNavDivider" style="height:1px;background:rgba(34,197,94,0.18);margin:6px 8px;display:none;"></div>
         <a class="nav-item" id="navItemAdmin" href="#overview" onclick="switchMainTab('overviewView', this); return false;" style="display:none;" title="Command Center Overview Dashboard">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          <span>Administration</span>
+          <span data-i18n="nav.administration">Administration</span>
         </a>
 
         <!-- Hidden anchor for existing navItemHistory references in app.js -->
@@ -199,13 +202,13 @@
 
       <!-- User Profile Card at bottom (Authenticated Only) -->
       <div class="sidebar-footer" style="position:relative;">
-        <div class="user-profile-card" id="sidebarUserProfileBtn" onclick="toggleUserProfileMenu(event)" title="Account Profile">
+        <div class="user-profile-card" id="sidebarUserProfileBtn" onclick="toggleUserProfileMenu(event)" title="Account Profile" data-i18n-title="header.accountProfile">
           <div class="user-avatar-circle" id="sidebarAvatarCircle">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
           </div>
           <div class="user-info">
-            <div class="user-name" id="sidebarUserName">Authenticated User</div>
-            <div class="user-role" id="sidebarUserRole">Active Session</div>
+            <div class="user-name" id="sidebarUserName" data-i18n="header.authenticatedUser">Authenticated User</div>
+            <div class="user-role" id="sidebarUserRole" data-i18n="header.activeSession">Active Session</div>
           </div>
           <svg class="user-caret" id="sidebarUserCaret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
         </div>
@@ -218,11 +221,11 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
               </div>
               <div class="profile-menu-names">
-                <div class="profile-menu-name" id="menuUserName">Authenticated User</div>
+                <div class="profile-menu-name" id="menuUserName" data-i18n="header.authenticatedUser">Authenticated User</div>
                 <div class="profile-menu-email" id="menuUserEmail">auth@vana.gov.in</div>
               </div>
             </div>
-            <div class="profile-menu-role-tag" id="menuRoleTag">Active Role</div>
+            <div class="profile-menu-role-tag" id="menuRoleTag" data-i18n="header.activeRole">Active Role</div>
           </div>
 
           <div class="profile-menu-divider"></div>
@@ -231,12 +234,12 @@
           <div class="profile-logout-wrap" id="menuLogoutWrap">
             <button type="button" class="profile-action-btn logout-action" id="menuLogoutBtn" onclick="handleUserProfileLogout()" title="Log out of current session">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-              <span>Log Out Current Account</span>
+              <span data-i18n="header.logOutCurrent">Log Out Current Account</span>
             </button>
             <div class="profile-menu-divider" style="margin: 6px 0;"></div>
             <button type="button" class="profile-action-btn" onclick="openManualLogin()" title="Switch account role">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
-              <span>Switch / Sign In as Other Role</span>
+              <span data-i18n="header.switchRole">Switch / Sign In as Other Role</span>
             </button>
           </div>
         </div>
@@ -264,14 +267,14 @@
               <div class="kpi-icon-box green">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4.93 19.07A10 10 0 0 1 12 16a10 10 0 0 1 7.07 3.07M12 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M2.05 12a15 15 0 0 1 19.9 0"/><path d="M8.5 15.5a5 5 0 0 1 7 0"/></svg>
               </div>
-              <span class="kpi-label">Sensor Events</span>
+              <span class="kpi-label" data-i18n="kpi.sensorEvents">Sensor Events</span>
             </div>
             <div class="kpi-middle-line">
               <div class="kpi-data-block">
                 <span class="kpi-value" id="kpiSensorEvents">1 Ingested</span>
                 <div class="kpi-trend green" id="kpiSensorTrend">
                   <span class="status-dot green"></span>
-                  <span>Controlled Synthetic Batch</span>
+                  <span data-i18n="kpi.sensorSub">Controlled Synthetic Batch</span>
                 </div>
               </div>
               <svg class="kpi-sparkline" viewBox="0 0 100 32" preserveAspectRatio="none">
@@ -286,14 +289,14 @@
               <div class="kpi-icon-box green">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
               </div>
-              <span class="kpi-label">Records Validated</span>
+              <span class="kpi-label" data-i18n="kpi.recordsValidated">Records Validated</span>
             </div>
             <div class="kpi-middle-line">
               <div class="kpi-data-block">
                 <span class="kpi-value" id="kpiRecordsValidated">100% Validated</span>
                 <div class="kpi-trend green" id="kpiValidatedTrend">
                   <span class="status-dot green"></span>
-                  <span>MasterDB Canonical Ledger</span>
+                  <span data-i18n="kpi.recordsSub">MasterDB Canonical Ledger</span>
                 </div>
               </div>
               <svg class="kpi-sparkline" viewBox="0 0 100 32" preserveAspectRatio="none">
@@ -308,13 +311,13 @@
               <div class="kpi-icon-box green">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
               </div>
-              <span class="kpi-label">Governance Decisions</span>
+              <span class="kpi-label" data-i18n="kpi.governanceDecisions">Governance Decisions</span>
             </div>
             <div class="kpi-middle-line">
               <div class="kpi-data-block">
                 <span class="kpi-value gov-abstain" id="kpiGovDecisions" style="color:var(--color-warning);">ABSTAIN 100%</span>
                 <div class="kpi-sub-split" id="kpiGovSubSplit">
-                  <span class="sub-amber">Fail-Closed Invariant Active</span>
+                  <span class="sub-amber" data-i18n="kpi.governanceSub">Fail-Closed Invariant Active</span>
                 </div>
               </div>
               <!-- Donut Ring Progress Ring -->
@@ -333,14 +336,14 @@
               <div class="kpi-icon-box cyan">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
               </div>
-              <span class="kpi-label">Execution Outcomes</span>
+              <span class="kpi-label" data-i18n="kpi.executionOutcomes">Execution Outcomes</span>
             </div>
             <div class="kpi-middle-line">
               <div class="kpi-data-block">
                 <span class="kpi-value" id="kpiExecOutcomes">100% Governed</span>
                 <div class="kpi-trend green" id="kpiExecTrend">
                   <span class="status-dot blue"></span>
-                  <span>1 Abstention · noop Enforced</span>
+                  <span data-i18n="kpi.executionSub">1 Abstention · noop Enforced</span>
                 </div>
               </div>
               <svg class="kpi-sparkline" viewBox="0 0 100 32" preserveAspectRatio="none">
@@ -355,14 +358,14 @@
               <div class="kpi-icon-box cyan">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="11" r="3"/></svg>
               </div>
-              <span class="kpi-label">Data Integrity</span>
+              <span class="kpi-label" data-i18n="kpi.dataIntegrity">Data Integrity</span>
             </div>
             <div class="kpi-middle-line">
               <div class="kpi-data-block">
-                <span class="kpi-value" id="kpiDataIntegrity">100% Sealed</span>
+                <span class="kpi-value" id="kpiDataIntegrity" data-i18n="kpi.sealedValue">100% Sealed</span>
                 <div class="kpi-trend green" id="kpiIntegrityTrend">
                   <span class="status-dot green"></span>
-                  <span>SHA-256 Provenance Intact</span>
+                  <span data-i18n="kpi.dataIntegritySub">SHA-256 Provenance Intact</span>
                 </div>
               </div>
               <svg class="kpi-sparkline" viewBox="0 0 100 32" preserveAspectRatio="none">
@@ -383,11 +386,11 @@
                 <span class="header-icon-dot green">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                 </span>
-                <span class="panel-title-text">Maharashtra – Forest Intelligence Map</span>
+                <span class="panel-title-text" data-i18n="overview.mapTitle">Maharashtra – Forest Intelligence Map</span>
               </div>
               <div class="panel-header-right">
                 <span class="badge-status-pill green">
-                  <span class="pulse-dot"></span> Live
+                  <span class="pulse-dot"></span> <span data-i18n="common.live">Live</span>
                 </span>
               </div>
             </div>
@@ -408,10 +411,10 @@
 
               <!-- Overlay Bottom Legend Bar matching reference -->
               <div class="map-overlay-legend">
-                <div class="legend-item"><span class="legend-dot green"></span> Sensor</div>
-                <div class="legend-item"><span class="legend-tri red">▲</span> Alert</div>
-                <div class="legend-item"><span class="legend-tri amber">▲</span> Surveillance Zone</div>
-                <div class="legend-item"><span class="legend-dash green">- - -</span> Forest Boundary</div>
+                <div class="legend-item"><span class="legend-dot green"></span> <span data-i18n="overview.legendSensor">Sensor</span></div>
+                <div class="legend-item"><span class="legend-tri red">▲</span> <span data-i18n="overview.legendAlert">Alert</span></div>
+                <div class="legend-item"><span class="legend-tri amber">▲</span> <span data-i18n="overview.legendSurveillanceZone">Surveillance Zone</span></div>
+                <div class="legend-item"><span class="legend-dash green">- - -</span> <span data-i18n="overview.legendForestBoundary">Forest Boundary</span></div>
               </div>
             </div>
           </div>
@@ -424,10 +427,10 @@
                   <span class="header-icon-dot red">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
                   </span>
-                  <span class="panel-title-text">Recent Alerts</span>
+                  <span class="panel-title-text" data-i18n="overview.recentAlerts">Recent Alerts</span>
                 </div>
                 <div class="panel-header-right">
-                  <a class="panel-link-action" onclick="switchMainTab('monitoringView', document.getElementById('navItemMonitoring'))">View All →</a>
+                  <a class="panel-link-action" data-i18n="common.viewAll" onclick="switchMainTab('monitoringView', document.getElementById('navItemMonitoring'))">View All →</a>
                 </div>
               </div>
 
@@ -508,13 +511,13 @@
                 <span class="header-icon-dot green">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
                 </span>
-                <span class="panel-title-text">Forest Health Trend</span>
+                <span class="panel-title-text" data-i18n="overview.forestHealthTrend">Forest Health Trend</span>
               </div>
               <div class="panel-header-right">
                 <div class="filter-pill-group">
-                  <button type="button" class="filter-pill-btn" onclick="setTrendRange('1M', this)" title="Show 1-Month Trend (Weekly)">1M</button>
-                  <button type="button" class="filter-pill-btn" onclick="setTrendRange('3M', this)" title="Show 3-Month Trend (Quarterly)">3M</button>
-                  <button type="button" class="filter-pill-btn active" onclick="setTrendRange('1Y', this)" title="Show 1-Year Trend (Annual)">1Y</button>
+                  <button type="button" class="filter-pill-btn" data-i18n="overview.range1M" onclick="setTrendRange('1M', this)" title="Show 1-Month Trend (Weekly)">1M</button>
+                  <button type="button" class="filter-pill-btn" data-i18n="overview.range3M" onclick="setTrendRange('3M', this)" title="Show 3-Month Trend (Quarterly)">3M</button>
+                  <button type="button" class="filter-pill-btn active" data-i18n="overview.range1Y" onclick="setTrendRange('1Y', this)" title="Show 1-Year Trend (Annual)">1Y</button>
                 </div>
               </div>
             </div>
@@ -579,10 +582,10 @@
                 <span class="header-icon-dot green">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                 </span>
-                <span class="panel-title-text">Regional Deployment Status</span>
+                <span class="panel-title-text" data-i18n="overview.regionalDeployment">Regional Deployment Status</span>
               </div>
               <div class="panel-header-right">
-                <a class="panel-link-action" onclick="switchMainTab('mapView', document.getElementById('navItemMap'))" title="Open Spatial Intelligence Map">View Details &rarr;</a>
+                <a class="panel-link-action" data-i18n="common.viewDetails" onclick="switchMainTab('mapView', document.getElementById('navItemMap'))" title="Open Spatial Intelligence Map">View Details &rarr;</a>
               </div>
             </div>
 
@@ -596,12 +599,12 @@
                   </svg>
                   <div class="gauge-center-text">
                     <span class="gauge-num">1/6</span>
-                    <span class="gauge-sub">Active</span>
+                    <span class="gauge-sub" data-i18n="common.active">Active</span>
                   </div>
                 </div>
                 <div class="gauge-label-wrap">
-                  <div class="gauge-label-main">Monitored Zones</div>
-                  <div class="gauge-label-sub">1 Active · 5 Standby</div>
+                  <div class="gauge-label-main" data-i18n="overview.monitoredZones">Monitored Zones</div>
+                  <div class="gauge-label-sub" data-i18n="overview.monitoredZonesSub" data-i18n-vars='{"active":1,"standby":5}'>1 Active · 5 Standby</div>
                 </div>
               </div>
 
@@ -610,27 +613,27 @@
                 <div class="region-bar-item" onclick="filterRegionFromCoverage('Thane Creek')" title="Thane Creek: 100% Ingested (Controlled Synthetic Benchmark)">
                   <span class="region-name"><span class="reg-dot" style="background:#22c55e;"></span> Thane Creek</span>
                   <div class="region-progress-bar"><div class="reg-fill" style="width: 100%; background:#22c55e;"></div></div>
-                  <span class="region-val live">100% Live</span>
+                  <span class="region-val live" data-i18n="overview.livePct">100% Live</span>
                 </div>
                 <div class="region-bar-item" onclick="filterRegionFromCoverage('Pune')" title="Pune: Phase 2 Planned Deployment (Standby)">
                   <span class="region-name"><span class="reg-dot" style="background:var(--text-muted);"></span> Pune</span>
                   <div class="region-progress-bar"><div class="reg-fill" style="width: 0%;"></div></div>
-                  <span class="region-val standby">Standby</span>
+                  <span class="region-val standby" data-i18n="common.standby">Standby</span>
                 </div>
                 <div class="region-bar-item" onclick="filterRegionFromCoverage('Nagpur')" title="Nagpur: Phase 2 Planned Deployment (Standby)">
                   <span class="region-name"><span class="reg-dot" style="background:var(--text-muted);"></span> Nagpur</span>
                   <div class="region-progress-bar"><div class="reg-fill" style="width: 0%;"></div></div>
-                  <span class="region-val standby">Standby</span>
+                  <span class="region-val standby" data-i18n="common.standby">Standby</span>
                 </div>
                 <div class="region-bar-item" onclick="filterRegionFromCoverage('Nashik')" title="Nashik: Phase 2 Planned Deployment (Standby)">
                   <span class="region-name"><span class="reg-dot" style="background:var(--text-muted);"></span> Nashik</span>
                   <div class="region-progress-bar"><div class="reg-fill" style="width: 0%;"></div></div>
-                  <span class="region-val standby">Standby</span>
+                  <span class="region-val standby" data-i18n="common.standby">Standby</span>
                 </div>
                 <div class="region-bar-item" onclick="filterRegionFromCoverage('Western Ghats')" title="Western Ghats: Phase 2 Planned Deployment (Standby)">
                   <span class="region-name"><span class="reg-dot" style="background:var(--text-muted);"></span> Western Ghats</span>
                   <div class="region-progress-bar"><div class="reg-fill" style="width: 0%;"></div></div>
-                  <span class="region-val standby">Standby</span>
+                  <span class="region-val standby" data-i18n="common.standby">Standby</span>
                 </div>
               </div>
             </div>
@@ -643,27 +646,27 @@
                 <span class="header-icon-dot green">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
                 </span>
-                <span class="panel-title-text">Evidence &amp; Audit</span>
+                <span class="panel-title-text" data-i18n="overview.evidenceAudit">Evidence &amp; Audit</span>
               </div>
               <div class="panel-header-right">
-                <a class="panel-link-action" onclick="switchMainTab('historyView', document.getElementById('navItemMasterDB'))" title="Open MasterDB Audit &amp; Lineage Logs">View All &rarr;</a>
+                <a class="panel-link-action" data-i18n="common.viewAll" onclick="switchMainTab('historyView', document.getElementById('navItemMasterDB'))" title="Open MasterDB Audit &amp; Lineage Logs">View All &rarr;</a>
               </div>
             </div>
 
             <div class="audit-panel-body">
               <div class="audit-rows-list">
                 <div class="audit-row clickable" onclick="switchMainTab('historyView', document.getElementById('navItemMasterDB'))" title="Click to view canonical observation record in MasterDB">
-                  <span class="audit-row-label">Latest Record</span>
+                  <span class="audit-row-label" data-i18n="overview.latestRecord">Latest Record</span>
                   <span class="audit-row-code mono" id="auditLatestRecordCode">#OBS-THANECREEK-AGB-2023-01</span>
-                  <span class="status-badge verified">Verified</span>
+                  <span class="status-badge verified" data-i18n="common.verified">Verified</span>
                 </div>
                 <div class="audit-row clickable" onclick="switchMainTab('historyView', document.getElementById('navItemMasterDB')); if(window.switchHistorySubTab) switchHistorySubTab('replay');" title="Click to run lineage replay in Audit Studio">
-                  <span class="audit-row-label">Benchmark</span>
+                  <span class="audit-row-label" data-i18n="overview.benchmark">Benchmark</span>
                   <span class="audit-row-code" id="auditLastReplayText">FSI ISFR 2023 (50,858 km²)</span>
-                  <span class="status-badge success">Statutory</span>
+                  <span class="status-badge success" data-i18n="common.statutory">Statutory</span>
                 </div>
                 <div class="audit-row clickable" onclick="copyAuditHash('9068c282368cb8836063ed9eace0c926281e908653ab054e4ed72ffadafc1142', this)" title="Click to copy SHA-256 Audit Hash">
-                  <span class="audit-row-label">Audit Hash</span>
+                  <span class="audit-row-label" data-i18n="overview.auditHash">Audit Hash</span>
                   <span class="audit-row-code mono" id="auditHashDisplay">9068c282...1142</span>
                   <button type="button" class="copy-hash-btn" title="Copy SHA-256 Audit Hash">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
@@ -673,7 +676,7 @@
 
               <div class="audit-system-status-banner clickable" onclick="verifyAllAuditSystems(this)" title="Click to trigger full cryptographic audit verification">
                 <span class="status-check-circle">✔</span>
-                <span id="auditBannerText">MasterDB Ledger Verified &amp; Cryptographically Sealed</span>
+                <span id="auditBannerText" data-i18n="overview.ledgerVerified">MasterDB Ledger Verified &amp; Cryptographically Sealed</span>
               </div>
             </div>
           </div>
@@ -1936,17 +1939,17 @@
             </div>
             <div class="community-banner-text">
               <div class="community-banner-title-line">
-                <span class="community-banner-title">LIVE WILDLIFE SAFETY ALERT · THANE CREEK BUFFER ZONE</span>
-                <span class="community-banner-badge">Active Warning</span>
+                <span class="community-banner-title" data-i18n="dweller.bannerTitle">LIVE WILDLIFE SAFETY ALERT · THANE CREEK BUFFER ZONE</span>
+                <span class="community-banner-badge" data-i18n="dweller.bannerBadge">Active Warning</span>
               </div>
-              <div class="community-banner-desc">
+              <div class="community-banner-desc" data-i18n="dweller.bannerDesc">
                 Adult Leopard movement detected ~1.2 km from village perimeter. Camera Trap CT-04 confirmed visual at 13:10 IST. Keep livestock indoors and avoid solitary buffer transit.
               </div>
             </div>
           </div>
           <button type="button" class="community-banner-btn" onclick="openIncidentReportModal('DANGEROUS_ANIMAL')">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            <span>Report Sighting / Emergency</span>
+            <span data-i18n="dweller.reportEmergency">Report Sighting / Emergency</span>
           </button>
         </div>
 
@@ -1959,9 +1962,9 @@
               <div class="dweller-panel-header">
                 <div class="title-wrap">
                   <span class="panel-icon">🐾</span>
-                  <span class="panel-title animal-title">Dangerous Animals In Vicinity</span>
+                  <span class="panel-title animal-title" data-i18n="dweller.animalsTitle">Dangerous Animals In Vicinity</span>
                 </div>
-                <span class="status-pill active" style="background:rgba(245,158,11,0.15);color:#F59E0B;border:1px solid rgba(245,158,11,0.35);font-size:11px;">4 Local Feeds</span>
+                <span class="status-pill active" data-i18n="dweller.localFeedsBadge" style="background:rgba(245,158,11,0.15);color:#F59E0B;border:1px solid rgba(245,158,11,0.35);font-size:11px;">4 Local Feeds</span>
               </div>
               <div class="dweller-feed-list" id="wildlifeAlertsList">
                 <!-- Item 1: Leopard -->
@@ -2007,8 +2010,8 @@
               </div>
             </div>
             <div class="dweller-panel-footer">
-              <span>📞 <strong>24x7 Toll-Free Wildlife Helpline:</strong> <span style="color:#FDE68A;font-weight:700;">1926</span></span>
-              <span>Range Response Team (QRT): <strong style="color:#20D66B;">Standby (~8 mins)</strong></span>
+              <span>📞 <strong data-i18n="dweller.helplineLabel">24x7 Toll-Free Wildlife Helpline:</strong> <span style="color:#FDE68A;font-weight:700;">1926</span></span>
+              <span><span data-i18n="dweller.qrtLabel">Range Response Team (QRT):</span> <strong data-i18n="dweller.qrtStandby" style="color:#20D66B;">Standby (~8 mins)</strong></span>
             </div>
           </div>
 
@@ -2018,9 +2021,9 @@
               <div class="dweller-panel-header">
                 <div class="title-wrap">
                   <span class="panel-icon">🌾</span>
-                  <span class="panel-title farming-title">Local Forest Farming &amp; Dept. Opportunities</span>
+                  <span class="panel-title farming-title" data-i18n="dweller.farmingTitle">Local Forest Farming &amp; Dept. Opportunities</span>
                 </div>
-                <span class="status-pill active" style="font-size:11px;">4 Active Schemes</span>
+                <span class="status-pill active" data-i18n="dweller.activeSchemesBadge" style="font-size:11px;">4 Active Schemes</span>
               </div>
               <div class="dweller-feed-list">
                 <!-- Scheme 1: Bamboo -->
@@ -2078,8 +2081,8 @@
               </div>
             </div>
             <div class="dweller-panel-footer">
-              <span>Van Dhan Kendra Scheme 2026-27</span>
-              <span>Subsidies Disbursed: <strong style="color:#20D66B;">Direct to Bank (DBT)</strong></span>
+              <span data-i18n="dweller.schemeYear">Van Dhan Kendra Scheme 2026-27</span>
+              <span><span data-i18n="dweller.subsidiesLabel">Subsidies Disbursed:</span> <strong data-i18n="dweller.subsidiesDbt" style="color:#20D66B;">Direct to Bank (DBT)</strong></span>
             </div>
           </div>
 
@@ -2092,8 +2095,8 @@
               <div class="dweller-table-title-group">
                 <span class="icon">📋</span>
                 <div>
-                  <div class="dweller-table-title">Community Incident &amp; Sighting Reports</div>
-                  <div class="dweller-table-subtitle">Real-time field incident telemetry dispatched to Range Forest Office</div>
+                  <div class="dweller-table-title" data-i18n="dweller.incidentsTitle">Community Incident &amp; Sighting Reports</div>
+                  <div class="dweller-table-subtitle" data-i18n="dweller.incidentsSubtitle">Real-time field incident telemetry dispatched to Range Forest Office</div>
                 </div>
               </div>
               <div class="dweller-stats-cluster">
@@ -2102,7 +2105,7 @@
                 <div class="dweller-stat-chip">🌾 <span class="val">4</span> Schemes Open</div>
                 <div class="dweller-stat-chip">🛡️ <span class="val">100%</span> Patrol Coverage</div>
                 <button type="button" class="btn-header primary" onclick="openIncidentReportModal()" style="font-size:12px;padding:6px 14px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;background:var(--primary-green, #20D66B);color:#05120D;font-weight:700;border:none;border-radius:6px;">
-                  <span>+ Report New Incident</span>
+                  <span data-i18n="dweller.reportNewIncident">+ Report New Incident</span>
                 </button>
               </div>
             </div>
@@ -2110,12 +2113,12 @@
               <table class="dweller-table">
                 <thead>
                   <tr>
-                    <th class="col-id">ID</th>
-                    <th class="col-cat">Category</th>
-                    <th class="col-zone">Zone</th>
-                    <th class="col-details">Details</th>
-                    <th class="col-time">Reported Time</th>
-                    <th class="col-status">Status</th>
+                    <th class="col-id" data-i18n="dweller.colId">ID</th>
+                    <th class="col-cat" data-i18n="dweller.colCategory">Category</th>
+                    <th class="col-zone" data-i18n="dweller.colZone">Zone</th>
+                    <th class="col-details" data-i18n="dweller.colDetails">Details</th>
+                    <th class="col-time" data-i18n="dweller.colTime">Reported Time</th>
+                    <th class="col-status" data-i18n="dweller.colStatus">Status</th>
                   </tr>
                 </thead>
                 <tbody id="communityIncidentsTableBody">
@@ -2125,8 +2128,8 @@
             </div>
           </div>
           <div class="dweller-panel-footer">
-            <span>Authoritative Community Registry · Synced with Maharashtra Forest Department Quick Response System</span>
-            <span style="color:var(--primary-green, #20D66B);font-weight:600;">● Real-Time Gateway Operational</span>
+            <span data-i18n="dweller.footerRegistry">Authoritative Community Registry · Synced with Maharashtra Forest Department Quick Response System</span>
+            <span data-i18n="dweller.gatewayOperational" style="color:var(--primary-green, #20D66B);font-weight:600;">● Real-Time Gateway Operational</span>
           </div>
         </div>
       </section>
@@ -2139,32 +2142,32 @@
     <nav class="mobile-bottom-nav">
       <button class="bottom-nav-item active" id="bnavOverview" onclick="switchMainTab('overviewView', this)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-        <span>Overview</span>
+        <span data-i18n="nav.overview">Overview</span>
       </button>
 
       <button class="bottom-nav-item" id="bnavMonitoring" onclick="switchMainTab('monitoringView', this)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
-        <span>Monitoring</span>
+        <span data-i18n="nav.monitoring">Monitoring</span>
       </button>
 
       <button class="bottom-nav-item" id="bnavMap" onclick="switchMainTab('mapView', this)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon></svg>
-        <span>Map</span>
+        <span data-i18n="nav.map">Map</span>
       </button>
 
       <button class="bottom-nav-item" id="bnavDecisions" onclick="switchMainTab('decisionsView', this)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-        <span>Decisions</span>
+        <span data-i18n="nav.decisions">Decisions</span>
       </button>
 
       <button class="bottom-nav-item" id="bnavHistory" onclick="switchMainTab('historyView', this)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path></svg>
-        <span>History</span>
+        <span data-i18n="nav.history">History</span>
       </button>
 
       <button class="bottom-nav-item" id="bnavDweller" onclick="switchMainTab('dwellerView', this)" style="display:none;">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-        <span>Dweller</span>
+        <span data-i18n="nav.dweller">Dweller</span>
       </button>
     </nav>
 
@@ -2456,9 +2459,9 @@
       <div>
         <div class="modal-card-title" id="incidentReportTitle">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color:#F59E0B;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-          <span>Forest Incident &amp; Wildlife Sighting Report</span>
+          <span data-i18n="dweller.modalTitle">Forest Incident &amp; Wildlife Sighting Report</span>
         </div>
-        <div class="modal-card-sub">Immediate dispatch to Range Forest Office &amp; Quick Response Unit</div>
+        <div class="modal-card-sub" data-i18n="dweller.modalSub">Immediate dispatch to Range Forest Office &amp; Quick Response Unit</div>
       </div>
       <button type="button" class="btn-header" onclick="closeIncidentReportModal()" style="padding:4px 8px;font-size:16px;border:none;background:transparent;cursor:pointer;" title="Close">×</button>
     </div>
@@ -2466,7 +2469,7 @@
     <form id="incidentReportForm" onsubmit="handleIncidentSubmit(event)" style="padding:16px 20px;">
       <div style="display:flex;flex-direction:column;gap:14px;">
         <div>
-          <label style="display:block;font-size:12px;font-weight:600;color:#CBD5E1;margin-bottom:5px;">Incident Category *</label>
+          <label data-i18n="dweller.categoryLabel" style="display:block;font-size:12px;font-weight:600;color:#CBD5E1;margin-bottom:5px;">Incident Category *</label>
           <select id="incTypeSelect" required style="width:100%;background:#0B1A15;border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:8px 10px;color:#fff;font-size:12.5px;">
             <option value="DANGEROUS_ANIMAL">🐾 Dangerous Animal Sighting (Leopard, Bear, Boar)</option>
             <option value="FOREST_FIRE">🔥 Forest Fire / Smoke Observation</option>
@@ -2478,7 +2481,7 @@
 
         <div class="responsive-form-grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
           <div>
-            <label style="display:block;font-size:12px;font-weight:600;color:#CBD5E1;margin-bottom:5px;">Forest Zone / Village *</label>
+            <label data-i18n="dweller.zoneLabel" style="display:block;font-size:12px;font-weight:600;color:#CBD5E1;margin-bottom:5px;">Forest Zone / Village *</label>
             <select id="incZoneSelect" required style="width:100%;background:#0B1A15;border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:8px 10px;color:#fff;font-size:12.5px;">
               <option value="Thane Creek Buffer - Zone 1">Thane Creek Buffer - Zone 1</option>
               <option value="Sanjay Gandhi NP Perimeter">Sanjay Gandhi NP Perimeter</option>
@@ -2488,7 +2491,7 @@
             </select>
           </div>
           <div>
-            <label style="display:block;font-size:12px;font-weight:600;color:#CBD5E1;margin-bottom:5px;">Urgency Level *</label>
+            <label data-i18n="dweller.urgencyLabel" style="display:block;font-size:12px;font-weight:600;color:#CBD5E1;margin-bottom:5px;">Urgency Level *</label>
             <select id="incUrgencySelect" required style="width:100%;background:#0B1A15;border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:8px 10px;color:#fff;font-size:12.5px;">
               <option value="HIGH" style="color:#EF4444;">High (Immediate Danger / Live Animal)</option>
               <option value="MEDIUM" selected style="color:#F59E0B;">Medium (Fresh Tracks / Sighting)</option>
@@ -2498,36 +2501,45 @@
         </div>
 
         <div>
-          <label style="display:block;font-size:12px;font-weight:600;color:#CBD5E1;margin-bottom:5px;">Exact Landmark / Sighting Spot *</label>
-          <input type="text" id="incLandmarkInput" required placeholder="e.g., Near Check dam #2, 200m from north boundary wall" style="width:100%;background:#0B1A15;border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:8px 10px;color:#fff;font-size:12.5px;" />
+          <label data-i18n="dweller.landmarkLabel" style="display:block;font-size:12px;font-weight:600;color:#CBD5E1;margin-bottom:5px;">Exact Landmark / Sighting Spot *</label>
+          <input type="text" id="incLandmarkInput" required data-i18n-placeholder="dweller.landmarkPlaceholder" placeholder="e.g., Near Check dam #2, 200m from north boundary wall" style="width:100%;background:#0B1A15;border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:8px 10px;color:#fff;font-size:12.5px;" />
         </div>
 
         <div>
-          <label style="display:block;font-size:12px;font-weight:600;color:#CBD5E1;margin-bottom:5px;">Observations &amp; Description</label>
-          <textarea id="incDescInput" rows="3" placeholder="Provide any details on animal behavior, direction of movement, number of individuals, or damages..." style="width:100%;background:#0B1A15;border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:8px 10px;color:#fff;font-size:12.5px;font-family:inherit;resize:vertical;"></textarea>
+          <label data-i18n="dweller.descLabel" style="display:block;font-size:12px;font-weight:600;color:#CBD5E1;margin-bottom:5px;">Observations &amp; Description</label>
+          <textarea id="incDescInput" rows="3" data-i18n-placeholder="dweller.descPlaceholder" placeholder="Provide any details on animal behavior, direction of movement, number of individuals, or damages..." style="width:100%;background:#0B1A15;border:1px solid rgba(255,255,255,0.15);border-radius:6px;padding:8px 10px;color:#fff;font-size:12.5px;font-family:inherit;resize:vertical;"></textarea>
         </div>
       </div>
 
       <div class="modal-card-footer" style="display:flex;justify-content:flex-end;gap:10px;padding:14px 0 0;margin-top:14px;border-top:1px solid rgba(255,255,255,0.08);">
-        <button type="button" class="btn-form secondary" onclick="closeIncidentReportModal()">Cancel</button>
-        <button type="submit" id="btnSubmitIncident" class="btn-form primary" style="background:#F59E0B;color:#05120D;font-weight:700;border:none;">Transmit Incident to Forest Dept</button>
+        <button type="button" class="btn-form secondary" data-i18n="common.cancel" onclick="closeIncidentReportModal()">Cancel</button>
+        <button type="submit" id="btnSubmitIncident" class="btn-form primary" data-i18n="dweller.transmitBtn" style="background:#F59E0B;color:#05120D;font-weight:700;border:none;">Transmit Incident to Forest Dept</button>
       </div>
     </form>
   </div>
 </div>
 
-<!-- Scripts loaded in dependency order: Leaflet → config → auth → geospatial → app -->
+<!-- Scripts loaded in dependency order: Leaflet → config → auth → i18n → geospatial → app -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="config.js?v=25"></script>
 <script src="admin-auth.js?v=26"></script>
-<script src="geospatial.js?v=50"></script>
-<script src="app.js?v=69"></script>
+<script src="i18n/languages.js?v=1"></script>
+<script src="i18n/translate.js?v=1"></script>
+<script src="i18n/format.js?v=1"></script>
+<script src="i18n/strings/en.js?v=1"></script>
+<script src="i18n/strings/hi.js?v=1"></script>
+<script src="i18n/strings/mr.js?v=1"></script>
+<script src="i18n/phrase-map.js?v=1"></script>
+<script src="i18n/i18n.js?v=2"></script>
+<script src="i18n/language-switcher.js?v=1"></script>
+<script src="geospatial.js?v=52"></script>
+<script src="app.js?v=71"></script>
 <!-- =========================================================================
      VANA GUIDANCE ASSISTANT (CONTEXTUAL CLIENT-SIDE RULE EXPLAINER)
      ========================================================================= -->
 <div class="assistant-floating-pill" id="assistantFloatingPill" onclick="toggleVanaAssistant()" title="Open VANA Contextual Guidance Assistant">
   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7z"/><line x1="9" y1="21" x2="15" y2="21"/></svg>
-  <span>VANA Assistant</span>
+  <span data-i18n="assistant.pillLabel">VANA Assistant</span>
 </div>
 
 <div class="assistant-drawer" id="assistantDrawer" style="display:none;" role="complementary" aria-label="VANA Contextual Guidance">
@@ -2537,31 +2549,31 @@
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a7 7 0 0 1 7 7c0 2.38-1.19 4.47-3 5.74V17a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-2.26C6.19 13.47 5 11.38 5 9a7 7 0 0 1 7-7z"/><line x1="9" y1="21" x2="15" y2="21"/></svg>
       </div>
       <div>
-        <div style="font-size:12.5px;font-weight:700;color:var(--text-main);">VANA Guidance Assistant</div>
-        <div style="font-size:10.5px;color:var(--text-muted);">Deterministic rule explainer (Client-side helper)</div>
+        <div style="font-size:12.5px;font-weight:700;color:var(--text-main);" data-i18n="assistant.title">VANA Guidance Assistant</div>
+        <div style="font-size:10.5px;color:var(--text-muted);" data-i18n="assistant.subtitle">Deterministic rule explainer (Client-side helper)</div>
       </div>
     </div>
-    <button type="button" class="btn-header" onclick="toggleVanaAssistant()" style="padding:2px 8px;font-size:11px;" title="Close Assistant">&times;</button>
+    <button type="button" class="btn-header" onclick="toggleVanaAssistant()" style="padding:2px 8px;font-size:11px;" title="Close Assistant" data-i18n-title="common.close">&times;</button>
   </div>
   <div class="assistant-drawer-body" id="assistantDrawerBody">
     <div style="margin-bottom:12px;">
-      <div style="font-weight:700;color:var(--text-main);margin-bottom:4px;font-size:12px;">Current Observation Governance Analysis</div>
-      <div id="astGovExplanation" style="background:rgba(0,0,0,0.25);border:1px solid var(--border-light);border-radius:6px;padding:8px 10px;font-size:11.5px;line-height:1.45;">
+      <div style="font-weight:700;color:var(--text-main);margin-bottom:4px;font-size:12px;" data-i18n="assistant.currentAnalysis">Current Observation Governance Analysis</div>
+      <div id="astGovExplanation" data-i18n="assistant.evaluatingMsg" style="background:rgba(0,0,0,0.25);border:1px solid var(--border-light);border-radius:6px;padding:8px 10px;font-size:11.5px;line-height:1.45;">
         Evaluating live observation parameters against Maharashtra environmental thresholds and SANSKAR statutory rules.
       </div>
     </div>
     <div style="margin-bottom:12px;">
-      <div style="font-weight:700;color:var(--text-main);margin-bottom:4px;font-size:12px;">Fail-Closed Security Doctrine</div>
-      <div style="font-size:11.5px;color:var(--text-secondary);line-height:1.45;">
+      <div style="font-weight:700;color:var(--text-main);margin-bottom:4px;font-size:12px;" data-i18n="assistant.failClosedTitle">Fail-Closed Security Doctrine</div>
+      <div data-i18n="assistant.failClosedBody" style="font-size:11.5px;color:var(--text-secondary);line-height:1.45;">
         If sensor calibration is unverified, GNSS accuracy is missing, or upstream context is unreachable, VANA rules mandate <strong style="color:var(--status-warn);">ABSTAIN</strong>. Automated dispatch is paused to prevent spurious side-effects.
       </div>
     </div>
     <div>
-      <div style="font-weight:700;color:var(--text-main);margin-bottom:4px;font-size:12px;">Field Agent Recovery Steps</div>
+      <div style="font-weight:700;color:var(--text-main);margin-bottom:4px;font-size:12px;" data-i18n="assistant.recoveryTitle">Field Agent Recovery Steps</div>
       <ol style="margin:0;padding-left:16px;font-size:11.5px;color:var(--text-secondary);line-height:1.45;">
-        <li>Capture ground coordinates via device GPS.</li>
-        <li>Attach photographic or telemetry raw artifact.</li>
-        <li>Ensure observations sync to MasterDB when online.</li>
+        <li data-i18n="assistant.recoveryStep1">Capture ground coordinates via device GPS.</li>
+        <li data-i18n="assistant.recoveryStep2">Attach photographic or telemetry raw artifact.</li>
+        <li data-i18n="assistant.recoveryStep3">Ensure observations sync to MasterDB when online.</li>
       </ol>
     </div>
   </div>

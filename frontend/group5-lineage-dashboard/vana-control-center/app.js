@@ -128,6 +128,42 @@ let activeHistorySubTab = "provenance";
 // =============================================================================
 document.addEventListener("DOMContentLoaded", async () => {
   console.log("[VANA Platform] Initializing User-Centric Surface...");
+  if (window.VanaLanguageSwitcher) {
+    window.VanaLanguageSwitcher.mount("#headerLangSwitcher");
+  }
+  if (window.VanaI18n) {
+    window.VanaI18n.applyDomTranslations(document);
+    window.VanaI18n.onChange(() => {
+      if (typeof window._vanaUpdateClock === "function") {
+        window._vanaUpdateClock();
+      }
+      if (window.VANA_AUTH && window.VANA_AUTH.isAuthenticated && window.VANA_AUTH.isAuthenticated()) {
+        try { updateUserProfileMenuContent(); } catch (_) {}
+      }
+      if (currentRuntimeData) {
+        try { renderDashboard(currentRuntimeData); } catch (_) {}
+      }
+      if (typeof window.setTrendRange === "function") {
+        try { window.setTrendRange(window._activeTrendRange || "1Y", null, true); } catch (_) {}
+      }
+      if (typeof renderReviewQueue === "function") {
+        try { renderReviewQueue(); } catch (_) {}
+      }
+      if (typeof renderCommunityIncidents === "function") {
+        try { renderCommunityIncidents(); } catch (_) {}
+      }
+      if (typeof updateOfflineUI === "function") {
+        try { updateOfflineUI(); } catch (_) {}
+      }
+      if (typeof updateAssistantExplanation === "function") {
+        try { updateAssistantExplanation(); } catch (_) {}
+      }
+      if (window.VanaGeoEngine && typeof window.VanaGeoEngine.updateStatus === "function") {
+        try { window.VanaGeoEngine.updateStatus(); } catch (_) {}
+      }
+      window.VanaI18n.applyDomTranslations(document);
+    });
+  }
   startClock();
   initLeafletMap();
 
@@ -169,6 +205,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     loadDefaultEvidencePack(),
     fetchLive()
   ]);
+
+  if (window.VanaI18n) {
+    if (typeof window.setTrendRange === "function") {
+      try { window.setTrendRange(window._activeTrendRange || "1Y", null, true); } catch (_) {}
+    }
+    window.VanaI18n.applyDomTranslations(document);
+  }
 
   // Restore persisted desktop sidebar collapsed state
   if (window.innerWidth > 1024) {
@@ -545,6 +588,61 @@ document.addEventListener("keydown", function(event) {
 // =============================================================================
 // REAL-TIME CLOCK (IST & UTC)
 // =============================================================================
+function tVana(key, vars, fallback) {
+  if (window.VanaI18n && typeof window.VanaI18n.t === "function") {
+    return window.VanaI18n.t(key, vars, fallback);
+  }
+  return fallback !== undefined ? fallback : key;
+}
+
+function getVanaLocale() {
+  return (window.VanaI18n && typeof window.VanaI18n.getLocale === "function")
+    ? window.VanaI18n.getLocale()
+    : "en-IN";
+}
+
+function getVanaLanguage() {
+  return (window.VanaI18n && typeof window.VanaI18n.getLanguage === "function")
+    ? window.VanaI18n.getLanguage()
+    : "en";
+}
+
+function formatVanaUtcDateTime(rawValue) {
+  if (!rawValue) return null;
+  if (window.VanaFormat && typeof window.VanaFormat.formatDate === "function") {
+    const formatted = window.VanaFormat.formatDate(rawValue, getVanaLocale(), {
+      timeZone: "UTC",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23"
+    });
+    if (formatted) return formatted + " UTC";
+  }
+  try {
+    return new Date(rawValue).toLocaleString("en-GB", {
+      timeZone: "UTC",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit"
+    }) + " UTC";
+  } catch (_) {
+    return String(rawValue);
+  }
+}
+
+function formatVanaNumber(val) {
+  if (window.VanaFormat && typeof window.VanaFormat.formatNumber === "function") {
+    const formatted = window.VanaFormat.formatNumber(val, getVanaLocale());
+    if (formatted !== null) return formatted;
+  }
+  return Number(val).toLocaleString("en-IN");
+}
+
 function startClock() {
   const dateEl = document.getElementById("liveDateStr");
   const timeEl = document.getElementById("liveTimeStr");
@@ -553,20 +651,28 @@ function startClock() {
 
   function update() {
     const now = new Date();
-    const dateStr = now.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
-    const timeStr = now.toLocaleTimeString("en-GB", { hour12: false }) + " IST";
+    const locale = getVanaLocale();
+    const dateStr = (window.VanaFormat && window.VanaFormat.formatDate)
+      ? window.VanaFormat.formatDate(now, locale, { day: "2-digit", month: "short", year: "numeric" })
+      : now.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+    const hmsStr = (window.VanaFormat && window.VanaFormat.formatTime)
+      ? window.VanaFormat.formatTime(now, locale)
+      : now.toLocaleTimeString("en-GB", { hour12: false });
+    const timeStr = hmsStr + " IST";
     if (dateEl) dateEl.textContent = dateStr;
     if (timeEl) timeEl.textContent = timeStr;
 
     if (headTimeEl) {
-      headTimeEl.textContent = now.toLocaleTimeString("en-GB", { hour12: false });
+      headTimeEl.textContent = hmsStr;
     }
     if (headDateEl) {
-      const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-      const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-      headDateEl.textContent = `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+      const fullDateStr = (window.VanaFormat && window.VanaFormat.formatDate)
+        ? window.VanaFormat.formatDate(now, locale, { weekday: "short", day: "numeric", month: "short", year: "numeric" })
+        : `${now.toDateString()}`;
+      headDateEl.textContent = fullDateStr;
     }
   }
+  window._vanaUpdateClock = update;
   update();
   setInterval(update, 1000);
 }
@@ -639,10 +745,14 @@ async function vanaFetch(url, options = {}) {
   const timeoutMs = (window.VANA_CONFIG && window.VANA_CONFIG.REQUEST_TIMEOUT_MS) || 10000;
   const controller = new AbortController();
   const timerId = setTimeout(() => controller.abort(), timeoutMs);
+  const headers = Object.assign({}, options.headers || {});
+  if (!headers["Accept-Language"] && !headers["accept-language"]) {
+    headers["Accept-Language"] = getVanaLanguage();
+  }
 
   console.log(`[VANA Fetch] ${options.method || "GET"} ${url}`);
   try {
-    const response = await fetch(url, { ...options, signal: controller.signal });
+    const response = await fetch(url, { ...options, headers, signal: controller.signal });
     return response;
   } catch (err) {
     if (err.name === "AbortError") {
@@ -677,7 +787,7 @@ async function fetchLive(targetObservationId) {
   
   const statusPill = document.getElementById("systemStatusPill");
   const statusText = document.getElementById("systemStatusText");
-  if (statusText) statusText.textContent = "Connecting Live APIs...";
+  if (statusText) statusText.textContent = tVana("header.backendConnecting", null, "Connecting Services...");
   if (statusPill) statusPill.className = "system-status-pill warn";
 
   const g1Base = window.VANA_CONFIG.G1_BASE;
@@ -1035,6 +1145,10 @@ function renderDashboard(data) {
 
   // 6. View 5: History & Evidence
   renderHistoryEvidence(data);
+
+  if (window.VanaI18n) {
+    window.VanaI18n.applyDomTranslations(document);
+  }
 }
 
 // =============================================================================
@@ -1055,13 +1169,13 @@ function renderKPIs(data) {
   const statusPill = document.getElementById("systemStatusPill");
   if (statusText && statusPill) {
     if (okCount === 3) {
-      statusText.textContent = "System Operational";
+      statusText.textContent = tVana("header.systemOperational", null, "System Operational");
       statusPill.className = "system-status-pill";
     } else if (okCount > 0) {
-      statusText.textContent = `${okCount}/3 Services Active`;
+      statusText.textContent = tVana("header.servicesReachable", { online: okCount, total: 3 }, `${okCount}/3 Services Active`);
       statusPill.className = "system-status-pill warn";
     } else {
-      statusText.textContent = "System Offline";
+      statusText.textContent = tVana("common.unavailable", null, "System Offline");
       statusPill.className = "system-status-pill error";
     }
   }
@@ -1087,7 +1201,7 @@ function renderKPIs(data) {
         kpiLatestObsSub.textContent = `${data.group3.observation_type || "Precipitation"} · Thane Creek`;
       }
     } else {
-      kpiLatestObs.textContent = "Unavailable";
+      kpiLatestObs.textContent = tVana("common.unavailable", null, "Unavailable");
       kpiLatestObs.style.color = "var(--color-danger)";
       if (kpiLatestObsSub) {
         kpiLatestObsSub.textContent = "No verified data";
@@ -1103,12 +1217,57 @@ function renderKPIs(data) {
   const kpis = summary.kpis || {};
   const metrics = summary.metrics || {};
 
-  const sensorEventsDisplay = (kpis.sensor_events && kpis.sensor_events.display) || metrics.sensor_events_display || "1 Ingested";
-  const recordsValidatedDisplay = (kpis.records_validated && kpis.records_validated.display) || metrics.records_validated_display || "100% Validated";
-  const govRulingDisplay = (kpis.governance_decisions && kpis.governance_decisions.display) || metrics.governance_ruling || "ABSTAIN 100%";
-  const govRulingDetail = (kpis.governance_decisions && kpis.governance_decisions.subtext) || metrics.governance_ruling_detail || "Fail-Closed Invariant Active";
-  const execOutcomeDisplay = (kpis.execution_outcomes && kpis.execution_outcomes.display) || metrics.execution_outcome || "100% Governed";
-  const dataIntegrityDisplay = (kpis.data_integrity && kpis.data_integrity.display) || metrics.data_integrity || "100% Sealed";
+  function localizeKpiValue(raw, fallback) {
+    const val = raw || fallback;
+    if (!val || getVanaLanguage() === "en") return val;
+    const s = String(val).trim();
+    let m;
+    if ((m = s.match(/^(\d+)\s+Ingested$/i))) {
+      return tVana("kpi.ingestedValue", { count: m[1] }, s);
+    }
+    if ((m = s.match(/^(\d+(?:\.\d+)?)%\s+Validated$/i))) {
+      return tVana("kpi.validatedValue", { pct: m[1] }, s);
+    }
+    if (/^FAIL_CLOSED_ACTIVE$/i.test(s)) {
+      return tVana("kpi.failClosedActive", null, s);
+    }
+    if (/^ABSTAIN\s+100%$/i.test(s)) {
+      return tVana("kpi.abstainPct", null, s);
+    }
+    if ((m = s.match(/^(\d+)\s+Governed Actions$/i))) {
+      return tVana("kpi.governedActionsValue", { count: m[1] }, s);
+    }
+    if ((m = s.match(/^(\d+(?:\.\d+)?%?)\s+Governed$/i))) {
+      return tVana("kpi.governedValue", { count: m[1] }, s);
+    }
+    if (/^100%\s+Sealed$/i.test(s)) {
+      return tVana("kpi.sealedValue", null, s);
+    }
+    return s;
+  }
+
+  function localizeKpiSub(raw, fallback) {
+    const val = raw || fallback;
+    if (!val || getVanaLanguage() === "en") return val;
+    const s = String(val).trim();
+    if (/^Fail-Closed Invariant Active$/i.test(s)) {
+      return tVana("kpi.governanceSub", null, s);
+    }
+    if (/^Controlled Synthetic Batch$/i.test(s)) {
+      return tVana("kpi.sensorSub", null, s);
+    }
+    if (/^MasterDB Canonical Ledger$/i.test(s)) {
+      return tVana("kpi.recordsSub", null, s);
+    }
+    return s;
+  }
+
+  const sensorEventsDisplay = localizeKpiValue((kpis.sensor_events && kpis.sensor_events.display) || metrics.sensor_events_display, tVana("kpi.ingestedValue", { count: 1 }, "1 Ingested"));
+  const recordsValidatedDisplay = localizeKpiValue((kpis.records_validated && kpis.records_validated.display) || metrics.records_validated_display, tVana("kpi.validatedValue", { pct: 100 }, "100% Validated"));
+  const govRulingDisplay = localizeKpiValue((kpis.governance_decisions && kpis.governance_decisions.display) || metrics.governance_ruling, tVana("kpi.abstainPct", null, "ABSTAIN 100%"));
+  const govRulingDetail = localizeKpiSub((kpis.governance_decisions && kpis.governance_decisions.subtext) || metrics.governance_ruling_detail, tVana("kpi.governanceSub", null, "Fail-Closed Invariant Active"));
+  const execOutcomeDisplay = localizeKpiValue((kpis.execution_outcomes && kpis.execution_outcomes.display) || metrics.execution_outcome, tVana("kpi.governedValue", { count: "100%" }, "100% Governed"));
+  const dataIntegrityDisplay = localizeKpiValue((kpis.data_integrity && kpis.data_integrity.display) || metrics.data_integrity, tVana("kpi.sealedValue", null, "100% Sealed"));
 
   // Subtitle in card
   const kpiRulingSub = document.getElementById("kpiRulingSub");
@@ -1226,17 +1385,69 @@ function renderOverviewAlerts(data) {
   if (!container) return;
 
   const events = (data.summary && Array.isArray(data.summary.recent_events)) ? data.summary.recent_events : [];
-  
+
+  function translateAlertStatus(rawStatus) {
+    const code = String(rawStatus || "VALIDATED").trim().toUpperCase();
+    const mapKey = {
+      EXTRACTED: "alerts.extracted",
+      CAPTURED: "alerts.captured",
+      VALIDATED: "alerts.validated",
+      ABSTAINED: "alerts.abstained",
+      UNAVAILABLE: "alerts.unavailable"
+    }[code];
+    return mapKey ? tVana(mapKey, null, code) : code;
+  }
+
+  function translateAlertTitle(rawTitle) {
+    const t = String(rawTitle || "Audit Event").trim();
+    if (/^FSI ISFR 2023 Forest Cover Baseline$/i.test(t)) {
+      return tVana("alerts.fsiBaselineTitle", null, t);
+    }
+    const obsMatch = t.match(/^Observation\s+(.+?)\s+Recorded$/i);
+    if (obsMatch) {
+      return tVana("alerts.obsRecordedTitle", { id: obsMatch[1] }, t);
+    }
+    return t;
+  }
+
+  function translateAlertDesc(rawDesc) {
+    const d = String(rawDesc || "").trim();
+    const fsiMatch = d.match(/^State:\s*Maharashtra,\s*Area:\s*([\d.,]+)\s*km2\s*\(([\d.,]+)%\),\s*Quality:\s*([A-Z_]+)\.?$/i);
+    if (fsiMatch) {
+      return tVana("alerts.fsiBaselineDesc", {
+        area: fsiMatch[1],
+        pct: fsiMatch[2],
+        quality: translateAlertStatus(fsiMatch[3])
+      }, d);
+    }
+    const obsMatch = d.match(/^Type:\s*([^,]+),\s*Canonical ID:\s*([^,]+),\s*Quality:\s*([A-Z_]+)\.?$/i);
+    if (obsMatch) {
+      let typeLabel = obsMatch[1].trim();
+      if (/^precipitation$/i.test(typeLabel)) {
+        typeLabel = tVana("alerts.precipType", null, typeLabel);
+      } else if (/^biomass$/i.test(typeLabel)) {
+        typeLabel = tVana("alerts.biomassType", null, typeLabel);
+      }
+      return tVana("alerts.obsRecordedDesc", {
+        type: typeLabel,
+        canonicalId: obsMatch[2].trim(),
+        quality: translateAlertStatus(obsMatch[3])
+      }, d);
+    }
+    return d;
+  }
+
   if (events.length === 0 || (events.length === 1 && events[0].status === "UNAVAILABLE")) {
+    const unavail = tVana("alerts.unavailable", null, "UNAVAILABLE");
     container.innerHTML = `
       <div class="alert-feed-row" style="opacity:0.85;">
-        <span class="alert-pill-badge" style="background:var(--color-surface, #222);color:var(--text-muted, #888);border:1px solid var(--border-subtle, #333);">UNAVAILABLE</span>
+        <span class="alert-pill-badge" style="background:var(--color-surface, #222);color:var(--text-muted, #888);border:1px solid var(--border-subtle, #333);">${escapeHtml(unavail)}</span>
         <div class="alert-content">
-          <div class="alert-title" style="color:var(--text-muted, #aaa);">No Audit Records Available</div>
-          <div class="alert-sub" style="color:var(--text-muted, #777);">MasterDB ledger contains zero observations or pipeline events.</div>
+          <div class="alert-title" style="color:var(--text-muted, #aaa);">${escapeHtml(tVana("alerts.noRecordsTitle", null, "No Audit Records Available"))}</div>
+          <div class="alert-sub" style="color:var(--text-muted, #777);">${escapeHtml(tVana("alerts.noRecordsDesc", null, "MasterDB ledger contains zero observations or pipeline events."))}</div>
         </div>
         <div class="alert-time">
-          <span style="color:var(--text-muted, #666);">UNAVAILABLE</span>
+          <span style="color:var(--text-muted, #666);">${escapeHtml(unavail)}</span>
           <span class="alert-dot" style="background:var(--text-muted, #555);"></span>
         </div>
       </div>
@@ -1248,10 +1459,10 @@ function renderOverviewAlerts(data) {
     const sev = (evt.severity || "INFO").toLowerCase();
     const badgeClass = (sev === "error" || sev === "critical") ? "error" : (sev === "medium" || sev === "warn" ? "warn" : "info");
     const dotClass = badgeClass === "error" ? "red" : (badgeClass === "warn" ? "amber" : "blue");
-    const statusLabel = evt.status || "VALIDATED";
-    const title = evt.title || "Audit Event";
-    const desc = evt.description || "";
-    const timeDisplay = evt.timestamp || "Recorded";
+    const statusLabel = translateAlertStatus(evt.status || "VALIDATED");
+    const title = translateAlertTitle(evt.title || "Audit Event");
+    const desc = translateAlertDesc(evt.description || "");
+    const timeDisplay = evt.timestamp || tVana("alerts.recorded", null, "Recorded");
 
     return `
       <div class="alert-feed-row">
@@ -1644,16 +1855,7 @@ function recordRetrievedObservation(data) {
 
   let displayDate = "Not available";
   if (g3.observation_timestamp) {
-    try {
-      displayDate = new Date(g3.observation_timestamp).toLocaleString("en-GB", {
-        timeZone: "UTC",
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit"
-      }) + " UTC";
-    } catch (_) {}
+    displayDate = formatVanaUtcDateTime(g3.observation_timestamp) || "Not available";
   }
 
   let locName = "Thane Creek";
@@ -1969,18 +2171,7 @@ async function openObservationDetailsModal(obsId) {
   const rawTimestamp = obs.observation_timestamp || obs.observed_at || obs.timestamp;
   let formattedTime = null;
   if (rawTimestamp) {
-    try {
-      formattedTime = new Date(rawTimestamp).toLocaleString("en-GB", {
-        timeZone: "UTC",
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit"
-      }) + " UTC";
-    } catch (_) {
-      formattedTime = rawTimestamp;
-    }
+    formattedTime = formatVanaUtcDateTime(rawTimestamp) || rawTimestamp;
   }
 
   const loc = obs.location || (obs.latitude !== undefined && obs.longitude !== undefined ? { latitude: obs.latitude, longitude: obs.longitude, altitude_m: obs.altitude_m } : null);
@@ -2136,6 +2327,9 @@ async function openObservationDetailsModal(obsId) {
       btnSetActive.style.cursor = "pointer";
     }
   }
+  if (window.VanaI18n && modal) {
+    window.VanaI18n.applyDomTranslations(modal);
+  }
 }
 
 function closeObservationDetailsModal() {
@@ -2200,6 +2394,7 @@ function openZoneInfoModal(zoneKey) {
   `;
 
   modal.style.display = "flex";
+  if (window.VanaI18n) window.VanaI18n.applyDomTranslations(modal);
 }
 
 function closeZoneInfoModal() {
@@ -2318,7 +2513,9 @@ function renderSpatialBottomCards(data) {
   // 3. Card 3: Recent Activity (Chronological operational events)
   const activityBody = document.getElementById("spRecentActivityBody");
   if (activityBody) {
-    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const timeStr = (window.VanaFormat && window.VanaFormat.formatDate)
+      ? window.VanaFormat.formatDate(new Date(), getVanaLocale(), { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+      : new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
     const g1EventTitle = isG1Live
       ? "MasterDB observation retrieved for TC-Z03"
       : "Observation lookup failed: TC-Z03 unresolved";
@@ -2616,6 +2813,9 @@ function renderMapDetailPanel(zoneKey) {
         </button>
       </div>
     `;
+  }
+  if (window.VanaI18n && bodyEl) {
+    window.VanaI18n.applyDomTranslations(bodyEl.closest(".map-sidebar-panel") || bodyEl);
   }
 }
 
@@ -3968,6 +4168,9 @@ function switchMainTab(viewKey, navItem) {
 
   // On mobile only, close the off-canvas drawer
   closeMobileSidebar();
+  if (window.VanaI18n) {
+    window.VanaI18n.applyDomTranslations(document);
+  }
 }
 
 // Backwards-compatible alias
@@ -4167,6 +4370,7 @@ function renderOfficialForestCover(records, datasetId, isLive, errMsg) {
         </div>
       </div>
     `;
+    if (window.VanaI18n) window.VanaI18n.applyDomTranslations(container);
     return;
   }
 
@@ -4183,6 +4387,7 @@ function renderOfficialForestCover(records, datasetId, isLive, errMsg) {
         </div>
       </div>
     `;
+    if (window.VanaI18n) window.VanaI18n.applyDomTranslations(container);
     return;
   }
 
@@ -4191,22 +4396,22 @@ function renderOfficialForestCover(records, datasetId, isLive, errMsg) {
     const src = rec.source || {};
     const unitStr = rec.unit || "km2";
     const totalAreaStr = (rec.forest_cover_area !== undefined && rec.forest_cover_area !== null)
-      ? Number(rec.forest_cover_area).toLocaleString()
+      ? formatVanaNumber(rec.forest_cover_area)
       : "Not Specified";
     const totalPctStr = (rec.forest_cover_percentage !== undefined && rec.forest_cover_percentage !== null)
       ? `${rec.forest_cover_percentage}% of geographical area`
       : "Percentage pending";
     const mangroveAreaStr = (rec.mangrove_area !== undefined && rec.mangrove_area !== null)
-      ? Number(rec.mangrove_area).toLocaleString()
+      ? formatVanaNumber(rec.mangrove_area)
       : "0.0";
     const vdfStr = (rec.very_dense_forest_area !== undefined && rec.very_dense_forest_area !== null)
-      ? Number(rec.very_dense_forest_area).toLocaleString()
+      ? formatVanaNumber(rec.very_dense_forest_area)
       : "0.0";
     const mdfStr = (rec.moderately_dense_forest_area !== undefined && rec.moderately_dense_forest_area !== null)
-      ? Number(rec.moderately_dense_forest_area).toLocaleString()
+      ? formatVanaNumber(rec.moderately_dense_forest_area)
       : "0.0";
     const ofStr = (rec.open_forest_area !== undefined && rec.open_forest_area !== null)
-      ? Number(rec.open_forest_area).toLocaleString()
+      ? formatVanaNumber(rec.open_forest_area)
       : "0.0";
 
     const titlePrefix = rec.district ? `${rec.district} District` : `${rec.state} State`;
@@ -4278,6 +4483,7 @@ function renderOfficialForestCover(records, datasetId, isLive, errMsg) {
       </div>
     `;
   }).join("");
+  if (window.VanaI18n) window.VanaI18n.applyDomTranslations(container);
 }
 
 // =============================================================================
@@ -4488,6 +4694,10 @@ function updateOfflineUI() {
   if (foOfflineVal) {
     foOfflineVal.textContent = `${pendingCount} Queued`;
   }
+  if (window.VanaI18n) {
+    const obsModal = document.getElementById("observationSubmitModal");
+    if (obsModal) window.VanaI18n.applyDomTranslations(obsModal);
+  }
 }
 
 window.addEventListener("online", () => {
@@ -4605,6 +4815,7 @@ function handleZoneChange(zoneId) {
     latEl.value = coord.lat;
     lngEl.value = coord.lng;
     if (gpsMsg) gpsMsg.textContent = `Set to ${coord.name} reference centroid (${coord.lat}°N, ${coord.lng}°E).`;
+    if (window.VanaI18n) window.VanaI18n.applyDomTranslations(gpsMsg);
   }
 }
 
@@ -4635,10 +4846,14 @@ function captureDeviceGps() {
 
   if (!navigator.geolocation) {
     if (gpsMsg) gpsMsg.textContent = "Device Geolocation API not supported by browser.";
+    if (window.VanaI18n && gpsMsg) window.VanaI18n.applyDomTranslations(gpsMsg);
     return;
   }
 
-  if (gpsMsg) gpsMsg.textContent = "Acquiring GNSS coordinates from device...";
+  if (gpsMsg) {
+    gpsMsg.textContent = "Acquiring GNSS coordinates from device...";
+    if (window.VanaI18n) window.VanaI18n.applyDomTranslations(gpsMsg);
+  }
 
   navigator.geolocation.getCurrentPosition(
     (pos) => {
@@ -4646,10 +4861,16 @@ function captureDeviceGps() {
       const lng = parseFloat(pos.coords.longitude.toFixed(6));
       if (latEl) latEl.value = lat;
       if (lngEl) lngEl.value = lng;
-      if (gpsMsg) gpsMsg.textContent = `Acquired live GNSS: ${lat}°N, ${lng}°E (Accuracy ±${Math.round(pos.coords.accuracy || 10)}m).`;
+      if (gpsMsg) {
+        gpsMsg.textContent = `Acquired live GNSS: ${lat}°N, ${lng}°E (Accuracy ±${Math.round(pos.coords.accuracy || 10)}m).`;
+        if (window.VanaI18n) window.VanaI18n.applyDomTranslations(gpsMsg);
+      }
     },
     (err) => {
-      if (gpsMsg) gpsMsg.textContent = `GNSS acquisition paused (${err.message}). Centroid preserved.`;
+      if (gpsMsg) {
+        gpsMsg.textContent = `GNSS acquisition paused (${err.message}). Centroid preserved.`;
+        if (window.VanaI18n) window.VanaI18n.applyDomTranslations(gpsMsg);
+      }
     },
     { timeout: 8000, enableHighAccuracy: true }
   );
@@ -4811,6 +5032,7 @@ function openObservationSubmitModal(preferredMode) {
   updateOfflineUI();
 
   modal.style.display = "flex";
+  if (window.VanaI18n) window.VanaI18n.applyDomTranslations(modal);
 }
 
 function closeObservationSubmitModal() {
@@ -5113,17 +5335,59 @@ function updateAssistantExplanation() {
   const calib = (currentRuntimeData && currentRuntimeData.observation && currentRuntimeData.observation.calibration_state) || "NOT_VERIFIED";
 
   if (ruling === "ABSTAIN") {
+    const title = tVana("assistant.rulingAbstainTitle", null, "Ruling: ABSTAIN (Action Paused)");
+    const body = tVana(
+      "assistant.rulingAbstainBody",
+      { obsId, calib },
+      `Observation ${obsId} was evaluated by SANSKAR with calibration state ${calib}. Automated physical dispatch is locked to prevent unwarranted intervention.`
+    );
     explEl.innerHTML = `
-      <div style="color:var(--status-warn);font-weight:700;margin-bottom:3px;">Ruling: ABSTAIN (Action Paused)</div>
-      <div>Observation <strong>${obsId}</strong> was evaluated by SANSKAR with calibration state <code>${calib}</code>. In accordance with zero-fabrication and fail-closed constitutional governance, automated physical dispatch is locked to prevent unwarranted intervention.</div>
+      <div style="color:var(--status-warn);font-weight:700;margin-bottom:3px;">${escapeHtml(title)}</div>
+      <div>${escapeHtml(body)}</div>
     `;
   } else if (ruling === "ALLOW") {
+    const title = tVana("assistant.rulingAllowTitle", null, "Ruling: ALLOW (Verified)");
+    const body = tVana(
+      "assistant.rulingAllowBody",
+      { obsId },
+      `Observation ${obsId} has satisfied statutory thresholds and verified sensor calibration. Action request generated for administrative authorization.`
+    );
     explEl.innerHTML = `
-      <div style="color:var(--status-ok);font-weight:700;margin-bottom:3px;">Ruling: ALLOW (Verified)</div>
-      <div>Observation <strong>${obsId}</strong> has satisfied statutory thresholds and verified sensor calibration. Action request generated for administrative authorization.</div>
+      <div style="color:var(--status-ok);font-weight:700;margin-bottom:3px;">${escapeHtml(title)}</div>
+      <div>${escapeHtml(body)}</div>
     `;
   }
 }
+
+// Language-aware helpers for localized backend guidance endpoints
+window.fetchLocalizedCitizenView = async function (locationName) {
+  const lang = getVanaLanguage();
+  const base = (window.VANA_CONFIG && window.VANA_CONFIG.G4_ENDPOINT)
+    ? window.VANA_CONFIG.G4_ENDPOINT.replace(/\/vana\/execute$/, "")
+    : "/proxy/g4";
+  const res = await vanaFetch(`${base}/api/nagarpranali/citizen-view?location=${encodeURIComponent(locationName || "Thane Creek")}&lang=${encodeURIComponent(lang)}`, {
+    headers: { "Accept": "application/json", "Accept-Language": lang }
+  });
+  return res.ok ? res.json() : null;
+};
+
+window.fetchLocalizedAgentGuidance = async function (agentId, prompt, contextObj) {
+  const lang = getVanaLanguage();
+  const base = (window.VANA_CONFIG && window.VANA_CONFIG.G4_ENDPOINT)
+    ? window.VANA_CONFIG.G4_ENDPOINT.replace(/\/vana\/execute$/, "")
+    : "/proxy/g4";
+  const res = await vanaFetch(`${base}/api/agents/interact`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Accept": "application/json", "Accept-Language": lang },
+    body: JSON.stringify({
+      agent_id: agentId || "AGT-UI-GUIDE-01",
+      user_prompt: prompt || "status",
+      context: contextObj || {},
+      lang: lang
+    })
+  });
+  return res.ok ? res.json() : null;
+};
 
 
 // =============================================================================
@@ -5201,11 +5465,18 @@ window.trendDataPresets = {
   }
 };
 
-window.setTrendRange = function(range, btn) {
-  document.querySelectorAll(".filter-pill-btn").forEach(b => b.classList.remove("active"));
-  if (btn) btn.classList.add("active");
+window.setTrendRange = function(range, btn, silent) {
+  window._activeTrendRange = range;
+  if (btn) {
+    document.querySelectorAll(".filter-pill-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+  }
 
   const data = window.trendDataPresets[range] || window.trendDataPresets["1Y"];
+  const lang = getVanaLanguage();
+  const trPhrase = (txt) => (window.VanaPhraseTranslator && lang !== "en")
+    ? window.VanaPhraseTranslator.translateText(txt, lang)
+    : txt;
 
   const yAxisEl = document.querySelector(".trend-y-axis");
   if (yAxisEl && data.yTicks) {
@@ -5214,7 +5485,7 @@ window.setTrendRange = function(range, btn) {
 
   const xAxisEl = document.querySelector(".trend-x-axis");
   if (xAxisEl && data.labels) {
-    xAxisEl.innerHTML = data.labels.map(l => `<span>${l}</span>`).join("");
+    xAxisEl.innerHTML = data.labels.map(l => `<span>${trPhrase(l)}</span>`).join("");
   }
 
   const areaPath = document.querySelector(".trend-area-chart path[fill*='url']");
@@ -5245,7 +5516,7 @@ window.setTrendRange = function(range, btn) {
   }
 
   window.showTrendPointTooltip(data.activeVal, data.activeDate);
-  if (window.showVanaToast) {
+  if (!silent && window.showVanaToast) {
     window.showVanaToast(`Updated Forest Health Trend to ${range} window`, "info");
   }
 };
@@ -5253,10 +5524,14 @@ window.setTrendRange = function(range, btn) {
 window.showTrendPointTooltip = function(val, date) {
   const tooltip = document.querySelector(".trend-floating-tooltip");
   if (!tooltip) return;
+  const lang = getVanaLanguage();
+  const displayDate = (window.VanaPhraseTranslator && lang !== "en")
+    ? window.VanaPhraseTranslator.translateText(date, lang)
+    : date;
   const valEl = tooltip.querySelector(".tooltip-val");
   const dateEl = tooltip.querySelector(".tooltip-date");
   if (valEl) valEl.textContent = val;
-  if (dateEl) dateEl.textContent = date;
+  if (dateEl) dateEl.textContent = displayDate;
   tooltip.style.display = "flex";
 };
 
@@ -5471,6 +5746,7 @@ function renderCommunityIncidents() {
       </tr>
     `;
   }).join("");
+  if (window.VanaI18n) window.VanaI18n.applyDomTranslations(tbody);
 }
 
 function openIncidentReportModal(defaultCategory) {
@@ -5481,6 +5757,7 @@ function openIncidentReportModal(defaultCategory) {
     if (sel) sel.value = defaultCategory;
   }
   modal.style.display = "flex";
+  if (window.VanaI18n) window.VanaI18n.applyDomTranslations(modal);
 }
 
 function closeIncidentReportModal() {
