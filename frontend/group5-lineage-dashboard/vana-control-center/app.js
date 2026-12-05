@@ -296,8 +296,7 @@ function initDashboardAuthUI() {
 
     const mobileInitialsEl = document.getElementById("mobileProfileInitials");
     if (mobileInitialsEl) {
-      const initials = (user.name || "AU").split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
-      mobileInitialsEl.textContent = initials || "AU";
+      mobileInitialsEl.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>`;
     }
 
     if (ministerName) ministerName.textContent = user.name || "Authenticated Official";
@@ -504,7 +503,9 @@ function updateUserProfileMenuContent() {
   });
 
   const initials = displayName.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase() || "AU";
-  if (mInitialsEl) mInitialsEl.textContent = initials;
+  if (mInitialsEl) {
+    mInitialsEl.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>`;
+  }
   [avatarCircle, mAvatarCircle].forEach(av => {
     if (!av) return;
     av.textContent = initials;
@@ -1955,13 +1956,15 @@ function applyMonitoringFilters() {
   if (retrievedList.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="7" style="text-align:center;padding:28px 16px;background:var(--color-surface);">
-          <div style="font-size:13px;font-weight:600;color:var(--color-text);margin-bottom:4px;">No retrieved observation records match criteria</div>
-          <div style="font-size:12px;color:var(--color-muted);margin-bottom:12px;">Active filters yield no records or awaiting upstream telemetry. Click below to reset filters and refresh data.</div>
-          <button type="button" class="btn-header" id="btnEmptyResetFilters" onclick="resetMonitoringFilters()" style="margin:0 auto;display:inline-flex;align-items:center;gap:6px;">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-            <span>Reset Filters &amp; Refresh</span>
-          </button>
+        <td colspan="7" style="text-align:center;padding:18px 12px;background:var(--color-surface);">
+          <div class="table-empty-sticky">
+            <div style="font-size:12.5px;font-weight:600;color:var(--color-text);margin-bottom:4px;">No retrieved observation records match criteria</div>
+            <div style="font-size:11.5px;color:var(--color-muted);margin-bottom:10px;">Active filters yield no records or awaiting upstream telemetry. Click below to reset filters and refresh data.</div>
+            <button type="button" class="btn-header" id="btnEmptyResetFilters" onclick="resetMonitoringFilters()" style="margin:0 auto;display:inline-flex;align-items:center;gap:6px;">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+              <span>Reset Filters &amp; Refresh</span>
+            </button>
+          </div>
         </td>
       </tr>
     `;
@@ -5262,11 +5265,16 @@ function renderReviewQueue() {
   if (records.length === 0) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="7" style="padding:16px;text-align:center;color:var(--text-muted);">
-          No observations currently retrieved in MasterDB ledger. Use Sensor Intake to submit an observation.
+        <td colspan="7" style="padding:14px 12px;text-align:center;color:var(--text-muted);">
+          <div class="table-empty-sticky">
+            No observations currently retrieved in MasterDB ledger. Use Sensor Intake to submit an observation.
+          </div>
         </td>
       </tr>
     `;
+    if (typeof window.refreshScrollableTables === "function") {
+      setTimeout(window.refreshScrollableTables, 40);
+    }
     return;
   }
 
@@ -5323,7 +5331,46 @@ function toggleVanaAssistant() {
   drawer.style.display = isAssistantOpen ? "flex" : "none";
   if (isAssistantOpen) {
     updateAssistantExplanation();
+  } else if (window.VanaVoice && typeof window.VanaVoice.stop === "function") {
+    window.VanaVoice.stop();
   }
+}
+
+function toggleAssistantVoice() {
+  if (!window.VanaVoice) return;
+  const st = window.VanaVoice.getState();
+  if (st.tag === "assistant" && (st.state === "playing" || st.state === "loading")) {
+    window.VanaVoice.stop();
+  } else {
+    window.VanaVoice.speakAssistantDrawer();
+  }
+}
+
+function toggleDwellerBannerVoice() {
+  if (!window.VanaVoice) return;
+  const st = window.VanaVoice.getState();
+  if (st.tag === "dweller_banner" && (st.state === "playing" || st.state === "loading")) {
+    window.VanaVoice.stop();
+  } else {
+    window.VanaVoice.speakDwellerBanner();
+  }
+}
+
+if (typeof window !== "undefined" && window.VanaVoice && typeof window.VanaVoice.onChange === "function") {
+  window.VanaVoice.onChange(function (ev) {
+    const btn = document.getElementById("assistantVoiceBtn");
+    if (!btn) return;
+    const active = ev.tag === "assistant" && (ev.state === "playing" || ev.state === "loading");
+    btn.setAttribute("aria-pressed", active ? "true" : "false");
+    btn.style.borderColor = active ? "var(--brand)" : "";
+    btn.style.color = active ? "var(--brand)" : "";
+    const key = active ? "voice.stop" : "voice.listen";
+    const fallback = active ? "Stop audio" : "Listen";
+    btn.setAttribute("data-i18n-title", key);
+    btn.setAttribute("data-i18n-aria-label", key);
+    btn.title = tVana(key, null, fallback);
+    btn.setAttribute("aria-label", tVana(key, null, fallback));
+  });
 }
 
 function updateAssistantExplanation() {
@@ -5815,55 +5862,204 @@ function applyForestScheme(schemeName) {
 }
 
 // =============================================================================
-// POINTER / MOUSE DRAG-TO-SCROLL FOR HORIZONTAL RESPONSIVE TABLES
+// POINTER / TOUCH / MOUSE DRAG-TO-SCROLL & SCROLL INDICATOR FOR TABLES
 // =============================================================================
 (function initHorizontalTableDrag() {
   const SELECTOR = ".table-responsive, .dweller-table-wrap";
+  const CUE_LABELS = {
+    en: "Swipe horizontally to view all columns",
+    hi: "सभी कॉलम देखने के लिए बाएँ/दाएँ स्वाइप करें",
+    mr: "सर्व रकाने पाहण्यासाठी डावीकडे/उजवीकडे स्वाइप करा"
+  };
   let activeWrap = null;
+  let activePointerId = null;
   let startX = 0;
+  let startY = 0;
+  let lastTouchX = 0;
+  let lastTouchY = 0;
+  let lastTouchScrollLeft = 0;
   let startScrollLeft = 0;
   let hasDragged = false;
+  let refreshTimer = null;
 
-  function markScrollableTables() {
-    document.querySelectorAll(SELECTOR).forEach(el => {
-      if (el.scrollWidth > el.clientWidth + 2) {
-        el.classList.add("is-scrollable");
-      } else {
-        el.classList.remove("is-scrollable");
-      }
-    });
+  function getCueLabel() {
+    const lang = (window.VANA_I18N && typeof window.VANA_I18N.getLanguage === "function")
+      ? window.VANA_I18N.getLanguage()
+      : (document.documentElement.lang || "en").slice(0, 2);
+    return CUE_LABELS[lang] || CUE_LABELS.en;
   }
 
-  document.addEventListener("mousedown", function (e) {
+  function ensureScrollCue(wrap) {
+    let cue = wrap.nextElementSibling;
+    if (!cue || !cue.classList.contains("table-scroll-cue")) {
+      cue = document.createElement("div");
+      cue.className = "table-scroll-cue";
+      cue.innerHTML = `
+        <span class="cue-main" role="button" tabindex="0">
+          <span class="cue-arrows">⇄</span>
+          <span class="cue-text"></span>
+        </span>
+        <span class="cue-controls">
+          <button type="button" class="cue-nav-btn cue-prev" aria-label="Scroll table left">◀</button>
+          <button type="button" class="cue-nav-btn cue-next" aria-label="Scroll table right">▶</button>
+        </span>
+      `;
+      wrap.insertAdjacentElement("afterend", cue);
+
+      const prevBtn = cue.querySelector(".cue-prev");
+      const nextBtn = cue.querySelector(".cue-next");
+      const mainBtn = cue.querySelector(".cue-main");
+      if (prevBtn) {
+        prevBtn.addEventListener("click", () => {
+          wrap.scrollBy({ left: -200, behavior: "smooth" });
+        });
+      }
+      if (nextBtn) {
+        nextBtn.addEventListener("click", () => {
+          wrap.scrollBy({ left: 200, behavior: "smooth" });
+        });
+      }
+      if (mainBtn) {
+        mainBtn.addEventListener("click", () => {
+          const atEnd = (wrap.scrollLeft + wrap.clientWidth) >= (wrap.scrollWidth - 4);
+          wrap.scrollBy({ left: atEnd ? -wrap.scrollWidth : 200, behavior: "smooth" });
+        });
+      }
+    }
+    const textEl = cue.querySelector(".cue-text");
+    if (textEl) textEl.textContent = getCueLabel();
+    return cue;
+  }
+
+  function updateScrollState(el) {
+    const overflow = el.scrollWidth - el.clientWidth;
+    const isScrollable = overflow > 4;
+    el.classList.toggle("is-scrollable", isScrollable);
+    const hasLeft = isScrollable && el.scrollLeft > 4;
+    const hasRight = isScrollable && (el.scrollLeft + el.clientWidth) < (el.scrollWidth - 4);
+    el.classList.toggle("has-overflow-left", hasLeft);
+    el.classList.toggle("has-overflow-right", hasRight);
+
+    const cue = ensureScrollCue(el);
+    if (cue) {
+      cue.classList.toggle("is-visible", isScrollable);
+      const arrowsEl = cue.querySelector(".cue-arrows");
+      if (arrowsEl) {
+        if (hasLeft && hasRight) arrowsEl.textContent = "← →";
+        else if (hasRight) arrowsEl.textContent = "→";
+        else if (hasLeft) arrowsEl.textContent = "←";
+        else arrowsEl.textContent = "⇄";
+      }
+      const prevBtn = cue.querySelector(".cue-prev");
+      const nextBtn = cue.querySelector(".cue-next");
+      if (prevBtn) prevBtn.disabled = !hasLeft;
+      if (nextBtn) nextBtn.disabled = !hasRight;
+    }
+  }
+
+  function bindTableWrap(el) {
+    if (!el.dataset.scrollCueBound) {
+      el.dataset.scrollCueBound = "1";
+      el.addEventListener("scroll", () => updateScrollState(el), { passive: true });
+    }
+    updateScrollState(el);
+  }
+
+  function markScrollableTables() {
+    document.querySelectorAll(SELECTOR).forEach(bindTableWrap);
+  }
+
+  function scheduleMarkScrollableTables() {
+    if (refreshTimer) clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(markScrollableTables, 60);
+  }
+
+  // Unified Pointer Drag (Mouse, Pen, Stylus) + Chrome DevTools simulated touch
+  document.addEventListener("pointerdown", function (e) {
+    if (e.pointerType === "touch") return; // handled by touchstart/touchmove below
     if (e.button !== 0) return;
     if (e.target.closest("button, a, input, select, textarea, label")) return;
     const wrap = e.target.closest(SELECTOR);
-    if (!wrap || wrap.scrollWidth <= wrap.clientWidth + 2) return;
+    if (!wrap || wrap.scrollWidth <= wrap.clientWidth + 4) return;
 
     activeWrap = wrap;
+    activePointerId = e.pointerId;
     startX = e.clientX;
+    startY = e.clientY;
     startScrollLeft = wrap.scrollLeft;
     hasDragged = false;
     wrap.classList.add("is-dragging");
   });
 
-  document.addEventListener("mousemove", function (e) {
-    if (!activeWrap) return;
+  document.addEventListener("pointermove", function (e) {
+    if (!activeWrap || e.pointerId !== activePointerId) return;
     const dx = e.clientX - startX;
-    if (Math.abs(dx) > 4) {
+    const dy = e.clientY - startY;
+    if (!hasDragged && Math.abs(dx) > 4 && Math.abs(dx) >= Math.abs(dy)) {
       hasDragged = true;
+      try {
+        activeWrap.setPointerCapture(e.pointerId);
+      } catch (_) {}
     }
     if (hasDragged) {
       e.preventDefault();
       activeWrap.scrollLeft = startScrollLeft - dx;
+      updateScrollState(activeWrap);
     }
   });
 
+  // Fallback Touch Drag: helps when Chrome DevTools touch simulation does not natively pan tables
+  let touchWrap = null;
+  document.addEventListener("touchstart", function (e) {
+    if (e.touches.length !== 1) return;
+    if (e.target.closest("button, a, input, select, textarea, label")) return;
+    const wrap = e.target.closest(SELECTOR);
+    if (!wrap || wrap.scrollWidth <= wrap.clientWidth + 4) return;
+    touchWrap = wrap;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    lastTouchX = startX;
+    lastTouchY = startY;
+    lastTouchScrollLeft = wrap.scrollLeft;
+    hasDragged = false;
+  }, { passive: true });
+
+  document.addEventListener("touchmove", function (e) {
+    if (!touchWrap || e.touches.length !== 1) return;
+    const cx = e.touches[0].clientX;
+    const cy = e.touches[0].clientY;
+    const totalDx = cx - startX;
+    const totalDy = cy - startY;
+    const stepDx = cx - lastTouchX;
+
+    if (Math.abs(totalDx) > 6 && Math.abs(totalDx) > Math.abs(totalDy)) {
+      hasDragged = true;
+      // Only intervene when native touch scroll didn't already advance scrollLeft
+      if (Math.abs(touchWrap.scrollLeft - lastTouchScrollLeft) < 1 && Math.abs(stepDx) > 0) {
+        if (e.cancelable) e.preventDefault();
+        touchWrap.scrollLeft = lastTouchScrollLeft - stepDx;
+        updateScrollState(touchWrap);
+      }
+    }
+    lastTouchX = cx;
+    lastTouchY = cy;
+    lastTouchScrollLeft = touchWrap.scrollLeft;
+  }, { passive: false });
+
   function endDrag() {
+    touchWrap = null;
     if (!activeWrap) return;
     const finishedWrap = activeWrap;
+    if (activePointerId !== null) {
+      try {
+        if (finishedWrap.hasPointerCapture && finishedWrap.hasPointerCapture(activePointerId)) {
+          finishedWrap.releasePointerCapture(activePointerId);
+        }
+      } catch (_) {}
+    }
     activeWrap.classList.remove("is-dragging");
     activeWrap = null;
+    activePointerId = null;
     if (hasDragged) {
       const suppressClick = function (ev) {
         ev.preventDefault();
@@ -5874,10 +6070,21 @@ function applyForestScheme(schemeName) {
     }
   }
 
-  document.addEventListener("mouseup", endDrag);
+  document.addEventListener("pointerup", endDrag);
+  document.addEventListener("pointercancel", endDrag);
+  document.addEventListener("touchend", () => { touchWrap = null; }, { passive: true });
+  document.addEventListener("touchcancel", () => { touchWrap = null; }, { passive: true });
   window.addEventListener("blur", endDrag);
-  window.addEventListener("resize", () => setTimeout(markScrollableTables, 150));
-  window.addEventListener("DOMContentLoaded", () => setTimeout(markScrollableTables, 400));
+  window.addEventListener("resize", scheduleMarkScrollableTables);
+  window.addEventListener("vana:languagechange", scheduleMarkScrollableTables);
+  window.addEventListener("DOMContentLoaded", () => {
+    setTimeout(markScrollableTables, 250);
+    const viewport = document.getElementById("mainViewport") || document.body;
+    if (viewport && typeof MutationObserver !== "undefined") {
+      const observer = new MutationObserver(scheduleMarkScrollableTables);
+      observer.observe(viewport, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class"] });
+    }
+  });
   window.refreshScrollableTables = markScrollableTables;
 })();
 

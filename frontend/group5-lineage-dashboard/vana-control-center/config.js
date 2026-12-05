@@ -67,6 +67,13 @@
     G4_ENDPOINT: envApiUrl ? envApiUrl + "/vana/execute" : "/proxy/g4/vana/execute",
 
     // -------------------------------------------------------------------------
+    // Vaani Sovereign Voice Platform (Vanni-TTS Read-Only Synthesis Proxy)
+    // -------------------------------------------------------------------------
+    VOICE_HEALTH: envApiUrl ? envApiUrl + "/api/voice/health" : "/proxy/g4/api/voice/health",
+    VOICE_VOICES: envApiUrl ? envApiUrl + "/api/voice/voices" : "/proxy/g4/api/voice/voices",
+    VOICE_SYNTHESIZE: envApiUrl ? envApiUrl + "/api/voice/synthesize" : "/proxy/g4/api/voice/synthesize",
+
+    // -------------------------------------------------------------------------
     // Network timeout for all API calls (milliseconds)
     // -------------------------------------------------------------------------
     REQUEST_TIMEOUT_MS: 10000,

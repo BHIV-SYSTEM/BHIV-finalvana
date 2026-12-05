@@ -60,8 +60,10 @@ def main():
 
     g1_port = os.environ.get("VANA_G1_PORT", "8013")
     auth_port = os.environ.get("VANA_AUTH_PORT", "8000")
+    vaani_port = os.environ.get("VAANI_TTS_PORT", "8016")
     fe_port = os.environ.get("VANA_FRONTEND_PORT", "8080")
     g2_url = os.environ.get("VANA_G2_URL", "https://niyantran.blackholeinfiverse.com")
+    voice_enabled = os.environ.get("VAANI_VOICE_ENABLED", "true").strip().lower() in ("1", "true", "yes", "on")
 
     print("=" * 65)
     print("  Starting VANA Local Development Environment")
@@ -86,8 +88,9 @@ def main():
     # 2. Start Unified Auth & SANSKAR Runtime
     env_auth = os.environ.copy()
     env_auth.setdefault("VANA_ENV", "development")
+    env_auth.setdefault("VAANI_TTS_URL", f"http://127.0.0.1:{vaani_port}")
     env_auth["PYTHONPATH"] = str(ROOT)
-    print(f"[2/3] Starting Unified Auth & SANSKAR Runtime on http://127.0.0.1:{auth_port} ...")
+    print(f"[2/4] Starting Unified Auth & SANSKAR Runtime on http://127.0.0.1:{auth_port} ...")
     p_auth = subprocess.Popen(
         [PYTHON_EXE, "-m", "uvicorn", "backend.unified_auth_runtime:app", "--host", "127.0.0.1", "--port", auth_port, "--log-level", "warning"],
         cwd=str(ROOT),
@@ -95,14 +98,28 @@ def main():
     )
     processes.append(("Unified Auth & SANSKAR", p_auth))
 
-    # 3. Start Frontend Control Center Gateway
+    # 3. Start Vaani Sovereign Voice Platform (Vanni-TTS Sentinel)
+    vaani_dir = ROOT / "backend" / "vanni_tts"
+    if voice_enabled and vaani_dir.is_dir():
+        env_vaani = os.environ.copy()
+        env_vaani["PYTHONPATH"] = str(vaani_dir)
+        env_vaani.setdefault("PORT", vaani_port)
+        print(f"[3/4] Starting Vanni-TTS Sentinel on http://127.0.0.1:{vaani_port} ...")
+        p_vaani = subprocess.Popen(
+            [PYTHON_EXE, "-m", "uvicorn", "sentinel.main:app", "--host", "127.0.0.1", "--port", vaani_port, "--log-level", "warning"],
+            cwd=str(vaani_dir),
+            env=env_vaani,
+        )
+        processes.append(("Vanni-TTS Sentinel", p_vaani))
+
+    # 4. Start Frontend Control Center Gateway
     frontend_dir = ROOT / "frontend" / "group5-lineage-dashboard" / "vana-control-center"
     env_fe = os.environ.copy()
     env_fe.setdefault("VANA_FRONTEND_PORT", fe_port)
     env_fe.setdefault("VANA_G1_URL", f"http://127.0.0.1:{g1_port}")
     env_fe.setdefault("VANA_BACKEND_URL", f"http://127.0.0.1:{auth_port}")
     env_fe.setdefault("VANA_G4_URL", f"http://127.0.0.1:{auth_port}")
-    print(f"[3/3] Starting VANA Control Center Gateway on http://localhost:{fe_port} ...")
+    print(f"[4/4] Starting VANA Control Center Gateway on http://localhost:{fe_port} ...")
     p_fe = subprocess.Popen(
         [PYTHON_EXE, "server.py"],
         cwd=str(frontend_dir),
@@ -113,6 +130,7 @@ def main():
     print("\nWaiting for services to become healthy...")
     g1_ok = check_port_ready(f"http://127.0.0.1:{g1_port}/health")
     auth_ok = check_port_ready(f"http://127.0.0.1:{auth_port}/health")
+    vaani_ok = check_port_ready(f"http://127.0.0.1:{vaani_port}/health") if voice_enabled else False
     fe_ok = check_port_ready(f"http://localhost:{fe_port}/")
 
     print("\n" + "=" * 65)
@@ -122,6 +140,8 @@ def main():
     print(f"  - Admin Control Plane:       http://localhost:{fe_port}/admin")
     print(f"  - Group 1 MasterDB API:      http://127.0.0.1:{g1_port}/docs   ({'READY' if g1_ok else 'INITIALIZING'})")
     print(f"  - Unified Auth & Runtime:    http://127.0.0.1:{auth_port}/docs   ({'READY' if auth_ok else 'INITIALIZING'})")
+    if voice_enabled:
+        print(f"  - Vanni-TTS Voice Gateway:   http://127.0.0.1:{vaani_port}/docs   ({'READY' if vaani_ok else 'INITIALIZING'})")
     print(f"  - Group 2 Science API:       {g2_url}")
     print("=" * 65)
     print("  Accounts are seeded via VANA_*_EMAIL / VANA_*_PASSWORD env vars.")

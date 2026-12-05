@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi import FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -29,6 +29,7 @@ if str(BACKEND_DIR) not in sys.path:
 import auth_service
 import pravah_service
 import nagarpranali_adapter
+import voice_adapter
 from agent_orchestrator import orchestrator as agent_orchestrator
 from dispatch_adapter import dispatch_adapter
 from db_migration_tool import migration_manager
@@ -980,3 +981,83 @@ def vana_execute(payload: Dict[str, Any], authorization: Optional[str] = Header(
             "recorded_at": now_iso,
         },
     }
+
+
+# -----------------------------------------------------------------------------
+# VAANI SOVEREIGN VOICE PLATFORM (VANNI-TTS) INTEGRATION (READ-ONLY)
+# -----------------------------------------------------------------------------
+
+class VoiceSynthesizeRequest(BaseModel):
+    text: str
+    language: Optional[str] = None
+    voice_profile: Optional[str] = None
+
+
+@app.get("/api/voice/health")
+def get_voice_health():
+    """
+    Returns live reachability, engine readiness, and supported languages from Vanni-TTS.
+    Read-only health probe; fails closed without interrupting VANA UI if offline.
+    """
+    return voice_adapter.check_voice_health()
+
+
+@app.get("/api/voice/voices")
+def get_voice_catalog(authorization: Optional[str] = Header(None)):
+    """
+    Lists available Vanni-TTS voice profiles for authenticated VANA users.
+    """
+    auth_arg = authorization if isinstance(authorization, str) else None
+    get_authenticated_user(auth_arg)
+    try:
+        return voice_adapter.list_voices()
+    except voice_adapter.VoiceSynthesisError as exc:
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail={
+                "error": exc.code,
+                "message": exc.detail,
+                "fallback_recommended": exc.fallback_recommended,
+            },
+        )
+
+
+@app.post("/api/voice/synthesize")
+def synthesize_voice_audio(
+    req: VoiceSynthesizeRequest,
+    authorization: Optional[str] = Header(None),
+    accept_language: Optional[str] = Header(None),
+    traceparent: Optional[str] = Header(None),
+):
+    """
+    Synthesizes speech audio (WAV) via Vanni-TTS for VANA UI guidance and alerts.
+    Strictly read-only presentation helper; requires authenticated VANA session.
+    """
+    auth_arg = authorization if isinstance(authorization, str) else None
+    get_authenticated_user(auth_arg)
+
+    resolved_lang = _resolve_request_lang(req.language, accept_language)
+    trace_hdr = traceparent if isinstance(traceparent, str) else None
+
+    try:
+        audio_bytes, meta_headers = voice_adapter.synthesize_speech(
+            text=req.text,
+            language=resolved_lang,
+            voice_profile=req.voice_profile,
+            traceparent=trace_hdr,
+        )
+        return Response(
+            content=audio_bytes,
+            media_type="audio/wav",
+            headers=meta_headers,
+        )
+    except voice_adapter.VoiceSynthesisError as exc:
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail={
+                "error": exc.code,
+                "message": exc.detail,
+                "language": resolved_lang,
+                "fallback_recommended": exc.fallback_recommended,
+            },
+        )

@@ -288,6 +288,12 @@
       fieldAgent: "फील्ड एजंट",
       forestOfficer: "वन अधिकारी",
       forestDweller: "वनवासी"
+    },
+    voice: {
+      listen: "ऐका",
+      stop: "ऑडिओ थांबवा",
+      loading: "आवाज तयार होत आहे...",
+      unavailable: "व्हॉइस सेवा उपलब्ध नाही"
     }
   };
 

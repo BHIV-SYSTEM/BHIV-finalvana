@@ -288,6 +288,12 @@
       fieldAgent: "Field Agent",
       forestOfficer: "Forest Officer",
       forestDweller: "Forest Dweller"
+    },
+    voice: {
+      listen: "Listen",
+      stop: "Stop audio",
+      loading: "Generating speech...",
+      unavailable: "Voice service unavailable"
     }
   };
 

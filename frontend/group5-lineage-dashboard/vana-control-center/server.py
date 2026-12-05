@@ -78,7 +78,7 @@ class VANAHandler(http.server.SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header("Access-Control-Allow-Origin", CORS_ALLOW_ORIGIN)
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS, PUT, DELETE")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With, traceparent, Idempotency-Key, X-Product-Id, X-API-Key")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, Accept-Language, X-Requested-With, traceparent, Idempotency-Key, X-Product-Id, X-API-Key")
         super().end_headers()
 
     def do_OPTIONS(self):
@@ -148,17 +148,22 @@ class VANAHandler(http.server.SimpleHTTPRequestHandler):
         if accept_header:
             req.add_header("Accept", accept_header)
 
-        for custom_hdr in ["Idempotency-Key", "X-Product-Id", "X-API-Key"]:
+        for custom_hdr in ["Accept-Language", "Idempotency-Key", "X-Product-Id", "X-API-Key", "traceparent"]:
             hdr_val = self.headers.get(custom_hdr)
             if hdr_val:
                 req.add_header(custom_hdr, hdr_val)
 
+        upstream_timeout = 25 if "/api/voice/" in subpath else 10
         try:
-            with urllib.request.urlopen(req, timeout=10) as resp:
+            with urllib.request.urlopen(req, timeout=upstream_timeout) as resp:
                 resp_body = resp.read()
                 self.send_response(resp.status)
                 self.send_header("Content-Type", resp.headers.get("Content-Type", "application/json"))
                 self.send_header("Content-Length", str(len(resp_body)))
+                for pass_hdr in ["X-TTS-Engine", "X-TTS-Duration-Seconds", "X-TTS-Language", "X-TTS-Provider"]:
+                    hval = resp.headers.get(pass_hdr)
+                    if hval:
+                        self.send_header(pass_hdr, hval)
                 self.end_headers()
                 self.wfile.write(resp_body)
                 return True
