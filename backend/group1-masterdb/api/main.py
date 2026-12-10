@@ -10,7 +10,7 @@ from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
-from api.db import get_connection, initialize_database
+from api.db import DB_URL, get_connection, initialize_database
 from api.models import (
     ErrorResponse,
     IngestionResponse,
@@ -33,7 +33,8 @@ from api.official_forest_cover import (
 
 @asynccontextmanager
 async def _lifespan(_app: FastAPI):
-    initialize_database()
+    if DB_URL.startswith("sqlite:///"):
+        initialize_database()
     yield
 
 
