@@ -32,11 +32,11 @@ def get_current_user(authorization: Optional[str] = Header(None)) -> dict:
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    user = auth_service.get_session_user(authorization)
-    if not user:
+    ok, msg, code, user = auth_service.get_session_user(authorization)
+    if not ok or not user:
         raise HTTPException(
-            status_code=401,
-            detail="Invalid or expired session token.",
+            status_code=code if not ok and code in (401, 403, 503) else 401,
+            detail=msg or "Invalid or expired session token.",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
@@ -46,18 +46,18 @@ def get_current_user(authorization: Optional[str] = Header(None)) -> dict:
 def require_roles(allowed_roles: Set[str]):
     """
     Returns a dependency enforcing that the authenticated user possesses one of the allowed_roles.
-    ADMIN possesses superuser override for operational endpoints.
     Rejects unauthorized roles with HTTP 403.
     """
+    normalized_allowed = {r.strip().upper() for r in allowed_roles if r and r.strip()}
+
     def _role_checker(authorization: Optional[str] = Header(None)) -> dict:
         user = get_current_user(authorization)
-        role = user.get("role", "").upper()
-        
-        # Admin is always permitted if ADMIN is in allowed_roles, or as administrative override
-        if role == "ADMIN" or role in allowed_roles:
+        role = str(user.get("role") or "").strip().upper()
+
+        if role in normalized_allowed:
             return user
 
-        allowed_str = ", ".join(sorted(allowed_roles))
+        allowed_str = ", ".join(sorted(normalized_allowed))
         raise HTTPException(
             status_code=403,
             detail=f"Operation forbidden. User role '{role}' is not authorized. Required: {allowed_str}.",

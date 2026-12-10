@@ -3,10 +3,17 @@ import sqlite3
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = ROOT.parents[1]
+
+_DEFAULT_SQLITE_PATH = (
+    (ROOT / "vana_api.db")
+    if (ROOT / "vana_api.db").exists()
+    else (REPO_ROOT / "vana_api.db")
+).resolve().as_posix()
 
 DB_URL = os.environ.get(
     "VANA_DATABASE_URL",
-    "sqlite:///vana_api.db",
+    f"sqlite:///{_DEFAULT_SQLITE_PATH}",
 )
 
 
@@ -64,6 +71,10 @@ def get_connection() -> VANAConn:
             candidate = ROOT / path
             if candidate.exists():
                 path = str(candidate)
+            elif (REPO_ROOT / path).exists():
+                path = str(REPO_ROOT / path)
+            elif (REPO_ROOT / "vana_api.db").exists():
+                path = str(REPO_ROOT / "vana_api.db")
             elif (ROOT / "vana_api.db").exists():
                 path = str(ROOT / "vana_api.db")
         conn = sqlite3.connect(

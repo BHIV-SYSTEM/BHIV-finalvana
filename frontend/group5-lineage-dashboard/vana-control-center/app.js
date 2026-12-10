@@ -811,7 +811,7 @@ async function fetchLive(targetObservationId) {
   let g2Success = false;
   let g4Success = false;
 
-  // STEP 1 & 1b: Fetch Observation and Dashboard Summary Concurrently
+  // STEP 1b: Fetch Dashboard Summary, Persisted Observation Directory & Sensor Calibrations Concurrently
   const summaryPromise = vanaFetch(`${g1Base}/api/v1/dashboard/summary`, {
     headers: { "Accept": "application/json" }
   }).then(async summaryRes => {
@@ -821,6 +821,55 @@ async function fetchLive(targetObservationId) {
   }).catch(err => {
     console.warn("[VANA Live Path] Summary endpoint fallback:", err.message);
   });
+
+  const obsListPromise = vanaFetch(`${g1Base}/observations?limit=50`, {
+    headers: { "Accept": "application/json" }
+  }).then(async listRes => {
+    if (listRes.ok) {
+      const listJson = await listRes.json();
+      const rows = Array.isArray(listJson.observations) ? listJson.observations : [];
+      data.persisted_observations = rows;
+      rows.forEach(item => {
+        if (!item || !item.observation_id) return;
+        const obsType = item.observation_type || "observation";
+        const displayType = obsType.charAt(0).toUpperCase() + obsType.slice(1).replace(/_/g, " ");
+        sessionRetrievedObservations.set(item.observation_id, {
+          observation_id: item.observation_id,
+          zone_id: item.zone_id || null,
+          region: item.region || null,
+          location_name: item.location_name || item.region || "Thane Creek",
+          observation_type: obsType.toLowerCase(),
+          display_type: displayType,
+          measurement: (item.measurement !== null && item.measurement !== undefined) ? item.measurement : "--",
+          unit: item.unit || "",
+          timestamp: item.observation_timestamp || item.observed_at || null,
+          display_date: (item.observation_timestamp || item.observed_at)
+            ? (formatVanaUtcDateTime(item.observation_timestamp || item.observed_at) || "Not available")
+            : "Not available",
+          source: "Group 1 MasterDB",
+          canonical_record_id: item.canonical_record_id || null,
+          quality_state: item.quality_state || item.quality_status || "CAPTURED",
+          calibration_state: item.calibration_state || "NOT_VERIFIED",
+          synthetic_state: item.synthetic_state || "CONTROLLED",
+          checksum_sha256: item.checksum_sha256 || null
+        });
+      });
+    }
+  }).catch(err => {
+    console.warn("[VANA Live Path] Observation list fetch note:", err.message);
+  });
+
+  const g4Base = (window.VANA_CONFIG && window.VANA_CONFIG.G4_BASE) || "/proxy/g4";
+  const calHeaders = { "Accept": "application/json" };
+  if (window.VANA_AUTH && window.VANA_AUTH.getAccessToken()) {
+    calHeaders["Authorization"] = "Bearer " + window.VANA_AUTH.getAccessToken();
+  }
+  const calPromise = vanaFetch(`${g4Base}/api/sensors/calibration`, { headers: calHeaders })
+    .then(async calRes => {
+      if (calRes.ok) {
+        data.calibrations = await calRes.json();
+      }
+    }).catch(() => {});
 
   // STEP 1: Observation Intake & Canonical Retrieval
   try {
@@ -891,8 +940,8 @@ async function fetchLive(targetObservationId) {
     g1Success = false;
   }
 
-  // Await aggregate summary completion
-  await summaryPromise;
+  // Await aggregate summary, persisted directory, and calibrations completion
+  await Promise.all([summaryPromise, obsListPromise, calPromise]);
 
   // STEP 2: Scientific Context & Decision Resolve (Fail-Closed)
   let g2Ruling = "ABSTAIN";
@@ -1147,6 +1196,9 @@ function renderDashboard(data) {
   // 6. View 5: History & Evidence
   renderHistoryEvidence(data);
 
+  // 7. Live Field Equipment Calibration Registry
+  renderFieldCalibrationPanel(data);
+
   if (window.VanaI18n) {
     window.VanaI18n.applyDomTranslations(document);
   }
@@ -1336,16 +1388,17 @@ function renderOverview(data) {
   // 3. Render Overview Governance Notice Card
   renderOverviewGovernanceNotice(data);
 
-  // 4. Update Map Status Badge in Overview
+  // 4. Update Map Status Badge in Overview (Dynamic from MasterDB zone coverage)
   const mapBadge = document.getElementById("overviewMapStatusBadge");
   const g1 = data.group1 || {};
   const g1Ok = g1 && !g1.failed;
+  const covCounts = computeDynamicRegionCoverage(data);
   if (mapBadge) {
-    if (g1Ok) {
-      mapBadge.innerHTML = '<span class="status-dot"></span> 1 Retrieved from MasterDB · 5 Awaiting Upstream Data';
+    if (g1Ok || covCounts.liveZones > 0) {
+      mapBadge.innerHTML = `<span class="status-dot"></span> ${covCounts.liveZones} Live Zone${covCounts.liveZones === 1 ? "" : "s"} (${covCounts.totalPersisted} Record${covCounts.totalPersisted === 1 ? "" : "s"}) · ${covCounts.pendingZones} Pending Upstream`;
       mapBadge.className = "status-pill active";
     } else {
-      mapBadge.innerHTML = '<span class="status-dot" style="background:var(--color-danger)"></span> 0 Retrieved (1 Lookup Failed) · 5 Awaiting Upstream Data';
+      mapBadge.innerHTML = `<span class="status-dot" style="background:var(--color-danger)"></span> 0 Retrieved (Lookup Failed) · ${covCounts.totalZones} Zones Pending`;
       mapBadge.className = "status-pill error";
     }
   }
@@ -1481,77 +1534,109 @@ function renderOverviewAlerts(data) {
   }).join("");
 }
 
+function computeDynamicRegionCoverage(data) {
+  const summaryZones = (data && data.summary && data.summary.zone_summaries) || {};
+  const keys = Object.keys(REGIONAL_ZONES);
+  const retrievedList = Array.from(sessionRetrievedObservations.values());
+
+  const perKeyCounts = {};
+  keys.forEach(key => {
+    const z = REGIONAL_ZONES[key];
+    const zPrefix = (z.id || "").split("-").slice(0, 2).join("-").toUpperCase();
+    const summaryCnt = Number(summaryZones[zPrefix] || 0);
+    const localMatches = retrievedList.filter(r =>
+      r.observation_id === z.id || (r.zone_id && r.zone_id.toUpperCase() === zPrefix)
+    ).length;
+    perKeyCounts[key] = Math.max(summaryCnt, localMatches);
+  });
+
+  const liveZones = keys.filter(k => perKeyCounts[k] > 0).length;
+  const totalPersisted = Math.max(
+    Number((data && data.summary && data.summary.kpis && data.summary.kpis.sensor_events && data.summary.kpis.sensor_events.count) || 0),
+    retrievedList.length
+  );
+  return {
+    totalZones: keys.length,
+    liveZones,
+    pendingZones: Math.max(0, keys.length - liveZones),
+    totalPersisted,
+    perKeyCounts
+  };
+}
+
+function renderFieldCalibrationPanel(data) {
+  const bodyEl = document.getElementById("fieldEquipmentCalibrationBody");
+  const pillEl = document.getElementById("fieldCalibrationStatusPill");
+  if (!bodyEl) return;
+
+  const calData = data && data.calibrations;
+  const list = calData && Array.isArray(calData.calibrations) ? calData.calibrations : [];
+
+  if (list.length === 0) {
+    if (pillEl) {
+      pillEl.textContent = "NOT_VERIFIED";
+      pillEl.className = "status-pill waiting";
+    }
+    bodyEl.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:rgba(0,0,0,0.2);border:1px solid var(--border-light);border-radius:6px;">
+        <div>
+          <div style="font-size:12px;font-weight:600;color:var(--text-main);">MasterDB Sensor Calibration Registry</div>
+          <div style="font-size:10.5px;color:var(--text-secondary);">0 attested hardware certificates · Fail-Closed NOT_VERIFIED active</div>
+        </div>
+        <span class="status-pill waiting" style="font-size:10.5px;">NOT_VERIFIED</span>
+      </div>
+    `;
+    return;
+  }
+
+  const verifiedCount = list.filter(c => String(c.status || "").toUpperCase() === "VALID").length;
+  if (pillEl) {
+    pillEl.textContent = verifiedCount > 0 ? `${verifiedCount} Verified` : "NOT_VERIFIED";
+    pillEl.className = verifiedCount > 0 ? "status-pill active" : "status-pill waiting";
+  }
+
+  bodyEl.innerHTML = list.map(item => {
+    const st = String(item.status || "NOT_VERIFIED").toUpperCase();
+    const isValid = st === "VALID" || st === "CALIBRATED";
+    const hashShort = item.calibration_cert_sha256 ? `${String(item.calibration_cert_sha256).slice(0, 10)}...` : "No cert hash";
+    return `
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:rgba(0,0,0,0.2);border:1px solid var(--border-light);border-radius:6px;">
+        <div>
+          <div style="font-size:12px;font-weight:600;color:var(--text-main);">${escapeHtml(item.device_id)} (${escapeHtml(item.sensor_type || "sensor")})</div>
+          <div style="font-size:10.5px;color:var(--text-secondary);">Cert SHA-256: <span class="mono">${escapeHtml(hashShort)}</span></div>
+        </div>
+        <span class="status-pill ${isValid ? "active" : "waiting"}" style="font-size:10.5px;">${escapeHtml(st)}</span>
+      </div>
+    `;
+  }).join("");
+}
+
 function renderOverviewLocations(data) {
   const listEl = document.getElementById("overviewLocationsList");
   if (!listEl) return;
 
-  const g1 = data.group1 || {};
-  const g1Ok = g1 && !g1.failed;
+  const cov = computeDynamicRegionCoverage(data);
+  const g1 = (data && data.group1) || {};
+  const g1Failed = Boolean(g1 && g1.failed && cov.liveZones === 0);
 
-  const locations = [
-    {
-      key: "thane_creek",
-      zoneId: "TC-Z03",
-      name: "Thane Creek",
-      isLive: g1Ok,
-      statusClass: g1Ok ? "live" : "pending",
-      badgeClass: g1Ok ? "status-pill active" : "status-pill error",
-      statusText: g1Ok ? "Record retrieved" : "Lookup failed",
-      desc: g1Ok
-        ? "MasterDB observation available"
-        : `Observation ${data.observation_id || "TC-Z03"} unresolved in MasterDB`
-    },
-    {
-      key: "mumbai",
-      zoneId: "MU-Z01",
-      name: "Mumbai",
-      isLive: false,
-      statusClass: "pending",
-      badgeClass: "status-pill waiting",
-      statusText: "Awaiting upstream data",
-      desc: "Surveillance zone awaiting sensor deployment"
-    },
-    {
-      key: "navi_mumbai",
-      zoneId: "NM-Z01",
-      name: "Navi Mumbai",
-      isLive: false,
-      statusClass: "pending",
-      badgeClass: "status-pill waiting",
-      statusText: "Awaiting upstream data",
-      desc: "Surveillance zone awaiting sensor deployment"
-    },
-    {
-      key: "vasai",
-      zoneId: "VS-Z01",
-      name: "Vasai",
-      isLive: false,
-      statusClass: "pending",
-      badgeClass: "status-pill waiting",
-      statusText: "Awaiting upstream data",
-      desc: "Surveillance zone awaiting sensor deployment"
-    },
-    {
-      key: "thane",
-      zoneId: "THN-Z01",
-      name: "Thane",
-      isLive: false,
-      statusClass: "pending",
-      badgeClass: "status-pill waiting",
-      statusText: "Awaiting upstream data",
-      desc: "Surveillance zone awaiting sensor deployment"
-    },
-    {
-      key: "maval",
-      zoneId: "MV-Z01",
-      name: "Maval",
-      isLive: false,
-      statusClass: "pending",
-      badgeClass: "status-pill waiting",
-      statusText: "Awaiting upstream data",
-      desc: "Surveillance zone awaiting sensor deployment"
-    }
-  ];
+  const locations = Object.keys(REGIONAL_ZONES).map(key => {
+    const z = REGIONAL_ZONES[key];
+    const zoneCode = (z.id || "").split("-").slice(0, 2).join("-").toUpperCase();
+    const cnt = cov.perKeyCounts[key] || 0;
+    const isLive = cnt > 0;
+    return {
+      key,
+      zoneId: zoneCode,
+      name: z.name,
+      isLive,
+      statusClass: isLive ? "live" : "pending",
+      badgeClass: isLive ? "status-pill active" : (key === "thane_creek" && g1Failed ? "status-pill error" : "status-pill waiting"),
+      statusText: isLive ? `${cnt} Record${cnt > 1 ? "s" : ""} Live` : (key === "thane_creek" && g1Failed ? "Lookup failed" : "Awaiting upstream data"),
+      desc: isLive
+        ? `${cnt} MasterDB observation(s) verified in ${z.name}`
+        : "Surveillance zone awaiting sensor or client observation intake"
+    };
+  });
 
   listEl.innerHTML = locations.map(loc => `
     <div class="overview-location-row ${escapeHtml(loc.statusClass)}" onclick="focusOverviewLocation('${escapeHtml(loc.key)}')" title="Click to inspect ${escapeHtml(loc.name)} on map">
@@ -1888,30 +1973,28 @@ function renderMonitoring(data) {
     recordRetrievedObservation(data);
   }
 
-  // 1. Update compact 3-card summary strip
+  // 1. Update compact 3-card summary strip dynamically from live MasterDB state
   const totalEl = document.getElementById("monSummaryTotalLocations");
   const availEl = document.getElementById("monSummaryAvailableData");
   const waitEl = document.getElementById("monSummaryAwaitingData");
   const availBadge = document.getElementById("monSummaryAvailableBadge");
   const waitBadge = document.getElementById("monSummaryAwaitingBadge");
 
-  const g1 = (data && data.group1) || {};
-  const isG1Live = g1 && !g1.failed;
+  const cov = computeDynamicRegionCoverage(data);
+  const availCount = cov.liveZones;
+  const pendingCount = cov.pendingZones;
 
-  const availCount = isG1Live ? 1 : 0;
-  const pendingCount = 5;
-
-  if (totalEl) totalEl.textContent = "6";
+  if (totalEl) totalEl.textContent = String(cov.totalZones);
   if (availEl) availEl.textContent = String(availCount);
   if (waitEl) waitEl.textContent = String(pendingCount);
-  if (availBadge) availBadge.textContent = isG1Live ? "1 Available" : "0 Available";
-  if (waitBadge) waitBadge.textContent = "5 Pending";
+  if (availBadge) availBadge.textContent = `${availCount} Available (${cov.totalPersisted} Records)`;
+  if (waitBadge) waitBadge.textContent = `${pendingCount} Pending`;
 
   // 2. Render Retrieved Observations Directory table
   applyMonitoringFilters();
 
   // 3. Render Locations Awaiting Data section (separate from observation records)
-  renderAwaitingLocations();
+  renderAwaitingLocations(data);
 }
 
 function applyMonitoringFilters() {
@@ -2057,12 +2140,29 @@ function filterMonitoringLocations(category, btn) {
   applyMonitoringFilters();
 }
 
-// Renders the separate Locations Awaiting Data section
-function renderAwaitingLocations() {
+// Renders the separate Locations Awaiting Data section dynamically
+function renderAwaitingLocations(data) {
   const tbody = document.getElementById("awaitingLocationsBody");
+  const badge = document.getElementById("awaitingLocationsCountBadge");
   if (!tbody) return;
 
-  const awaitingKeys = ["mumbai", "navi_mumbai", "vasai", "thane", "maval"];
+  const cov = computeDynamicRegionCoverage(data || currentRuntimeData);
+  const awaitingKeys = Object.keys(REGIONAL_ZONES).filter(key => (cov.perKeyCounts[key] || 0) === 0);
+
+  if (badge) {
+    badge.textContent = `${awaitingKeys.length} Pending Sensor Deployment`;
+  }
+
+  if (awaitingKeys.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="5" style="text-align:center;padding:14px;color:var(--status-ok);font-size:12px;">
+          All ${cov.totalZones} regional surveillance zones have persisted observations in MasterDB.
+        </td>
+      </tr>
+    `;
+    return;
+  }
 
   tbody.innerHTML = awaitingKeys.map(key => {
     const z = REGIONAL_ZONES[key] || { name: key, lat: 19.0, lon: 73.0 };
@@ -2437,20 +2537,20 @@ function renderMapLocations(data) {
   const awaitBadge = document.getElementById("mapSummaryAwaitingBadge");
   const statusBadge = document.getElementById("mapStationStatusBadge");
 
-  const isG1Live = !!(data && data.group1 && !data.group1.failed);
-  const liveCount = isG1Live ? 1 : 0;
-  const pendingCount = 5;
+  const cov = computeDynamicRegionCoverage(data);
+  const liveCount = cov.liveZones;
+  const pendingCount = cov.pendingZones;
 
   if (availVal) availVal.textContent = String(liveCount);
-  if (availBadge) availBadge.textContent = isG1Live ? "1 Retrieved" : "0 Retrieved";
+  if (availBadge) availBadge.textContent = `${liveCount} Active Zone${liveCount === 1 ? "" : "s"}`;
   if (awaitVal) awaitVal.textContent = String(pendingCount);
   if (awaitBadge) awaitBadge.textContent = `${pendingCount} Pending`;
   if (statusBadge) {
-    if (isG1Live) {
-      statusBadge.innerHTML = `<span class="status-dot"></span> 1 Retrieved from MasterDB · 5 Awaiting Upstream Data`;
+    if (liveCount > 0) {
+      statusBadge.innerHTML = `<span class="status-dot"></span> ${cov.totalPersisted} Retrieved (${liveCount} Zone${liveCount === 1 ? "" : "s"}) · ${pendingCount} Awaiting Upstream Data`;
       statusBadge.className = "status-pill active";
     } else {
-      statusBadge.innerHTML = `<span class="status-dot" style="background:var(--color-danger)"></span> 0 Retrieved (1 Lookup Failed) · 5 Awaiting Upstream Data`;
+      statusBadge.innerHTML = `<span class="status-dot" style="background:var(--color-danger)"></span> 0 Retrieved (Lookup Failed) · ${cov.totalZones} Awaiting Upstream Data`;
       statusBadge.className = "status-pill error";
     }
   }
@@ -4558,7 +4658,7 @@ const SAMPLE_WEATHER_PAYLOAD = {
   synthetic_state: "CONTROLLED",
   quality_state: "VALIDATED",
   calibration_state: "NOT_VERIFIED",
-  device_id: "EXT-OPENMETEO-API",
+  device_id: "G3-EXT-OPENMETEO-01",
   observation_type: "precipitation",
   capture_method: "external_api",
   processing_status: "raw",
@@ -4580,7 +4680,7 @@ const SAMPLE_WEATHER_PAYLOAD = {
   },
   provenance_reference: "TC-Z03-EXT-OPENMETEO/provenance.json",
   provenance: {
-    device_id: "EXT-OPENMETEO-API",
+    device_id: "G3-EXT-OPENMETEO-01",
     mission_id: "TC-Z03-EXT",
     captured_at: "2026-08-25T11:00:00Z",
     raw_artifact: "TC-Z03-EXT-OPENMETEO/precipitation.json",
@@ -4598,44 +4698,223 @@ const SAMPLE_INVALID_PAYLOAD = {
 };
 
 // =============================================================================
-// PHASE 1: ROLE WORKSPACE BANNERS & NOTIFICATIONS
+// PHASE 1 & 3B: ROLE WORKSPACE BANNERS, RBAC GATING & OBSERVATION VALIDATION
 // =============================================================================
+const OBS_ALLOWED_SUBMIT_ROLES = new Set(["ADMIN", "FIELD_AGENT"]);
+const OBS_KNOWN_DEVICES = new Set([
+  "G3-SENSOR-999",
+  "G3-LIDAR-001",
+  "G3-CAM-001",
+  "G3-CAM-002",
+  "LIDAR-UNIT-02",
+  "CAM-UNIT-01"
+]);
+const OBS_MAX_EVIDENCE_BYTES = 10 * 1024 * 1024; // 10 MB
+const OBS_ALLOWED_IMAGE_EXT = /\.(png|jpe?g|webp|gif|bmp|tiff?)$/i;
+const OBS_FORM_PARAMETERS = new Set([
+  "canopy_height",
+  "precipitation",
+  "surface_temperature",
+  "vegetation_index"
+]);
+
+function normalizeObsAuthRole(rawRole) {
+  const r = String(rawRole || "").trim().toUpperCase();
+  const aliases = {
+    ADMIN: "ADMIN",
+    PLATFORM_ADMIN: "ADMIN",
+    ADMINISTRATOR: "ADMIN",
+    FIELD_AGENT: "FIELD_AGENT",
+    APPROVED_CONSUMER: "FIELD_AGENT",
+    PARTICIPANT: "FIELD_AGENT",
+    OPERATOR: "FIELD_AGENT",
+    VIEWER: "FIELD_AGENT",
+    FOREST_OFFICER: "FOREST_OFFICER",
+    AUDITOR: "FOREST_OFFICER",
+    GOVERNANCE_STEWARD: "FOREST_OFFICER",
+    JUDGE: "FOREST_OFFICER",
+    ANALYST: "FOREST_OFFICER",
+    STEWARD: "FOREST_OFFICER",
+    FOREST_DWELLER: "FOREST_DWELLER",
+    DWELLER: "FOREST_DWELLER",
+    VANVASI: "FOREST_DWELLER",
+    COMMUNITY: "FOREST_DWELLER"
+  };
+  return aliases[r] || r || "UNAUTHENTICATED";
+}
+
+function canSubmitObservations() {
+  const auth = window.VANA_AUTH;
+  if (!auth || typeof auth.getAccessToken !== "function" || !auth.getAccessToken()) {
+    return {
+      allowed: false,
+      role: "UNAUTHENTICATED",
+      reason: "Authentication required. Sign in as FIELD_AGENT or ADMIN to submit observations."
+    };
+  }
+  if (typeof auth.isAuthenticated === "function" && !auth.isAuthenticated()) {
+    return {
+      allowed: false,
+      role: "UNAUTHENTICATED",
+      reason: "Session expired or unauthenticated. Sign in as FIELD_AGENT or ADMIN."
+    };
+  }
+  const user = typeof auth.getCurrentUser === "function" ? auth.getCurrentUser() : null;
+  if (!user || !user.role) {
+    return {
+      allowed: false,
+      role: "UNAUTHENTICATED",
+      reason: "User role unavailable (fail-closed). Sign in as FIELD_AGENT or ADMIN."
+    };
+  }
+  const role = normalizeObsAuthRole(user.role);
+  if (OBS_ALLOWED_SUBMIT_ROLES.has(role)) {
+    return { allowed: true, role, reason: "Authorized" };
+  }
+  return {
+    allowed: false,
+    role,
+    reason: `Role '${role}' is read-only / not authorized to submit observations. Permitted: FIELD_AGENT, ADMIN.`
+  };
+}
+
+function applyObservationSubmissionRbac() {
+  const perm = canSubmitObservations();
+  const seen = new Set();
+  const candidates = [];
+
+  ["btnOpenSubmitObsModal", "btnSyncOfflineMonitoring", "btnSubmitObsPayload", "btnUploadClientDataset"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && !seen.has(el)) {
+      seen.add(el);
+      candidates.push(el);
+    }
+  });
+
+  if (typeof document.querySelectorAll === "function") {
+    const selector = 'button[onclick*="openObservationSubmitModal"], button[onclick*="syncOfflineQueue"]';
+    try {
+      document.querySelectorAll(selector).forEach(el => {
+        if (el && !seen.has(el)) {
+          seen.add(el);
+          candidates.push(el);
+        }
+      });
+    } catch (_) {}
+  }
+
+  candidates.forEach(btn => {
+    btn.disabled = !perm.allowed;
+    if (!perm.allowed) {
+      btn.style.opacity = "0.5";
+      btn.style.cursor = "not-allowed";
+      btn.setAttribute("title", perm.reason);
+    } else {
+      btn.style.opacity = "";
+      btn.style.cursor = "";
+    }
+  });
+  return perm;
+}
+
 function renderRoleWorkspaceBanner(role, user) {
   // Role workspace banner suppressed from dashboard per UI specification
   const banner = document.getElementById("roleWelcomeBanner");
   if (banner) {
     banner.style.display = "none";
   }
+  applyObservationSubmissionRbac();
 }
 
 // =============================================================================
-// PHASE 1: OFFLINE QUEUE & CLIENT-SIDE SYNCHRONIZATION ENGINE
+// PHASE 1 & 3B: OFFLINE QUEUE & CLIENT-SIDE SYNCHRONIZATION ENGINE
 // =============================================================================
 let currentObsModalMode = "form";
+let isSyncingOfflineQueue = false;
+
+function normalizeOfflineQueueItem(item) {
+  if (!item || typeof item !== "object") return null;
+  const obsId = item.observation_id || (item.payload && item.payload.observation_id) || null;
+  const status = ["PENDING_SYNC", "SYNCHRONIZED", "FAILED"].includes(item.status)
+    ? item.status
+    : "PENDING_SYNC";
+  return {
+    queue_id: item.queue_id || ("OFFLINE-" + Date.now() + "-" + Math.floor(Math.random() * 1000)),
+    observation_id: obsId,
+    timestamp: item.timestamp || new Date().toISOString(),
+    idempotency_key: item.idempotency_key || (obsId ? `IK-${obsId}` : "IK-OFFLINE-" + Date.now()),
+    payload: item.payload,
+    status,
+    retries: Number.isFinite(Number(item.retries)) ? Number(item.retries) : 0,
+    last_attempt_at: item.last_attempt_at || null,
+    synced_at: item.synced_at || null,
+    http_status: item.http_status ?? null,
+    canonical_record_id: item.canonical_record_id || null,
+    last_error: item.last_error || null
+  };
+}
 
 function getOfflineQueue() {
   try {
     const raw = localStorage.getItem("vana_offline_queue");
-    return raw ? JSON.parse(raw) : [];
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.map(normalizeOfflineQueueItem).filter(Boolean) : [];
   } catch (e) {
     console.warn("[VANA Offline] Failed to read offline queue:", e);
     return [];
   }
 }
 
+function persistOfflineQueue(queue) {
+  localStorage.setItem("vana_offline_queue", JSON.stringify(queue));
+}
+
 function saveToOfflineQueue(payload, idempotencyKey) {
   try {
     const queue = getOfflineQueue();
-    const item = {
+    const obsId = payload && payload.observation_id ? String(payload.observation_id) : null;
+    const resolvedKey = (idempotencyKey && String(idempotencyKey).trim())
+      || (obsId ? `IK-${obsId}` : "IK-OFFLINE-" + Date.now());
+
+    // Duplicate prevention by idempotency_key or non-failed observation_id
+    const existingIdx = queue.findIndex(q =>
+      q.idempotency_key === resolvedKey
+      || (obsId && q.observation_id === obsId && q.status !== "FAILED")
+    );
+
+    if (existingIdx !== -1) {
+      const existing = queue[existingIdx];
+      if (existing.status === "SYNCHRONIZED") {
+        updateOfflineUI();
+        return { ...existing, deduplicated: true };
+      }
+      if (existing.status === "PENDING_SYNC") {
+        existing.payload = payload;
+        existing.timestamp = new Date().toISOString();
+        persistOfflineQueue(queue);
+        updateOfflineUI();
+        return { ...existing, deduplicated: true };
+      }
+      // Replace previously FAILED entry when user re-submits corrected payload
+      queue.splice(existingIdx, 1);
+    }
+
+    const item = normalizeOfflineQueueItem({
       queue_id: "OFFLINE-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
+      observation_id: obsId,
       timestamp: new Date().toISOString(),
-      idempotency_key: idempotencyKey || ("IK-OFFLINE-" + Date.now()),
+      idempotency_key: resolvedKey,
       payload: payload,
       status: "PENDING_SYNC",
-      retries: 0
-    };
+      retries: 0,
+      last_attempt_at: null,
+      synced_at: null,
+      http_status: null,
+      canonical_record_id: null,
+      last_error: null
+    });
     queue.push(item);
-    localStorage.setItem("vana_offline_queue", JSON.stringify(queue));
+    persistOfflineQueue(queue);
     updateOfflineUI();
     return item;
   } catch (e) {
@@ -4648,7 +4927,7 @@ function removeOfflineQueueItem(queueId) {
   try {
     let queue = getOfflineQueue();
     queue = queue.filter(q => q.queue_id !== queueId);
-    localStorage.setItem("vana_offline_queue", JSON.stringify(queue));
+    persistOfflineQueue(queue);
     updateOfflineUI();
   } catch (e) {
     console.warn("[VANA Offline] Failed to remove item:", e);
@@ -4658,7 +4937,15 @@ function removeOfflineQueueItem(queueId) {
 function updateOfflineUI() {
   const isOnline = typeof navigator.onLine === "boolean" ? navigator.onLine : true;
   const queue = getOfflineQueue();
-  const pendingCount = queue.length;
+  const pendingCount = queue.filter(q => q.status === "PENDING_SYNC").length;
+  const failedCount = queue.filter(q => q.status === "FAILED").length;
+  const syncedCount = queue.filter(q => q.status === "SYNCHRONIZED").length;
+
+  let summaryText = `${pendingCount} pending sync`;
+  if (failedCount > 0) summaryText += ` · ${failedCount} failed`;
+  if (syncedCount > 0 && pendingCount === 0 && failedCount === 0) {
+    summaryText = `${syncedCount} synced`;
+  }
 
   // 1. Update In-Modal Status
   const netStatusText = document.getElementById("modalNetworkStatusText");
@@ -4670,23 +4957,30 @@ function updateOfflineUI() {
       netBanner.style.background = "rgba(234, 179, 8, 0.15)";
       netBanner.style.borderColor = "rgba(234, 179, 8, 0.4)";
       netBanner.style.color = "#fde047";
-      netStatusText.textContent = "● Offline Mode · Submissions will be stored in local device queue";
+      netStatusText.textContent = "● Offline Mode · Validated observations store in local PENDING_SYNC queue";
     } else {
       netBanner.style.background = "rgba(34, 197, 94, 0.1)";
       netBanner.style.borderColor = "rgba(34, 197, 94, 0.3)";
       netBanner.style.color = "#86efac";
       netStatusText.textContent = "● Online Mode · Submissions persist directly to MasterDB";
     }
-    netCountText.textContent = `${pendingCount} queued offline`;
+    netCountText.textContent = summaryText;
   }
 
   // 2. Update Monitoring View Offline Bar
   const monOfflineBar = document.getElementById("monOfflineStatusBar");
   const monOfflineText = document.getElementById("monOfflineStatusText");
   if (monOfflineBar && monOfflineText) {
-    if (pendingCount > 0) {
+    if (pendingCount > 0 || failedCount > 0) {
       monOfflineBar.style.display = "inline-flex";
-      monOfflineText.textContent = `● ${pendingCount} Offline Observation${pendingCount > 1 ? 's' : ''} Pending Sync`;
+      const parts = [];
+      if (pendingCount > 0) {
+        parts.push(`${pendingCount} Offline Observation${pendingCount > 1 ? "s" : ""} Pending Sync`);
+      }
+      if (failedCount > 0) {
+        parts.push(`${failedCount} Sync Failed`);
+      }
+      monOfflineText.textContent = `● ${parts.join(" · ")}`;
     } else {
       monOfflineBar.style.display = "none";
     }
@@ -4695,7 +4989,15 @@ function updateOfflineUI() {
   // 3. Update Field Operations View Offline Stat
   const foOfflineVal = document.getElementById("foOfflineQueueVal");
   if (foOfflineVal) {
-    foOfflineVal.textContent = `${pendingCount} Queued`;
+    if (pendingCount > 0 || failedCount > 0) {
+      foOfflineVal.textContent = failedCount > 0
+        ? `${pendingCount} Pending · ${failedCount} Failed`
+        : `${pendingCount} Pending Sync`;
+    } else if (syncedCount > 0) {
+      foOfflineVal.textContent = `0 Pending (${syncedCount} Synced)`;
+    } else {
+      foOfflineVal.textContent = "0 Queued";
+    }
   }
   if (window.VanaI18n) {
     const obsModal = document.getElementById("observationSubmitModal");
@@ -4706,6 +5008,11 @@ function updateOfflineUI() {
 window.addEventListener("online", () => {
   updateOfflineUI();
   console.log("[VANA Network] Restored online connectivity.");
+  const queue = getOfflineQueue();
+  const hasPending = queue.some(q => q.status === "PENDING_SYNC");
+  if (hasPending && canSubmitObservations().allowed) {
+    syncOfflineQueue({ autoTriggered: true });
+  }
 });
 
 window.addEventListener("offline", () => {
@@ -4713,49 +5020,118 @@ window.addEventListener("offline", () => {
   console.log("[VANA Network] Network offline. Submissions will queue locally.");
 });
 
-async function syncOfflineQueue() {
-  const queue = getOfflineQueue();
-  if (queue.length === 0) {
-    alert("No offline observations are currently pending synchronization.");
-    return;
+async function syncOfflineQueue(options = {}) {
+  const autoTriggered = Boolean(options && options.autoTriggered);
+  const perm = canSubmitObservations();
+  if (!perm.allowed) {
+    if (!autoTriggered && typeof alert === "function") {
+      alert(perm.reason);
+    }
+    return { attempted: 0, synced: 0, failed: 0, pending: 0, blocked: true, reason: perm.reason };
   }
 
+  if (isSyncingOfflineQueue) {
+    return { attempted: 0, synced: 0, failed: 0, pending: 0, skipped: true };
+  }
+
+  const queue = getOfflineQueue();
+  const pendingItems = queue.filter(q => q.status === "PENDING_SYNC");
+  if (pendingItems.length === 0) {
+    if (!autoTriggered && typeof alert === "function") {
+      alert("No offline observations are currently pending synchronization.");
+    }
+    updateOfflineUI();
+    return { attempted: 0, synced: 0, failed: 0, pending: 0 };
+  }
+
+  isSyncingOfflineQueue = true;
+  let attempted = 0;
   let syncedCount = 0;
   let failedCount = 0;
+  let deferredCount = 0;
 
-  for (const item of queue) {
-    try {
-      const headers = { "Content-Type": "application/json", "Accept": "application/json" };
-      if (item.idempotency_key) headers["Idempotency-Key"] = item.idempotency_key;
+  try {
+    for (const item of queue) {
+      if (item.status !== "PENDING_SYNC") continue;
+      attempted++;
+      const attemptAt = new Date().toISOString();
 
-      if (window.VANA_AUTH && window.VANA_AUTH.getAccessToken()) {
-        headers["Authorization"] = "Bearer " + window.VANA_AUTH.getAccessToken();
+      try {
+        const headers = { "Content-Type": "application/json", "Accept": "application/json" };
+        if (item.idempotency_key) headers["Idempotency-Key"] = item.idempotency_key;
+
+        if (window.VANA_AUTH && window.VANA_AUTH.getAccessToken()) {
+          headers["Authorization"] = "Bearer " + window.VANA_AUTH.getAccessToken();
+        }
+
+        const res = await vanaFetch(window.VANA_CONFIG.G1_OBSERVATIONS, {
+          method: "POST",
+          headers: headers,
+          body: JSON.stringify(item.payload)
+        });
+
+        const body = await res.json().catch(() => ({}));
+        item.last_attempt_at = attemptAt;
+        item.http_status = res.status;
+
+        if (res.status === 201 || res.status === 200) {
+          item.status = "SYNCHRONIZED";
+          item.synced_at = attemptAt;
+          item.canonical_record_id = body.canonical_record_id || item.canonical_record_id || null;
+          item.last_error = null;
+          syncedCount++;
+        } else if (res.status === 400 || res.status === 403 || res.status === 409 || res.status === 422) {
+          // Non-retryable contract, conflict, or RBAC rejection -> transition to FAILED
+          const detailMsg = body.detail || body.message || (body.errors ? JSON.stringify(body.errors) : "") || `HTTP ${res.status}`;
+          item.status = "FAILED";
+          item.retries = (item.retries || 0) + 1;
+          item.last_error = detailMsg;
+          failedCount++;
+        } else if (res.status === 401) {
+          // Session expired -> keep PENDING_SYNC and stop retrying remaining items until re-auth
+          item.retries = (item.retries || 0) + 1;
+          item.last_error = body.detail || "Authentication expired (HTTP 401). Sign in again to synchronize.";
+          deferredCount++;
+          persistOfflineQueue(queue);
+          break;
+        } else {
+          // Retryable 5xx/server transient error -> remain PENDING_SYNC
+          item.status = "PENDING_SYNC";
+          item.retries = (item.retries || 0) + 1;
+          item.last_error = body.detail || body.message || `Server error (HTTP ${res.status})`;
+          deferredCount++;
+        }
+      } catch (e) {
+        item.status = "PENDING_SYNC";
+        item.last_attempt_at = attemptAt;
+        item.retries = (item.retries || 0) + 1;
+        item.last_error = e && e.message ? e.message : "Network connectivity failure";
+        deferredCount++;
       }
 
-      const res = await vanaFetch(window.VANA_CONFIG.G1_OBSERVATIONS, {
-        method: "POST",
-        headers: headers,
-        body: JSON.stringify(item.payload)
-      });
-
-      if (res.status === 201 || res.status === 200) {
-        removeOfflineQueueItem(item.queue_id);
-        syncedCount++;
-      } else {
-        failedCount++;
-      }
-    } catch (e) {
-      failedCount++;
+      persistOfflineQueue(queue);
     }
+  } finally {
+    isSyncingOfflineQueue = false;
   }
 
   updateOfflineUI();
-  if (syncedCount > 0) {
-    await fetchLive();
-    alert(`Synchronization Complete: ${syncedCount} offline record(s) persisted to MasterDB.${failedCount > 0 ? ` (${failedCount} failed and remained in queue)` : ''}`);
-  } else if (failedCount > 0) {
-    alert(`Synchronization Warning: Unable to sync ${failedCount} record(s). Check network connectivity.`);
+  if (syncedCount > 0 && typeof fetchLive === "function") {
+    try {
+      await fetchLive();
+    } catch (_) {}
   }
+
+  if (!autoTriggered && typeof alert === "function") {
+    if (syncedCount > 0) {
+      alert(`Synchronization Complete: ${syncedCount} offline record(s) persisted to MasterDB.${failedCount > 0 ? ` (${failedCount} permanently rejected — see queue details)` : ""}${deferredCount > 0 ? ` (${deferredCount} remained PENDING_SYNC)` : ""}`);
+    } else if (failedCount > 0 || deferredCount > 0) {
+      alert(`Synchronization Warning: ${failedCount} failed, ${deferredCount} still pending synchronization.`);
+    }
+  }
+
+  const stillPending = getOfflineQueue().filter(q => q.status === "PENDING_SYNC").length;
+  return { attempted, synced: syncedCount, failed: failedCount, pending: stillPending };
 }
 
 // =============================================================================
@@ -4805,7 +5181,9 @@ const ZONE_COORDINATES = {
   "TAD-Z04":  { lat: 20.2500, lng: 79.3333, name: "Tadoba-Andhari Tiger Reserve" },
   "NAV-Z02":  { lat: 21.0500, lng: 80.0800, name: "Navegaon-Nagzira Corridor" },
   "CHAN-Z05": { lat: 17.1500, lng: 73.8500, name: "Chandoli National Park" },
-  "KOY-Z06":  { lat: 17.4000, lng: 73.7500, name: "Koyna Wildlife Sanctuary" }
+  "KOY-Z06":  { lat: 17.4000, lng: 73.7500, name: "Koyna Wildlife Sanctuary" },
+  "MV-Z01":   { lat: 18.7180, lng: 73.4730, name: "Maval Western Ghats Catchment" },
+  "SMR-Z01":  { lat: 19.2220, lng: 72.9560, name: "Samachar Coastal Estuary" }
 };
 
 function handleZoneChange(zoneId) {
@@ -4884,21 +5262,326 @@ function setObsTimeToNow() {
   if (tsEl) tsEl.value = new Date().toISOString();
 }
 
+function isValidGregorianIsoUtc(tsStr) {
+  if (typeof tsStr !== "string") return false;
+  const trimmed = tsStr.trim();
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?(Z|[+-]00:00)$/.exec(trimmed);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const hour = Number(match[4]);
+  const minute = Number(match[5]);
+  const second = Number(match[6]);
+
+  if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59 || second > 59) {
+    return false;
+  }
+  const dt = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
+  return (
+    dt.getUTCFullYear() === year
+    && (dt.getUTCMonth() + 1) === month
+    && dt.getUTCDate() === day
+    && dt.getUTCHours() === hour
+    && dt.getUTCMinutes() === minute
+    && dt.getUTCSeconds() === second
+  );
+}
+
+function isRegisteredDeviceId(deviceId) {
+  if (typeof deviceId !== "string") return false;
+  const trimmed = deviceId.trim();
+  return OBS_KNOWN_DEVICES.has(trimmed) || trimmed.startsWith("G3-EXT-");
+}
+
+function validateEvidenceFile(file) {
+  if (!file) return null;
+  const fileType = String(file.type || "").toLowerCase();
+  const fileName = String(file.name || "");
+  const isImageMime = fileType.startsWith("image/");
+  const isImageExt = OBS_ALLOWED_IMAGE_EXT.test(fileName);
+  if (!(isImageMime || (!fileType && isImageExt))) {
+    return `Invalid evidence file type (${fileType || fileName || "unknown"}). Only image files (PNG, JPG, WEBP, GIF) are permitted.`;
+  }
+  if (!Number.isFinite(Number(file.size)) || Number(file.size) <= 0) {
+    return "Evidence image file appears empty (0 bytes).";
+  }
+  if (Number(file.size) > OBS_MAX_EVIDENCE_BYTES) {
+    const mb = (Number(file.size) / (1024 * 1024)).toFixed(2);
+    return `Evidence image file exceeds 10 MB limit (${mb} MB).`;
+  }
+  return null;
+}
+
+function validateFormIntakeInputs() {
+  const errors = [];
+  const zoneEl = document.getElementById("formObsZone");
+  const paramEl = document.getElementById("formObsParam");
+  const valEl = document.getElementById("formObsValue");
+  const unitEl = document.getElementById("formObsUnit");
+  const latEl = document.getElementById("formObsLat");
+  const lngEl = document.getElementById("formObsLng");
+  const tsEl = document.getElementById("formObsTimestamp");
+  const devEl = document.getElementById("formObsDeviceId");
+  const fileEl = document.getElementById("formObsPhotoFile");
+
+  const zone = zoneEl && zoneEl.value !== undefined && zoneEl.value !== null ? String(zoneEl.value).trim() : "";
+  if (!zone || !/^[A-Z0-9]+-Z\d{1,2}$/i.test(zone)) {
+    errors.push("Surveillance Zone is required and must match a valid zone code (e.g. TC-Z03).");
+  }
+
+  const param = paramEl && paramEl.value !== undefined && paramEl.value !== null ? String(paramEl.value).trim() : "";
+  if (!param || !OBS_FORM_PARAMETERS.has(param)) {
+    errors.push("Observation Parameter must be selected (canopy_height, precipitation, surface_temperature, vegetation_index).");
+  }
+
+  const rawVal = valEl && valEl.value !== undefined && valEl.value !== null ? String(valEl.value).trim() : "";
+  if (rawVal === "" || !Number.isFinite(Number(rawVal))) {
+    errors.push("Measured Value is required and must be a finite number (0 is permitted).");
+  }
+
+  const unit = unitEl && unitEl.value !== undefined && unitEl.value !== null ? String(unitEl.value).trim() : "";
+  if (!unit) {
+    errors.push("Measurement Unit is required for numeric observations (e.g. m, mm, degC, NDVI).");
+  }
+
+  const rawLat = latEl && latEl.value !== undefined && latEl.value !== null ? String(latEl.value).trim() : "";
+  const latNum = Number(rawLat);
+  if (rawLat === "" || !Number.isFinite(latNum) || latNum < -90 || latNum > 90) {
+    errors.push("Latitude must be a finite number between -90 and 90 degrees.");
+  }
+
+  const rawLng = lngEl && lngEl.value !== undefined && lngEl.value !== null ? String(lngEl.value).trim() : "";
+  const lngNum = Number(rawLng);
+  if (rawLng === "" || !Number.isFinite(lngNum) || lngNum < -180 || lngNum > 180) {
+    errors.push("Longitude must be a finite number between -180 and 180 degrees.");
+  }
+
+  const ts = tsEl && tsEl.value !== undefined && tsEl.value !== null ? String(tsEl.value).trim() : "";
+  if (!ts || !isValidGregorianIsoUtc(ts)) {
+    errors.push("Timestamp (UTC) must be a valid Gregorian ISO-8601 UTC string (e.g. 2026-08-25T10:00:00Z).");
+  }
+
+  const devId = devEl && devEl.value !== undefined && devEl.value !== null ? String(devEl.value).trim() : "";
+  if (!devId || !isRegisteredDeviceId(devId)) {
+    errors.push(`Sensor Device ID '${devId || "(empty)"}' is not in the registered device set (e.g. G3-SENSOR-999, G3-LIDAR-001, G3-CAM-001, or G3-EXT-*).`);
+  }
+
+  const file = fileEl && fileEl.files && fileEl.files[0] ? fileEl.files[0] : null;
+  const fileErr = validateEvidenceFile(file);
+  if (fileErr) errors.push(fileErr);
+
+  return errors;
+}
+
+function validateObservationPayloadClient(payload, evidenceFile = null) {
+  const errors = [];
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return ["Observation payload must be a JSON object."];
+  }
+
+  if (!payload.observation_id || typeof payload.observation_id !== "string" || !payload.observation_id.trim()) {
+    errors.push("observation_id is required.");
+  }
+  if (!payload.survey_id || typeof payload.survey_id !== "string" || !payload.survey_id.trim()) {
+    errors.push("survey_id is required.");
+  }
+  if (!payload.zone_id || typeof payload.zone_id !== "string" || !payload.zone_id.trim()) {
+    errors.push("zone_id (Surveillance Zone) is required.");
+  }
+  if (!payload.observation_type || typeof payload.observation_type !== "string" || !payload.observation_type.trim()) {
+    errors.push("observation_type (Observation Parameter) is required.");
+  }
+
+  const m = payload.measurement;
+  if (m === undefined || m === null || typeof m === "boolean") {
+    errors.push("measurement is required.");
+  } else if (typeof m === "number") {
+    if (!Number.isFinite(m)) {
+      errors.push("measurement must be a finite number (0 is valid).");
+    }
+    if (typeof payload.unit !== "string" || !payload.unit.trim()) {
+      errors.push("unit is required and must be non-empty when measurement is numeric.");
+    }
+  } else if (typeof m === "string") {
+    if (!m.trim()) errors.push("measurement string cannot be empty.");
+  }
+
+  const loc = payload.location;
+  if (!loc || typeof loc !== "object" || Array.isArray(loc)) {
+    errors.push("location object is required.");
+  } else {
+    const lat = loc.latitude;
+    const lng = loc.longitude;
+    const isUncertain = payload.quality_state === "UNCERTAIN";
+    if (lat === null || lat === undefined) {
+      if (!isUncertain) errors.push("location.latitude is required unless quality_state is 'UNCERTAIN'.");
+    } else if (typeof lat !== "number" || !Number.isFinite(lat) || lat < -90 || lat > 90) {
+      errors.push("location.latitude must be a finite number between -90 and 90.");
+    }
+    if (lng === null || lng === undefined) {
+      if (!isUncertain) errors.push("location.longitude is required unless quality_state is 'UNCERTAIN'.");
+    } else if (typeof lng !== "number" || !Number.isFinite(lng) || lng < -180 || lng > 180) {
+      errors.push("location.longitude must be a finite number between -180 and 180.");
+    }
+  }
+
+  if (!payload.observation_timestamp || !isValidGregorianIsoUtc(payload.observation_timestamp)) {
+    errors.push("observation_timestamp must be a valid Gregorian ISO-8601 UTC timestamp (ending in Z or +00:00).");
+  }
+  if (payload.source_timestamp && !isValidGregorianIsoUtc(payload.source_timestamp)) {
+    errors.push("source_timestamp must be a valid Gregorian ISO-8601 UTC timestamp.");
+  }
+
+  if (!payload.device_id || !isRegisteredDeviceId(payload.device_id)) {
+    errors.push(`device_id '${payload.device_id || ""}' is not a registered sensor device ID.`);
+  }
+
+  if (payload.provenance && typeof payload.provenance === "object") {
+    if (payload.provenance.device_id !== payload.device_id) {
+      errors.push(`provenance.device_id ('${payload.provenance.device_id}') must match device_id ('${payload.device_id}').`);
+    }
+    if (!payload.provenance.raw_artifact || !String(payload.provenance.raw_artifact).trim()) {
+      errors.push("provenance.raw_artifact is required.");
+    }
+  } else {
+    errors.push("provenance object is required.");
+  }
+
+  if (payload.accuracy !== "NOT_VERIFIED" && (typeof payload.accuracy !== "number" || !Number.isFinite(payload.accuracy))) {
+    errors.push("accuracy must be a finite number or 'NOT_VERIFIED'.");
+  }
+
+  const fileErr = validateEvidenceFile(evidenceFile);
+  if (fileErr) errors.push(fileErr);
+
+  return errors;
+}
+
+function renderObsValidationErrors(resultBox, errors) {
+  if (!resultBox) return;
+  resultBox.style.display = "block";
+  resultBox.className = "login-error-alert";
+  resultBox.style.background = "var(--status-critical-bg)";
+  resultBox.style.border = "1px solid var(--status-critical-border)";
+  resultBox.style.color = "var(--status-critical)";
+  const listHtml = errors.map(e => `<li>${e}</li>`).join("");
+  resultBox.innerHTML = `
+    <div style="font-weight:700;margin-bottom:4px;">Client Validation Failed (${errors.length} issue${errors.length > 1 ? "s" : ""})</div>
+    <ul style="margin:4px 0 0 16px;padding:0;font-size:11.5px;color:var(--text-main);line-height:1.45;">${listHtml}</ul>
+  `;
+}
+
+// GAP-07: Real browser WebCrypto SHA-256 checksum state (never fabricated when uncomputed)
+let activeObsPhotoIntegrity = {
+  fileName: null,
+  checksum_sha256: null,
+  hash_algorithm: null,
+  artifact_type: "sensor_reading"
+};
+let activeObsPhotoHashPromise = null;
+
+async function computeFileSha256Hex(file) {
+  if (!file || typeof file.arrayBuffer !== "function") return null;
+  if (typeof crypto === "undefined" || !crypto.subtle || typeof crypto.subtle.digest !== "function") {
+    return null;
+  }
+  const buffer = await file.arrayBuffer();
+  const digest = await crypto.subtle.digest("SHA-256", buffer);
+  const bytes = new Uint8Array(digest);
+  return Array.from(bytes).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function resetObsPhotoEvidenceState() {
+  activeObsPhotoIntegrity = {
+    fileName: null,
+    checksum_sha256: null,
+    hash_algorithm: null,
+    artifact_type: "sensor_reading"
+  };
+  activeObsPhotoHashPromise = null;
+}
+
 function handleObsPhotoFile(e) {
-  const file = e.target.files[0];
-  if (!file) return;
+  const file = e && e.target && e.target.files ? e.target.files[0] : null;
+  if (!file) {
+    resetObsPhotoEvidenceState();
+    return;
+  }
 
   const preview = document.getElementById("formObsPhotoPreview");
   const img = document.getElementById("formObsPhotoImg");
   const nameEl = document.getElementById("formObsPhotoName");
   const urlEl = document.getElementById("formObsPhotoUrl");
+  const resultBox = document.getElementById("obsIngestionResult");
+
+  const fileErr = validateEvidenceFile(file);
+  if (fileErr) {
+    resetObsPhotoEvidenceState();
+    if (e && e.target) e.target.value = "";
+    if (preview) preview.style.display = "none";
+    if (urlEl) urlEl.value = "";
+    renderObsValidationErrors(resultBox, [fileErr]);
+    return;
+  }
+
+  if (resultBox) {
+    resultBox.style.display = "none";
+    resultBox.innerHTML = "";
+  }
+
+  activeObsPhotoIntegrity = {
+    fileName: file.name,
+    checksum_sha256: null,
+    hash_algorithm: null,
+    artifact_type: "image"
+  };
 
   if (preview && img && nameEl) {
-    img.src = URL.createObjectURL(file);
-    nameEl.textContent = `${file.name} (${Math.round(file.size / 1024)} KB)`;
+    if (typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
+      img.src = URL.createObjectURL(file);
+    }
+    nameEl.textContent = `${file.name} (${Math.round(file.size / 1024)} KB) · Hashing SHA-256...`;
     preview.style.display = "flex";
     if (urlEl) urlEl.value = `field-capture/${file.name}`;
   }
+
+  activeObsPhotoHashPromise = computeFileSha256Hex(file)
+    .then(hex => {
+      if (hex && activeObsPhotoIntegrity.fileName === file.name) {
+        activeObsPhotoIntegrity.checksum_sha256 = hex;
+        activeObsPhotoIntegrity.hash_algorithm = "sha256";
+        if (nameEl) {
+          nameEl.textContent = `${file.name} (${Math.round(file.size / 1024)} KB) · SHA-256: ${hex.slice(0, 12)}...`;
+        }
+        syncFormToJson();
+      }
+      return hex;
+    })
+    .catch(() => null);
+}
+
+let activeFormObsSeq = null;
+let lastFormSubmissionAccepted = false;
+
+function getOrCreateFormObsSeq(forceNew = false) {
+  if (forceNew || !activeFormObsSeq) {
+    activeFormObsSeq = "OBS" + Math.floor(100 + Math.random() * 900);
+  }
+  return activeFormObsSeq;
+}
+
+function buildFormObservationIdentity(zone, forceNewSeq = false) {
+  const safeZone = (zone || "TC-Z03").trim();
+  const parts = safeZone.split("-");
+  const surveyPrefix = (parts[0] || "TC").toUpperCase();
+  const zoneId = (parts[1] || "Z03").toUpperCase();
+  const flightId = "F01";
+  const sensorId = "SENSOR";
+  const obsSeq = getOrCreateFormObsSeq(forceNewSeq);
+  const missionId = `${surveyPrefix}-${zoneId}-${flightId}`;
+  const obsId = `${surveyPrefix}-${zoneId}-${flightId}-${sensorId}-${obsSeq}`;
+  return { surveyPrefix, zoneId, flightId, sensorId, obsSeq, missionId, obsId };
 }
 
 function syncFormToJson() {
@@ -4911,29 +5594,42 @@ function syncFormToJson() {
   const tsEl = document.getElementById("formObsTimestamp");
   const devEl = document.getElementById("formObsDeviceId");
   const photoEl = document.getElementById("formObsPhotoUrl");
+  const keyInput = document.getElementById("obsIdempotencyKey");
   const textarea = document.getElementById("obsPayloadTextarea");
 
   if (!textarea) return;
 
   const zone = zoneEl ? zoneEl.value : "TC-Z03";
   const param = paramEl ? paramEl.value : "canopy_height";
-  const val = valEl ? parseFloat(valEl.value) || 8.4 : 8.4;
-  const unit = unitEl ? unitEl.value.trim() : "m";
-  const lat = latEl ? parseFloat(latEl.value) || 19.1288 : 19.1288;
-  const lng = lngEl ? parseFloat(lngEl.value) || 72.9421 : 72.9421;
-  const ts = tsEl ? tsEl.value.trim() || new Date().toISOString() : new Date().toISOString();
-  const devId = devEl ? devEl.value.trim() || "FIELD-G3-DEV-001" : "FIELD-G3-DEV-001";
-  const photo = photoEl && photoEl.value.trim() ? photoEl.value.trim() : `${zone}/sensor/log_${Date.now()}.txt`;
 
-  const surveyPrefix = zone.split("-")[0] || "TC";
-  const zoneId = zone.split("-")[1] || "Z03";
-  const obsNum = Math.floor(100 + Math.random() * 900);
-  const obsSeq = "OBS" + obsNum;
-  const flightId = "F01";
-  const sensorId = "SENSOR";
-  const missionId = `${surveyPrefix}-${zoneId}-${flightId}`;
-  const obsId = `${surveyPrefix}-${zoneId}-${flightId}-${sensorId}-${obsSeq}`;
+  // Preserve numeric 0 values without || coercion
+  const rawValStr = valEl && valEl.value !== undefined && valEl.value !== null ? String(valEl.value).trim() : "";
+  const parsedVal = rawValStr !== "" ? Number(rawValStr) : NaN;
+  const val = Number.isFinite(parsedVal) ? parsedVal : null;
 
+  const unit = unitEl && unitEl.value !== undefined && unitEl.value !== null ? String(unitEl.value).trim() : "m";
+
+  const rawLatStr = latEl && latEl.value !== undefined && latEl.value !== null ? String(latEl.value).trim() : "";
+  const parsedLat = rawLatStr !== "" ? Number(rawLatStr) : NaN;
+  const lat = Number.isFinite(parsedLat) ? parsedLat : null;
+
+  const rawLngStr = lngEl && lngEl.value !== undefined && lngEl.value !== null ? String(lngEl.value).trim() : "";
+  const parsedLng = rawLngStr !== "" ? Number(rawLngStr) : NaN;
+  const lng = Number.isFinite(parsedLng) ? parsedLng : null;
+
+  const ts = tsEl && tsEl.value.trim() ? tsEl.value.trim() : new Date().toISOString();
+  const devId = devEl && devEl.value.trim() ? devEl.value.trim() : "G3-SENSOR-999";
+
+  const { surveyPrefix, zoneId, flightId, sensorId, obsSeq, missionId, obsId } = buildFormObservationIdentity(zone, false);
+  const photo = photoEl && photoEl.value.trim() ? photoEl.value.trim() : `${zone}/sensor/log_${obsSeq}.txt`;
+  const isImageArtifact = Boolean(photoEl && photoEl.value.trim() && /\.(png|jpe?g|webp|gif|bmp|tiff?)$/i.test(photoEl.value.trim()));
+  const hasRealHash = Boolean(
+    activeObsPhotoIntegrity.checksum_sha256
+    && activeObsPhotoIntegrity.fileName
+    && photo.includes(activeObsPhotoIntegrity.fileName)
+  );
+
+  const existingKey = keyInput ? keyInput.value.trim() : "";
   const payload = {
     contract_version: "2.2",
     schema_version: "2.2",
@@ -4945,41 +5641,50 @@ function syncFormToJson() {
     sensor_id: sensorId,
     observation_seq: obsSeq,
     mission_id: missionId,
-    idempotency_key: obsId,
     observation_timestamp: ts,
     source_timestamp: ts,
     data_state: "CAPTURED",
     synthetic_state: "CONTROLLED",
-    quality_state: "CAPTURED",
+    quality_state: (lat === null || lng === null) ? "UNCERTAIN" : "CAPTURED",
     calibration_state: "NOT_VERIFIED",
     device_id: devId,
     observation_type: param,
     capture_method: "sensor",
     processing_status: "raw",
     measurement: val,
-    unit: unit,
+    unit: unit || null,
     accuracy: "NOT_VERIFIED",
     location: {
       latitude: lat,
       longitude: lng,
       altitude_m: 12.0,
-      gnss_status: "NOT_VERIFIED",
+      gnss_status: (lat === null || lng === null) ? "NO_FIX" : "NOT_VERIFIED",
       position_accuracy_m: null
     },
     raw_artifact: photo,
     raw_artifact_integrity: {
-      checksum_sha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      hash_algorithm: "sha256",
-      artifact_type: "sensor_reading"
+      checksum_sha256: hasRealHash ? activeObsPhotoIntegrity.checksum_sha256 : null,
+      hash_algorithm: hasRealHash ? "sha256" : null,
+      artifact_type: isImageArtifact ? "image" : "sensor_reading"
     },
     provenance_reference: `${zone}/qa/qa_field.json`,
     provenance: {
       device_id: devId,
-      station_id: `${zone}-STN`,
+      mission_id: missionId,
+      captured_at: ts,
+      raw_artifact: photo,
       operator: "Field Agent",
-      mission_id: missionId
+      qa_record: `${zone}/qa/qa_field.json`
     }
   };
+
+  if (existingKey && existingKey.includes(obsId)) {
+    payload.idempotency_key = existingKey;
+  } else if (!existingKey) {
+    const defaultKey = `IK-${obsId}`;
+    payload.idempotency_key = defaultKey;
+    if (keyInput) keyInput.value = defaultKey;
+  }
 
   textarea.value = JSON.stringify(payload, null, 2);
 }
@@ -4997,14 +5702,25 @@ function syncJsonToForm() {
     const lngEl = document.getElementById("formObsLng");
     const tsEl = document.getElementById("formObsTimestamp");
     const devEl = document.getElementById("formObsDeviceId");
+    const photoEl = document.getElementById("formObsPhotoUrl");
+
+    if (payload.observation_seq && /^OBS\d{3,}$/.test(payload.observation_seq)) {
+      activeFormObsSeq = payload.observation_seq;
+    } else if (typeof payload.observation_id === "string") {
+      const idParts = payload.observation_id.split("-");
+      if (idParts.length >= 5 && /^OBS\d{3,}$/.test(idParts[4])) {
+        activeFormObsSeq = idParts[4];
+      }
+    }
 
     if (paramEl && payload.observation_type) paramEl.value = payload.observation_type;
-    if (valEl && payload.measurement !== undefined) valEl.value = payload.measurement;
-    if (unitEl && payload.unit) unitEl.value = payload.unit;
-    if (latEl && payload.location && payload.location.latitude) latEl.value = payload.location.latitude;
-    if (lngEl && payload.location && payload.location.longitude) lngEl.value = payload.location.longitude;
+    if (valEl && payload.measurement !== undefined && payload.measurement !== null) valEl.value = payload.measurement;
+    if (unitEl && payload.unit !== undefined && payload.unit !== null) unitEl.value = payload.unit;
+    if (latEl && payload.location && payload.location.latitude !== undefined && payload.location.latitude !== null) latEl.value = payload.location.latitude;
+    if (lngEl && payload.location && payload.location.longitude !== undefined && payload.location.longitude !== null) lngEl.value = payload.location.longitude;
     if (tsEl && payload.observation_timestamp) tsEl.value = payload.observation_timestamp;
     if (devEl && payload.device_id) devEl.value = payload.device_id;
+    if (photoEl && payload.raw_artifact) photoEl.value = payload.raw_artifact;
   } catch (e) {
     // Malformed JSON - keep current form values
   }
@@ -5014,25 +5730,56 @@ function openObservationSubmitModal(preferredMode) {
   const modal = document.getElementById("observationSubmitModal");
   if (!modal) return;
 
+  const perm = canSubmitObservations();
+
   const keyInput = document.getElementById("obsIdempotencyKey");
-  if (keyInput && !keyInput.value) {
-    generateNewIdempotencyKey();
+  const textarea = document.getElementById("obsPayloadTextarea");
+  if (!activeFormObsSeq || lastFormSubmissionAccepted) {
+    getOrCreateFormObsSeq(true);
+    if (lastFormSubmissionAccepted) {
+      if (keyInput) keyInput.value = "";
+      if (textarea) textarea.value = "";
+      resetObsPhotoEvidenceState();
+      const fileEl = document.getElementById("formObsPhotoFile");
+      const previewEl = document.getElementById("formObsPhotoPreview");
+      const photoUrlEl = document.getElementById("formObsPhotoUrl");
+      if (fileEl) fileEl.value = "";
+      if (previewEl) previewEl.style.display = "none";
+      if (photoUrlEl) photoUrlEl.value = "";
+    }
+    lastFormSubmissionAccepted = false;
   }
 
-  const textarea = document.getElementById("obsPayloadTextarea");
-  if (textarea && !textarea.value.trim()) {
+  const zoneEl = document.getElementById("formObsZone");
+  const zone = zoneEl ? zoneEl.value : "TC-Z03";
+  if (keyInput && !keyInput.value.trim()) {
+    const { obsId } = buildFormObservationIdentity(zone, false);
+    keyInput.value = `IK-${obsId}`;
+  }
+
+  const modeToOpen = preferredMode || currentObsModalMode || "form";
+  if (textarea && !textarea.value.trim() && modeToOpen === "json") {
     textarea.value = JSON.stringify(SAMPLE_CANOPY_PAYLOAD, null, 2);
   }
 
   const resultBox = document.getElementById("obsIngestionResult");
   if (resultBox) {
-    resultBox.style.display = "none";
-    resultBox.innerHTML = "";
+    if (!perm.allowed) {
+      resultBox.style.display = "block";
+      resultBox.style.background = "var(--status-critical-bg)";
+      resultBox.style.border = "1px solid var(--status-critical-border)";
+      resultBox.style.color = "var(--status-critical)";
+      resultBox.innerHTML = `<div style="font-weight:700;margin-bottom:4px;">Authorization Restricted (Read-Only)</div><div style="font-size:11.5px;color:var(--text-main);line-height:1.4;">${perm.reason}</div>`;
+    } else {
+      resultBox.style.display = "none";
+      resultBox.innerHTML = "";
+    }
   }
 
   // Set default mode
-  switchObsModalMode(preferredMode || currentObsModalMode || "form");
+  switchObsModalMode(modeToOpen);
   updateOfflineUI();
+  applyObservationSubmissionRbac();
 
   modal.style.display = "flex";
   if (window.VanaI18n) window.VanaI18n.applyDomTranslations(modal);
@@ -5045,8 +5792,17 @@ function closeObservationSubmitModal() {
 
 function generateNewIdempotencyKey() {
   const keyInput = document.getElementById("obsIdempotencyKey");
+  const zoneEl = document.getElementById("formObsZone");
   if (keyInput) {
-    keyInput.value = `IK-VANA-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
+    let obsId = buildFormObservationIdentity(zoneEl ? zoneEl.value : "TC-Z03", false).obsId;
+    const textarea = document.getElementById("obsPayloadTextarea");
+    if (currentObsModalMode === "json" && textarea && textarea.value.trim()) {
+      try {
+        const parsed = JSON.parse(textarea.value);
+        if (parsed && parsed.observation_id) obsId = parsed.observation_id;
+      } catch (_) {}
+    }
+    keyInput.value = `IK-${obsId}-${Math.floor(1000 + Math.random() * 9000)}`;
   }
 }
 
@@ -5065,22 +5821,49 @@ function loadSampleObsPayload(sampleType) {
 }
 
 async function submitObservationPayload() {
-  if (currentObsModalMode === "form") {
-    syncFormToJson();
-  }
-
   const textarea = document.getElementById("obsPayloadTextarea");
   const keyInput = document.getElementById("obsIdempotencyKey");
   const resultBox = document.getElementById("obsIngestionResult");
   const submitBtn = document.getElementById("btnSubmitObsPayload");
+  const fileEl = document.getElementById("formObsPhotoFile");
 
   if (!textarea || !resultBox) return;
 
-  const rawJson = textarea.value.trim();
-  if (!rawJson) {
+  // GAP-04: Fail-closed client-side RBAC check
+  const perm = canSubmitObservations();
+  if (!perm.allowed) {
     resultBox.style.display = "block";
     resultBox.className = "login-error-alert";
-    resultBox.textContent = "Please enter an observation payload JSON or fill out the form fields.";
+    resultBox.style.background = "var(--status-critical-bg)";
+    resultBox.style.border = "1px solid var(--status-critical-border)";
+    resultBox.style.color = "var(--status-critical)";
+    resultBox.innerHTML = `
+      <div style="font-weight:700;margin-bottom:4px;">Authorization Rejected (${perm.role})</div>
+      <div style="font-size:11.5px;color:var(--text-main);line-height:1.4;">${perm.reason}</div>
+    `;
+    return;
+  }
+
+  // GAP-07: Ensure WebCrypto SHA-256 digest completes before generating JSON payload
+  if (activeObsPhotoHashPromise) {
+    try {
+      await activeObsPhotoHashPromise;
+    } catch (_) {}
+  }
+
+  // GAP-03: Validate raw form inputs before syncFormToJson() can mask empty/invalid values
+  if (currentObsModalMode === "form") {
+    const formErrors = validateFormIntakeInputs();
+    if (formErrors.length > 0) {
+      renderObsValidationErrors(resultBox, formErrors);
+      return;
+    }
+    syncFormToJson();
+  }
+
+  const rawJson = textarea.value.trim();
+  if (!rawJson) {
+    renderObsValidationErrors(resultBox, ["Please enter an observation payload JSON or fill out the form fields."]);
     return;
   }
 
@@ -5088,18 +5871,27 @@ async function submitObservationPayload() {
   try {
     payload = JSON.parse(rawJson);
   } catch (parseErr) {
-    resultBox.style.display = "block";
-    resultBox.className = "login-error-alert";
-    resultBox.textContent = `Validation Error: JSON Syntax Error: ${parseErr.message}`;
+    renderObsValidationErrors(resultBox, [`JSON Syntax Error: ${parseErr.message}`]);
+    return;
+  }
+
+  const selectedFile = fileEl && fileEl.files && fileEl.files[0] ? fileEl.files[0] : null;
+  const payloadErrors = validateObservationPayloadClient(payload, selectedFile);
+  if (payloadErrors.length > 0) {
+    renderObsValidationErrors(resultBox, payloadErrors);
     return;
   }
 
   let key = keyInput ? keyInput.value.trim() : "";
-  if (!key || (payload.observation_id && !key.includes(payload.observation_id))) {
-    key = `IK-${payload.observation_id}`;
+  if (!key) {
+    key = payload.observation_id ? `IK-${payload.observation_id}` : `IK-VANA-${Date.now()}`;
     if (keyInput) keyInput.value = key;
   }
-  payload.idempotency_key = key;
+  if (!payload.observation_id || key.includes(payload.observation_id)) {
+    payload.idempotency_key = key;
+  } else if (payload.idempotency_key && !String(payload.idempotency_key).includes(payload.observation_id)) {
+    delete payload.idempotency_key;
+  }
 
   // Check if offline
   const isOnline = typeof navigator.onLine === "boolean" ? navigator.onLine : true;
@@ -5110,10 +5902,11 @@ async function submitObservationPayload() {
     resultBox.style.border = "1px solid var(--status-warn-border)";
     resultBox.style.color = "var(--status-warn)";
     resultBox.innerHTML = `
-      <div style="font-weight:700;margin-bottom:4px;">Saved to Local Offline Queue!</div>
+      <div style="font-weight:700;margin-bottom:4px;">Queued Locally (PENDING_SYNC — Not Yet Persisted to MasterDB)</div>
       <div style="font-size:11.5px;color:var(--text-main);line-height:1.4;">
-        Observation <strong>${payload.observation_id}</strong> stored in browser localStorage.<br>
-        It will synchronize automatically when internet connectivity returns.
+        Observation <strong class="mono">${payload.observation_id}</strong> saved to browser localStorage.<br>
+        Queue ID: <span class="mono">${queuedItem ? queuedItem.queue_id : "N/A"}</span> · Idempotency-Key: <span class="mono">${key}</span><br>
+        It will synchronize automatically to MasterDB when online connectivity returns.
       </div>
       <div style="margin-top:10px;">
         <button type="button" class="btn-header" style="font-size:11px;padding:3px 10px;" onclick="closeObservationSubmitModal()">
@@ -5150,6 +5943,7 @@ async function submitObservationPayload() {
     const body = await res.json().catch(() => ({ status: "ERROR", message: "Invalid JSON response" }));
 
     if (res.status === 201) {
+      lastFormSubmissionAccepted = true;
       resultBox.style.background = "var(--status-ok-bg)";
       resultBox.style.border = "1px solid var(--status-ok-border)";
       resultBox.style.color = "var(--status-ok)";
@@ -5191,6 +5985,16 @@ async function submitObservationPayload() {
           Observation ID or idempotency key conflict. ${body.message || ""}
         </div>
       `;
+    } else if (res.status === 401) {
+      resultBox.style.background = "var(--status-critical-bg)";
+      resultBox.style.border = "1px solid var(--status-critical-border)";
+      resultBox.style.color = "var(--status-critical)";
+      resultBox.innerHTML = `
+        <div style="font-weight:700;margin-bottom:4px;">Authentication Required / Session Expired (HTTP 401)</div>
+        <div style="font-size:11.5px;color:var(--text-main);line-height:1.4;">
+          ${body.detail || "Your session is missing or expired. Please sign in again as FIELD_AGENT or ADMIN."}
+        </div>
+      `;
     } else if (res.status === 403) {
       resultBox.style.background = "var(--status-critical-bg)";
       resultBox.style.border = "1px solid var(--status-critical-border)";
@@ -5208,21 +6012,22 @@ async function submitObservationPayload() {
       resultBox.innerHTML = `
         <div style="font-weight:700;margin-bottom:4px;">Ingestion Error (HTTP ${res.status})</div>
         <div style="font-size:11.5px;color:var(--text-main);line-height:1.4;">
-          ${body.message || "Failed to persist observation into MasterDB."}
+          ${body.detail || body.message || "Failed to persist observation into MasterDB."}
         </div>
         ${body.errors ? `<div style="margin-top:6px;font-size:11px;color:var(--text-muted);">${JSON.stringify(body.errors)}</div>` : ""}
       `;
     }
   } catch (err) {
-    // If network fetch fails, offer to store offline
+    // If network fetch fails, store locally as PENDING_SYNC (never report as persisted in MasterDB)
     const queuedItem = saveToOfflineQueue(payload, key);
     resultBox.style.background = "var(--status-warn-bg)";
     resultBox.style.border = "1px solid var(--status-warn-border)";
     resultBox.style.color = "var(--status-warn)";
     resultBox.innerHTML = `
-      <div style="font-weight:700;margin-bottom:4px;">Network Failure · Queued in Local Storage</div>
+      <div style="font-weight:700;margin-bottom:4px;">Network Failure · Queued Locally (PENDING_SYNC)</div>
       <div style="font-size:11.5px;color:var(--text-main);line-height:1.4;">
-        Could not reach MasterDB. Observation saved locally to browser queue.<br>
+        Could not reach MasterDB — observation is <strong>not</strong> persisted in MasterDB yet.<br>
+        Saved locally as <strong class="mono">PENDING_SYNC</strong> (${queuedItem ? queuedItem.queue_id : "offline"}) with Key <span class="mono">${key}</span>.<br>
         Error: ${err.message}
       </div>
       <div style="margin-top:10px;">
@@ -5232,7 +6037,252 @@ async function submitObservationPayload() {
       </div>
     `;
   } finally {
-    if (submitBtn) submitBtn.disabled = false;
+    if (submitBtn) submitBtn.disabled = !canSubmitObservations().allowed;
+  }
+}
+
+// =============================================================================
+// PHASE 4: CLIENT DATASET BATCH INGESTION (CSV / JSON -> POST /observations/batch)
+// =============================================================================
+let stagedClientBatchRecords = [];
+
+function parseCsvLinesToObjects(csvText) {
+  const lines = String(csvText || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  if (lines.length < 2) return [];
+  const splitRow = (row) => {
+    const out = [];
+    let cur = "";
+    let inQuotes = false;
+    for (let i = 0; i < row.length; i++) {
+      const ch = row[i];
+      if (ch === '"') {
+        inQuotes = !inQuotes;
+      } else if (ch === "," && !inQuotes) {
+        out.push(cur.trim());
+        cur = "";
+      } else {
+        cur += ch;
+      }
+    }
+    out.push(cur.trim());
+    return out;
+  };
+  const headers = splitRow(lines[0]).map(h => h.toLowerCase());
+  return lines.slice(1).map(line => {
+    const vals = splitRow(line);
+    const obj = {};
+    headers.forEach((h, i) => {
+      obj[h] = vals[i] !== undefined ? vals[i] : "";
+    });
+    return obj;
+  });
+}
+
+function normalizeClientDatasetRow(row, index) {
+  if (row && row.contract_version === "2.2" && row.observation_id && row.provenance) {
+    return row;
+  }
+  const zoneRaw = String((row && (row.zone || row.zone_id || row.surveillance_zone)) || "TC-Z03").trim().toUpperCase();
+  const zParts = zoneRaw.split("-");
+  const surveyId = (row && row.survey_id ? String(row.survey_id).trim().toUpperCase() : (zParts[0] || "TC"));
+  const zoneId = (zParts[1] || "Z03").toUpperCase();
+  const captureMethod = String((row && row.capture_method) || "external_api").trim();
+  const flightId = String((row && row.flight_id) || (captureMethod === "external_api" ? "EXT" : "F01")).trim().toUpperCase();
+  const sensorId = String((row && row.sensor_id) || "SENSOR").trim().toUpperCase();
+  const seqNum = 700 + (index % 290);
+  const obsSeq = String((row && row.observation_seq) || `OBS${seqNum}`).trim().toUpperCase();
+  const obsId = (row && row.observation_id) ? String(row.observation_id).trim() : `${surveyId}-${zoneId}-${flightId}-${sensorId}-${obsSeq}`;
+  const missionId = `${surveyId}-${zoneId}-${flightId}`;
+  const ts = String((row && (row.observation_timestamp || row.timestamp_utc || row.timestamp)) || "2026-08-25T10:00:00Z").trim();
+  const devId = String((row && row.device_id) || "G3-SENSOR-999").trim();
+  const param = String((row && (row.observation_type || row.parameter)) || "canopy_height").trim();
+  const rawVal = row ? row.measurement : undefined;
+  const parsedVal = rawVal !== undefined && rawVal !== null && String(rawVal).trim() !== "" ? Number(rawVal) : NaN;
+  const val = Number.isFinite(parsedVal) ? parsedVal : null;
+  const unit = (row && row.unit !== undefined && String(row.unit).trim()) ? String(row.unit).trim() : null;
+  const rawLat = row ? (row.latitude ?? row.lat) : undefined;
+  const rawLng = row ? (row.longitude ?? row.lng ?? row.lon) : undefined;
+  const lat = rawLat !== undefined && rawLat !== null && String(rawLat).trim() !== "" && Number.isFinite(Number(rawLat)) ? Number(rawLat) : null;
+  const lng = rawLng !== undefined && rawLng !== null && String(rawLng).trim() !== "" && Number.isFinite(Number(rawLng)) ? Number(rawLng) : null;
+  const artifact = String((row && (row.raw_artifact || row.evidence_uri)) || `${surveyId}-${zoneId}/client/batch_row_${index + 1}.csv`).trim();
+
+  return {
+    contract_version: "2.2",
+    schema_version: "2.2",
+    observation_id: obsId,
+    source_identity: String((row && row.source_identity) || "client-dataset-import"),
+    survey_id: surveyId,
+    zone_id: zoneId,
+    flight_id: flightId,
+    sensor_id: sensorId,
+    observation_seq: obsSeq,
+    mission_id: missionId,
+    observation_timestamp: ts,
+    source_timestamp: ts,
+    data_state: "CAPTURED",
+    synthetic_state: String((row && row.synthetic_state) || "CONTROLLED").toUpperCase(),
+    quality_state: (lat === null || lng === null) ? "UNCERTAIN" : "CAPTURED",
+    calibration_state: "NOT_VERIFIED",
+    device_id: devId,
+    observation_type: param,
+    capture_method: String((row && row.capture_method) || "external_api"),
+    processing_status: "raw",
+    measurement: val,
+    unit,
+    accuracy: "NOT_VERIFIED",
+    location: {
+      latitude: lat,
+      longitude: lng,
+      altitude_m: 12.0,
+      gnss_status: (lat === null || lng === null) ? "NO_FIX" : "NOT_VERIFIED",
+      position_accuracy_m: null
+    },
+    raw_artifact: artifact,
+    raw_artifact_integrity: {
+      checksum_sha256: null,
+      hash_algorithm: null,
+      artifact_type: "other"
+    },
+    provenance_reference: `${surveyId}-${zoneId}/qa/client_batch.json`,
+    provenance: {
+      device_id: devId,
+      mission_id: missionId,
+      captured_at: ts,
+      raw_artifact: artifact,
+      operator: String((row && row.operator) || "Client Data Upload"),
+      qa_record: `${surveyId}-${zoneId}/qa/client_batch.json`
+    },
+    idempotency_key: (row && row.idempotency_key) || `IK-${obsId}`
+  };
+}
+
+function parseClientDatasetContent(fileName, contentText) {
+  const lower = String(fileName || "").toLowerCase();
+  let rawRows = [];
+  if (lower.endsWith(".csv")) {
+    rawRows = parseCsvLinesToObjects(contentText);
+  } else {
+    const parsed = JSON.parse(contentText);
+    if (Array.isArray(parsed)) rawRows = parsed;
+    else if (parsed && Array.isArray(parsed.records)) rawRows = parsed.records;
+    else if (parsed && Array.isArray(parsed.observations)) rawRows = parsed.observations;
+    else if (parsed && typeof parsed === "object") rawRows = [parsed];
+  }
+  return rawRows.map((r, i) => normalizeClientDatasetRow(r, i));
+}
+
+async function handleClientDatasetFileSelect(e) {
+  const file = e && e.target && e.target.files ? e.target.files[0] : null;
+  const statusEl = document.getElementById("clientDatasetStatusText");
+  const resultBox = document.getElementById("obsIngestionResult");
+  if (!file) {
+    stagedClientBatchRecords = [];
+    return;
+  }
+  const lower = String(file.name || "").toLowerCase();
+  if (!lower.endsWith(".json") && !lower.endsWith(".csv")) {
+    stagedClientBatchRecords = [];
+    renderObsValidationErrors(resultBox, ["Unsupported dataset file. Please select a .json or .csv file."]);
+    return;
+  }
+  try {
+    const text = typeof file.text === "function" ? await file.text() : "";
+    stagedClientBatchRecords = parseClientDatasetContent(file.name, text);
+    if (statusEl) {
+      statusEl.textContent = `Staged ${stagedClientBatchRecords.length} record(s) from ${file.name}. Ready for MasterDB batch upload.`;
+    }
+    const textarea = document.getElementById("obsPayloadTextarea");
+    if (textarea && stagedClientBatchRecords.length > 0) {
+      textarea.value = JSON.stringify({ records: stagedClientBatchRecords }, null, 2);
+    }
+  } catch (err) {
+    stagedClientBatchRecords = [];
+    renderObsValidationErrors(resultBox, [`Failed to parse ${file.name}: ${err.message}`]);
+  }
+}
+
+async function submitClientBatchDataset() {
+  const resultBox = document.getElementById("obsIngestionResult");
+  const uploadBtn = document.getElementById("btnUploadClientDataset");
+  const perm = canSubmitObservations();
+  if (!perm.allowed) {
+    renderObsValidationErrors(resultBox, [perm.reason]);
+    return;
+  }
+
+  let records = stagedClientBatchRecords;
+  if (!records || records.length === 0) {
+    const textarea = document.getElementById("obsPayloadTextarea");
+    if (textarea && textarea.value.trim()) {
+      try {
+        const parsed = JSON.parse(textarea.value.trim());
+        const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.records) ? parsed.records : [parsed]);
+        records = arr.map((r, i) => normalizeClientDatasetRow(r, i));
+      } catch (e) {
+        renderObsValidationErrors(resultBox, [`Batch JSON Syntax Error: ${e.message}`]);
+        return;
+      }
+    }
+  }
+
+  if (!records || records.length === 0) {
+    renderObsValidationErrors(resultBox, ["Select a .csv or .json dataset file (or enter a batch payload) before uploading."]);
+    return;
+  }
+
+  const rowErrors = [];
+  records.forEach((rec, idx) => {
+    const errs = validateObservationPayloadClient(rec, null);
+    if (errs.length > 0) {
+      rowErrors.push(`Row ${idx + 1} (${rec.observation_id || "unknown"}): ${errs.join("; ")}`);
+    }
+  });
+  if (rowErrors.length > 0) {
+    renderObsValidationErrors(resultBox, rowErrors.slice(0, 10));
+    return;
+  }
+
+  const g1Base = (window.VANA_CONFIG && window.VANA_CONFIG.G1_BASE) || "/proxy/g1";
+  const batchKey = (document.getElementById("obsIdempotencyKey")?.value || "").trim() || `IK-BATCH-${Date.now()}`;
+  const headers = {
+    "Content-Type": "application/json",
+    "Accept": "application/json",
+    "Idempotency-Key": batchKey,
+    "Authorization": "Bearer " + window.VANA_AUTH.getAccessToken()
+  };
+
+  if (uploadBtn) uploadBtn.disabled = true;
+  try {
+    const res = await vanaFetch(`${g1Base}/observations/batch`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ records, batch_idempotency_key: batchKey })
+    });
+    const body = await res.json().catch(() => ({}));
+    if (res.status === 201 || res.status === 200 || res.status === 207) {
+      if (resultBox) {
+        resultBox.style.display = "block";
+        resultBox.style.background = "var(--status-ok-bg)";
+        resultBox.style.border = "1px solid var(--status-ok-border)";
+        resultBox.style.color = "var(--status-ok)";
+        resultBox.innerHTML = `
+          <div style="font-weight:700;margin-bottom:4px;">Client Batch Upload Processed (HTTP ${res.status})</div>
+          <div style="font-size:11.5px;color:var(--text-main);line-height:1.4;">
+            Accepted: <strong>${body.accepted_count || 0}</strong> · Replayed: <strong>${body.replayed_count || 0}</strong> · Conflicted: <strong>${body.conflicted_count || 0}</strong> · Rejected: <strong>${body.rejected_count || 0}</strong>
+          </div>
+        `;
+      }
+      stagedClientBatchRecords = [];
+      if (typeof fetchLive === "function") {
+        await fetchLive();
+      }
+    } else {
+      renderObsValidationErrors(resultBox, [body.detail || body.message || `Batch upload failed (HTTP ${res.status})`]);
+    }
+  } catch (err) {
+    renderObsValidationErrors(resultBox, [`Batch upload network failure: ${err.message}`]);
+  } finally {
+    if (uploadBtn) uploadBtn.disabled = !canSubmitObservations().allowed;
   }
 }
 

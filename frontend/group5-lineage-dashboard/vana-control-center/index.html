@@ -1201,33 +1201,19 @@
 
           <!-- Right Column: Hardware Health & Field Protocols -->
           <div style="display:flex;flex-direction:column;gap:var(--space-md);">
-            <!-- Hardware Inventory & Calibration -->
+            <!-- Hardware Inventory & Calibration (populated dynamically from /api/sensors/calibration) -->
             <div class="content-panel" style="margin:0;">
               <div class="panel-header">
                 <span class="panel-title" style="font-size:13px;font-weight:700;">Field Equipment Calibration</span>
-                <span class="status-pill active" style="font-size:10px;padding:1px 6px;">RTK Fixed</span>
+                <span class="status-pill waiting" id="fieldCalibrationStatusPill" style="font-size:10px;padding:1px 6px;">NOT_VERIFIED</span>
               </div>
-              <div class="panel-body" style="padding:12px;display:flex;flex-direction:column;gap:10px;">
+              <div class="panel-body" id="fieldEquipmentCalibrationBody" style="padding:12px;display:flex;flex-direction:column;gap:10px;">
                 <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:rgba(0,0,0,0.2);border:1px solid var(--border-light);border-radius:6px;">
                   <div>
-                    <div style="font-size:12px;font-weight:600;color:var(--text-main);">Trimble RTK GNSS Receiver</div>
-                    <div style="font-size:10.5px;color:var(--text-secondary);">Accuracy: ±0.015m · Satellites: 18</div>
+                    <div style="font-size:12px;font-weight:600;color:var(--text-main);">Field Sensor Registry (G3-SENSOR-999)</div>
+                    <div style="font-size:10.5px;color:var(--text-secondary);">Awaiting live calibration lookup (/api/sensors/calibration)</div>
                   </div>
-                  <span class="status-pill active" style="font-size:10.5px;">LOCKED</span>
-                </div>
-                <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:rgba(0,0,0,0.2);border:1px solid var(--border-light);border-radius:6px;">
-                  <div>
-                    <div style="font-size:12px;font-weight:600;color:var(--text-main);">Micasense Altum Multispectral</div>
-                    <div style="font-size:10.5px;color:var(--text-secondary);">Target Reflectance 99.2%</div>
-                  </div>
-                  <span class="status-pill active" style="font-size:10.5px;">CALIBRATED</span>
-                </div>
-                <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:rgba(0,0,0,0.2);border:1px solid var(--border-light);border-radius:6px;">
-                  <div>
-                    <div style="font-size:12px;font-weight:600;color:var(--text-main);">Soil Moisture Hydro-Probes</div>
-                    <div style="font-size:10.5px;color:var(--text-secondary);">Permittivity Offset Valid</div>
-                  </div>
-                  <span class="status-pill active" style="font-size:10.5px;">VERIFIED</span>
+                  <span class="status-pill waiting" style="font-size:10.5px;">NOT_VERIFIED</span>
                 </div>
               </div>
             </div>
@@ -2255,6 +2241,8 @@
               <option value="NAV-Z02">Navegaon-Nagzira (NAV-Z02) - Wildlife Corridor</option>
               <option value="CHAN-Z05">Chandoli (CHAN-Z05) - Western Ghats</option>
               <option value="KOY-Z06">Koyna (KOY-Z06) - Catchment Zone</option>
+              <option value="MV-Z01">Maval (MV-Z01) - Western Ghats Catchment</option>
+              <option value="SMR-Z01">Samachar Estuary (SMR-Z01) - Konkan Coast</option>
             </select>
           </div>
 
@@ -2315,7 +2303,7 @@
           </div>
           <div class="form-field">
             <label for="formObsDeviceId" style="font-size:11.5px;font-weight:600;color:var(--text-main);margin-bottom:4px;display:block;">Sensor Device ID</label>
-            <input type="text" id="formObsDeviceId" class="form-input mono" value="FIELD-G3-DEV-001" style="font-size:11.5px;">
+            <input type="text" id="formObsDeviceId" class="form-input mono" value="G3-SENSOR-999" style="font-size:11.5px;">
           </div>
         </div>
 
@@ -2357,6 +2345,18 @@
           <div style="font-size:11px;color:var(--text-muted);margin-top:6px;line-height:1.4;">
             <strong>Sample Payload Notice:</strong> Preloaded payloads are example test fixtures for contract verification. They are clearly identified as sample fixtures and cannot be confused with live production records.
           </div>
+        </div>
+
+        <!-- Client Dataset Batch Import (CSV / JSON) -->
+        <div style="margin-bottom:12px;padding:10px;background:rgba(0,0,0,0.2);border:1px solid var(--border-light);border-radius:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:11.5px;font-weight:600;color:var(--text-main);">Client Dataset Batch Upload (.csv / .json)</span>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <input type="file" id="clientDatasetFileInput" accept=".json,.csv,application/json,text/csv" style="font-size:11px;" onchange="handleClientDatasetFileSelect(event)">
+              <button type="button" id="btnUploadClientDataset" class="btn-header primary" style="font-size:11px;padding:3px 10px;" onclick="submitClientBatchDataset()">Upload Batch to MasterDB</button>
+            </div>
+          </div>
+          <div id="clientDatasetStatusText" style="font-size:10.5px;color:var(--text-muted);margin-top:4px;">Supports Group 3 v2.2 JSON arrays or CSV rows (zone, parameter, measurement, unit, latitude, longitude, timestamp_utc, device_id).</div>
         </div>
 
         <!-- JSON Payload Editor -->

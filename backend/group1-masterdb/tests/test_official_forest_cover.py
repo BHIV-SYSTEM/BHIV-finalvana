@@ -2,6 +2,7 @@ import copy
 import json
 import sys
 import sqlite3
+import time
 from pathlib import Path
 
 import pytest
@@ -17,6 +18,7 @@ import api.db
 from api.db import initialize_database
 from api.main import app
 
+TEST_AUTH_TOKEN = "test-masterdb-official-admin-token"
 client = TestClient(app)
 FIXTURE = Path(__file__).resolve().parents[1] / "sample_fsi_isfr_2023_forest_cover.json"
 
@@ -27,7 +29,32 @@ def reset_database(monkeypatch):
     if TEST_DB.exists():
         TEST_DB.unlink()
     initialize_database()
+    conn = sqlite3.connect(TEST_DB)
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS user_sessions (
+            token TEXT PRIMARY KEY,
+            user_json TEXT NOT NULL,
+            created_at REAL NOT NULL,
+            expires_at REAL NOT NULL
+        )
+        """
+    )
+    now = time.time()
+    conn.execute(
+        "INSERT OR REPLACE INTO user_sessions (token, user_json, created_at, expires_at) VALUES (?, ?, ?, ?)",
+        (
+            TEST_AUTH_TOKEN,
+            json.dumps({"id": "USR-TEST-ADMIN", "email": "vana@gmail.com", "role": "ADMIN", "is_active": True}),
+            now,
+            now + 3600,
+        ),
+    )
+    conn.commit()
+    conn.close()
+    client.headers["Authorization"] = f"Bearer {TEST_AUTH_TOKEN}"
     yield
+    client.headers.pop("Authorization", None)
     if TEST_DB.exists():
         TEST_DB.unlink()
 
@@ -173,4 +200,4 @@ def test_isfr_2023_maharashtra_fixture_ingestion():
     dataset_list = client.get("/datasets/DS-FSI-ISFR-2023-FOREST-COVER/forest-cover")
     assert dataset_list.status_code == 200
     assert dataset_list.json()["dataset_id"] == "DS-FSI-ISFR-2023-FOREST-COVER"
-    assert len(dataset_list.json()["records"]) == 1
+    assert len(dataset_list.json()["records"]) == 1

@@ -65,19 +65,45 @@ def main():
     g2_url = os.environ.get("VANA_G2_URL", "https://niyantran.blackholeinfiverse.com")
     voice_enabled = os.environ.get("VAANI_VOICE_ENABLED", "true").strip().lower() in ("1", "true", "yes", "on")
 
+    # Authoritative shared database URL across Group 1 MasterDB and Unified Auth
+    shared_db_url = os.environ.get("VANA_DATABASE_URL", "").strip() or (
+        f"sqlite:///{(ROOT / 'vana_api.db').resolve().as_posix()}"
+    )
+
     print("=" * 65)
     print("  Starting VANA Local Development Environment")
     print("=" * 65)
 
     processes = []
 
-    # 1. Start Group 1 MasterDB
+    # 0. Safe idempotent database initialization & baseline seeding
     g1_dir = ROOT / "backend" / "group1-masterdb"
     env_g1 = os.environ.copy()
     env_g1.setdefault("VANA_ENV", "development")
-    env_g1.setdefault("VANA_DATABASE_URL", "sqlite:///vana.db")
+    env_g1["VANA_DATABASE_URL"] = shared_db_url
     env_g1["PYTHONPATH"] = str(g1_dir)
-    print(f"\n[1/3] Starting Group 1 MasterDB API on http://127.0.0.1:{g1_port} ...")
+
+    print(f"\n[0/4] Initializing authoritative VANA database ({shared_db_url}) ...")
+    init_code = (
+        "import sys; from pathlib import Path; "
+        "root = Path(r'" + str(ROOT) + "'); "
+        "sys.path.insert(0, str(root / 'backend')); "
+        "sys.path.insert(0, str(root / 'backend' / 'group1-masterdb')); "
+        "from api.db import initialize_database; initialize_database(); "
+        "import auth_service; auth_service.init_users_table(); "
+        "import unified_auth_runtime; unified_auth_runtime.init_governance_audit_table(); "
+        "import seed; "
+        "print('[DB Bootstrap] MasterDB & Auth schema ready.')"
+    )
+    subprocess.run(
+        [PYTHON_EXE, "-c", init_code],
+        cwd=str(g1_dir),
+        env=env_g1,
+        check=True,
+    )
+
+    # 1. Start Group 1 MasterDB
+    print(f"\n[1/4] Starting Group 1 MasterDB API on http://127.0.0.1:{g1_port} ...")
     p_g1 = subprocess.Popen(
         [PYTHON_EXE, "-m", "uvicorn", "api.main:app", "--host", "127.0.0.1", "--port", g1_port, "--log-level", "warning"],
         cwd=str(g1_dir),
@@ -88,6 +114,7 @@ def main():
     # 2. Start Unified Auth & SANSKAR Runtime
     env_auth = os.environ.copy()
     env_auth.setdefault("VANA_ENV", "development")
+    env_auth["VANA_DATABASE_URL"] = shared_db_url
     env_auth.setdefault("VAANI_TTS_URL", f"http://127.0.0.1:{vaani_port}")
     env_auth["PYTHONPATH"] = str(ROOT)
     print(f"[2/4] Starting Unified Auth & SANSKAR Runtime on http://127.0.0.1:{auth_port} ...")

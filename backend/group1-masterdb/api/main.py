@@ -1,6 +1,7 @@
 import json
 import os
 import time
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Optional, Tuple
 from uuid import uuid4
@@ -9,7 +10,7 @@ from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
-from api.db import get_connection
+from api.db import get_connection, initialize_database
 from api.models import (
     ErrorResponse,
     IngestionResponse,
@@ -30,10 +31,17 @@ from api.official_forest_cover import (
 )
 
 
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    initialize_database()
+    yield
+
+
 app = FastAPI(
     title="VANA MasterDB Observation API",
     version="1.0.0",
     description="Consumer-facing Group 3 observation ingestion and retrieval API.",
+    lifespan=_lifespan,
 )
 
 _raw_cors = os.environ.get("VANA_CORS_ORIGINS", "").strip()
@@ -54,36 +62,34 @@ def _trace_id() -> str:
 def verify_write_auth(
     authorization: Optional[str] = Header(None),
     allowed_roles: Tuple[str, ...] = ("ADMIN",),
-) -> Optional[dict]:
-    if authorization is not None and not isinstance(authorization, (str, bytes)):
-        authorization = None
+) -> dict:
     """
-    Verifies Bearer token against user_sessions in MasterDB.
+    Strictly verifies Bearer token against user_sessions in MasterDB.
     Enforces RBAC role checks:
       - FIELD_AGENT (or ADMIN) for observation ingestion
       - ADMIN for statutory forest cover benchmarks
-    Fail-closed:
-      - In production (VANA_ENV=production or VANA_REQUIRE_AUTH=1): strictly required (401/403).
-      - In development/test mode: if authorization header is provided, strictly verified.
-        If omitted in non-prod and VANA_REQUIRE_AUTH != 1, allows with audit warning (preserving test compatibility).
+      - FOREST_OFFICER (audit/review only) and FOREST_DWELLER are rejected (403)
+    Fail-closed in all environments: missing/invalid/expired auth -> 401;
+    session store failure -> 503; insufficient role -> 403.
     """
-    require_auth = (
-        os.environ.get("VANA_ENV", "development").strip().lower() in ("production", "prod")
-        or os.environ.get("VANA_REQUIRE_AUTH", "0").strip().lower() in ("1", "true", "yes")
-    )
+    if authorization is not None and not isinstance(authorization, (str, bytes)):
+        authorization = None
 
     if not authorization:
-        if require_auth:
-            raise HTTPException(
-                status_code=401,
-                detail="Authentication required. Missing Authorization Bearer header.",
-            )
-        return None
+        raise HTTPException(
+            status_code=401,
+            detail="Authentication required. Missing Authorization Bearer header.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    if isinstance(authorization, bytes):
+        authorization = authorization.decode("utf-8", errors="ignore")
 
     if not authorization.startswith("Bearer "):
         raise HTTPException(
             status_code=401,
             detail="Invalid Authorization header format. Expected 'Bearer <token>'.",
+            headers={"WWW-Authenticate": "Bearer"},
         )
 
     token = authorization.split("Bearer ", 1)[1].strip()
@@ -91,10 +97,13 @@ def verify_write_auth(
         raise HTTPException(
             status_code=401,
             detail="Empty bearer token. Authentication required.",
+            headers={"WWW-Authenticate": "Bearer"},
         )
 
-    conn = get_connection()
+    normalized_allowed = tuple(r.strip().upper() for r in allowed_roles if r and r.strip())
+    conn = None
     try:
+        conn = get_connection()
         cur = conn.cursor()
         cur.execute(
             "SELECT user_json, expires_at FROM user_sessions WHERE token = ?",
@@ -105,6 +114,7 @@ def verify_write_auth(
             raise HTTPException(
                 status_code=401,
                 detail="Session invalid or token not recognized. Sign in again.",
+                headers={"WWW-Authenticate": "Bearer"},
             )
 
         user_json_str, expires_at = row[0], float(row[1])
@@ -112,27 +122,41 @@ def verify_write_auth(
             raise HTTPException(
                 status_code=401,
                 detail="Session has expired. Sign in again.",
+                headers={"WWW-Authenticate": "Bearer"},
             )
 
         user = json.loads(user_json_str)
-        role = user.get("role", "").upper()
-        if role not in allowed_roles:
+        if not isinstance(user, dict):
+            raise ValueError("Corrupted session user record.")
+        if user.get("is_active") is False:
             raise HTTPException(
                 status_code=403,
-                detail=f"Forbidden: Role '{role}' is not authorized for this operation. Required: {list(allowed_roles)}.",
+                detail="Forbidden: User account is inactive.",
+            )
+
+        role = str(user.get("role") or "").strip().upper()
+        if role not in normalized_allowed:
+            raise HTTPException(
+                status_code=403,
+                detail=f"Forbidden: Role '{role}' is not authorized for this operation. Required: {list(normalized_allowed)}.",
             )
         return user
     except HTTPException:
         raise
-    except Exception as e:
-        if not require_auth:
-            return None
+    except (ValueError, TypeError, json.JSONDecodeError) as e:
         raise HTTPException(
             status_code=401,
-            detail=f"Session verification error: {str(e)}",
+            detail=f"Invalid session payload: {str(e)}",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Session verification unavailable (fail-closed): {str(e)}",
         )
     finally:
-        conn.close()
+        if conn is not None:
+            conn.close()
 
 
 @app.get("/health")
@@ -142,6 +166,81 @@ def health() -> dict:
         "service": "VANA MasterDB Observation API",
         "version": "1.0.0",
     }
+
+
+AUTHORITATIVE_REGION_ORDER = (
+    "Thane Creek",
+    "Konkan",
+    "Western Ghats",
+    "Marathwada",
+    "Vidarbha",
+    "Desh",
+)
+
+SURVEY_PREFIX_TO_REGION = {
+    "TC": "Thane Creek",
+    "SGNP": "Konkan",
+    "MU": "Konkan",
+    "NM": "Konkan",
+    "VS": "Konkan",
+    "THN": "Konkan",
+    "SMR": "Konkan",
+    "MV": "Western Ghats",
+    "CHAN": "Western Ghats",
+    "KOY": "Western Ghats",
+    "TAD": "Vidarbha",
+    "NAV": "Vidarbha",
+    "GAU": "Marathwada",
+    "AUR": "Marathwada",
+    "MRW": "Marathwada",
+    "BHM": "Desh",
+    "PUN": "Desh",
+    "DSH": "Desh",
+}
+
+
+def _resolve_region_and_zone(
+    observation_id: Optional[str],
+    place_name: Optional[str],
+    lat: Optional[float],
+    lon: Optional[float],
+) -> Tuple[str, Optional[str]]:
+    parts = str(observation_id or "").strip().split("-")
+    prefix = parts[0].upper() if len(parts) >= 1 and parts[0] else ""
+    zone_part = parts[1].upper() if len(parts) >= 2 and parts[1] else ""
+    zone_code = f"{prefix}-{zone_part}" if prefix and zone_part.startswith("Z") else None
+
+    if prefix in SURVEY_PREFIX_TO_REGION:
+        return SURVEY_PREFIX_TO_REGION[prefix], zone_code
+
+    pname = str(place_name or "").lower()
+    if "thane creek" in pname:
+        return "Thane Creek", zone_code or "TC-Z03"
+    if any(k in pname for k in ("mumbai", "konkan", "sanjay gandhi", "vasai", "samachar")):
+        return "Konkan", zone_code
+    if any(k in pname for k in ("maval", "chandoli", "koyna", "western ghats")):
+        return "Western Ghats", zone_code
+    if any(k in pname for k in ("tadoba", "navegaon", "vidarbha", "nagpur")):
+        return "Vidarbha", zone_code
+    if any(k in pname for k in ("marathwada", "aurangabad", "gautala")):
+        return "Marathwada", zone_code
+    if any(k in pname for k in ("desh", "pune", "bhimashankar")):
+        return "Desh", zone_code
+
+    if lat is not None and lon is not None:
+        if 19.09 <= lat <= 19.17 and 72.90 <= lon <= 72.99:
+            return "Thane Creek", zone_code or "TC-Z03"
+        if lon >= 77.5:
+            return "Vidarbha", zone_code
+        if lon >= 75.0:
+            return "Marathwada", zone_code
+        if lon <= 73.25:
+            return "Konkan", zone_code
+        if 73.25 < lon <= 74.2:
+            return "Western Ghats", zone_code
+        return "Desh", zone_code
+
+    return "Thane Creek", zone_code
 
 
 @app.get("/api/v1/dashboard/summary")
@@ -362,6 +461,49 @@ def get_dashboard_summary():
 
         fc_sha = fc_data["sha256"] if fc_data and "sha256" in fc_data else "UNAVAILABLE"
 
+        # 6. Dynamic regional coverage & per-zone observation counts from MasterDB
+        region_counts = {name: 0 for name in AUTHORITATIVE_REGION_ORDER}
+        region_synthetic_states: dict[str, set[str]] = {name: set() for name in AUTHORITATIVE_REGION_ORDER}
+        zone_counts: dict[str, int] = {}
+
+        if obs_table_exists:
+            try:
+                reg_rows = cur.execute("""
+                    SELECT o.observation_id, o.synthetic_state, g.place_name, g.lat, g.lon
+                    FROM observation o
+                    LEFT JOIN geo_location g ON o.geo_id = g.geo_id
+                """).fetchall()
+                for rr in reg_rows:
+                    reg_name, zone_code = _resolve_region_and_zone(rr[0], rr[2], rr[3], rr[4])
+                    region_counts[reg_name] = region_counts.get(reg_name, 0) + 1
+                    if rr[1]:
+                        region_synthetic_states.setdefault(reg_name, set()).add(str(rr[1]))
+                    if zone_code:
+                        zone_counts[zone_code] = zone_counts.get(zone_code, 0) + 1
+            except Exception:
+                if getattr(conn, "is_postgres", False):
+                    conn.rollback()
+
+        regions_payload = []
+        for rname in AUTHORITATIVE_REGION_ORDER:
+            cnt = region_counts.get(rname, 0)
+            pct = round(cnt / total_obs * 100, 1) if (total_obs > 0 and cnt > 0) else 0
+            states = sorted(region_synthetic_states.get(rname) or [])
+            if cnt > 0:
+                state_desc = ", ".join(states) if states else "CAPTURED"
+                note = f"{cnt} persisted record(s) in MasterDB ({state_desc})"
+                rstatus = "CONFIRMED_LIVE"
+            else:
+                note = "Awaiting field edge deployment (Zero-Fabrication doctrine)"
+                rstatus = "UNAVAILABLE / STANDBY"
+            regions_payload.append({
+                "name": rname,
+                "status": rstatus,
+                "count": cnt,
+                "percentage": pct,
+                "note": note,
+            })
+
         return {
             "status": "healthy",
             "service": "VANA MasterDB Dashboard Aggregator",
@@ -414,16 +556,11 @@ def get_dashboard_summary():
             "forest_cover": fc_data,
             "latest_record": latest_obs,
             "recent_events": audit_events,
+            "zone_summaries": zone_counts,
+            "live_zones_count": sum(1 for v in zone_counts.values() if v > 0),
             "regional_coverage": {
                 "overall_percentage": fc_data["forest_cover_percentage"] if fc_data else None,
-                "regions": [
-                    {"name": "Thane Creek", "status": "CONFIRMED_LIVE" if total_obs > 0 else "STANDBY", "percentage": 100 if total_obs > 0 else 0, "note": "Controlled Synthetic Intake" if total_obs > 0 else "Awaiting Sensors"},
-                    {"name": "Konkan", "status": "UNAVAILABLE / STANDBY", "percentage": 0, "note": "Awaiting field edge deployment (Zero-Fabrication doctrine)"},
-                    {"name": "Western Ghats", "status": "UNAVAILABLE / STANDBY", "percentage": 0, "note": "Awaiting field edge deployment (Zero-Fabrication doctrine)"},
-                    {"name": "Marathwada", "status": "UNAVAILABLE / STANDBY", "percentage": 0, "note": "Awaiting field edge deployment (Zero-Fabrication doctrine)"},
-                    {"name": "Vidarbha", "status": "UNAVAILABLE / STANDBY", "percentage": 0, "note": "Awaiting field edge deployment (Zero-Fabrication doctrine)"},
-                    {"name": "Desh", "status": "UNAVAILABLE / STANDBY", "percentage": 0, "note": "Awaiting field edge deployment (Zero-Fabrication doctrine)"}
-                ]
+                "regions": regions_payload,
             }
         }
     finally:
@@ -584,4 +721,172 @@ def retrieve_observation(observation_id: str):
         observation_id=observation_id,
         status="RETRIEVED",
         observation=observation,
+    )
+
+
+@app.get("/observations")
+def list_observations(zone_id: Optional[str] = None, region: Optional[str] = None, limit: int = 50):
+    """Read-only collection query returning persisted MasterDB observations ordered most-recent first."""
+    safe_limit = max(1, min(int(limit), 200))
+    trace_id = _trace_id()
+    conn = get_connection()
+    try:
+        cur = conn.cursor()
+        obs_exists = cur.execute(
+            "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='observation'"
+            if not conn.is_postgres else
+            "SELECT count(*) FROM information_schema.tables WHERE table_name = 'observation'"
+        ).fetchone()[0] > 0
+        if not obs_exists:
+            return {"trace_id": trace_id, "count": 0, "observations": []}
+
+        rows = cur.execute("""
+            SELECT
+                o.observation_id,
+                o.canonical_record_id,
+                o.observation_type,
+                o.quality_status,
+                o.observed_at,
+                o.capture_method,
+                o.synthetic_state,
+                o.provenance_reference,
+                g.place_name,
+                g.lat,
+                g.lon,
+                f.device_id,
+                f.calibration_status,
+                (SELECT m.value FROM measurement m WHERE m.observation_id = o.observation_id ORDER BY m.measurement_id LIMIT 1) AS meas_val,
+                (SELECT m.value_text FROM measurement m WHERE m.observation_id = o.observation_id ORDER BY m.measurement_id LIMIT 1) AS meas_text,
+                (SELECT m.unit FROM measurement m WHERE m.observation_id = o.observation_id ORDER BY m.measurement_id LIMIT 1) AS meas_unit,
+                (SELECT ra.storage_ref FROM raw_artifact ra WHERE ra.observation_id = o.observation_id ORDER BY ra.artifact_id LIMIT 1) AS art_ref,
+                (SELECT ra.content_hash FROM raw_artifact ra WHERE ra.observation_id = o.observation_id ORDER BY ra.artifact_id LIMIT 1) AS art_hash
+            FROM observation o
+            LEFT JOIN geo_location g ON o.geo_id = g.geo_id
+            LEFT JOIN field_observation_meta f ON o.observation_id = f.observation_id
+            ORDER BY o.observed_at DESC
+            LIMIT ?
+        """, (safe_limit,)).fetchall()
+
+        zone_filter = zone_id.strip().upper() if zone_id and zone_id.strip() else None
+        region_filter = region.strip().lower() if region and region.strip() else None
+        items = []
+        for r in rows:
+            reg_name, resolved_zone = _resolve_region_and_zone(r[0], r[8], r[9], r[10])
+            if zone_filter and (resolved_zone or "").upper() != zone_filter:
+                continue
+            if region_filter and reg_name.lower() != region_filter:
+                continue
+            val = float(r[13]) if r[13] is not None else r[14]
+            items.append({
+                "observation_id": r[0],
+                "canonical_record_id": r[1],
+                "observation_type": r[2],
+                "quality_state": r[3],
+                "quality_status": r[3],
+                "observation_timestamp": str(r[4]) if r[4] is not None else None,
+                "observed_at": str(r[4]) if r[4] is not None else None,
+                "capture_method": r[5],
+                "synthetic_state": r[6],
+                "provenance_reference": r[7],
+                "location_name": r[8] or reg_name,
+                "region": reg_name,
+                "zone_id": resolved_zone,
+                "latitude": float(r[9]) if r[9] is not None else None,
+                "longitude": float(r[10]) if r[10] is not None else None,
+                "device_id": r[11],
+                "calibration_state": r[12] or "NOT_VERIFIED",
+                "measurement": val,
+                "unit": r[15],
+                "raw_artifact": r[16],
+                "checksum_sha256": r[17],
+            })
+        return {"trace_id": trace_id, "count": len(items), "observations": items}
+    finally:
+        conn.close()
+
+
+@app.post("/observations/batch", status_code=201)
+def ingest_observation_batch(
+    batch_request: dict,
+    idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
+    authorization: str | None = Header(None),
+):
+    """
+    Authorized batch ingestion endpoint for client-provided observation datasets (JSON/CSV-converted).
+    Enforces identical RBAC (FIELD_AGENT or ADMIN), v2.2 Draft202012+semantic validation,
+    and SHA-256 idempotency per record without fabricating missing fields.
+    """
+    verify_write_auth(authorization, allowed_roles=("FIELD_AGENT", "ADMIN"))
+    trace_id = _trace_id()
+
+    if not isinstance(batch_request, dict):
+        raise HTTPException(status_code=400, detail="Batch payload must be a JSON object containing 'records'.")
+
+    records = batch_request.get("records")
+    if not isinstance(records, list) or len(records) == 0:
+        raise HTTPException(status_code=400, detail="'records' must be a non-empty list of Group 3 v2.2 observation objects.")
+    if len(records) > 500:
+        raise HTTPException(status_code=400, detail="Batch size exceeds maximum limit of 500 records per request.")
+
+    batch_key = idempotency_key or batch_request.get("batch_idempotency_key")
+    accepted_count = 0
+    replayed_count = 0
+    conflicted_count = 0
+    rejected_count = 0
+    results = []
+
+    for idx, rec in enumerate(records):
+        if not isinstance(rec, dict):
+            rejected_count += 1
+            results.append({"index": idx, "observation_id": None, "status": "REJECTED", "http_status": 400, "errors": ["Record must be a JSON object"]})
+            continue
+
+        obs_id = rec.get("observation_id")
+        errors = validate_observation(rec)
+        if errors:
+            rejected_count += 1
+            results.append({"index": idx, "observation_id": obs_id, "status": "REJECTED", "http_status": 400, "errors": errors})
+            continue
+
+        rec_key = rec.get("idempotency_key") or (f"{batch_key}-{idx}" if batch_key else None)
+        res = persist_observation(rec, idempotency_key=rec_key)
+        st = res.get("status")
+        if st == "ACCEPTED":
+            accepted_count += 1
+        elif st == "IDEMPOTENT_REPLAY":
+            replayed_count += 1
+        elif st == "IDEMPOTENCY_CONFLICT":
+            conflicted_count += 1
+        else:
+            rejected_count += 1
+
+        results.append({
+            "index": idx,
+            "observation_id": res.get("observation_id") or obs_id,
+            "canonical_record_id": res.get("canonical_record_id"),
+            "status": st,
+            "http_status": res.get("http_status"),
+        })
+
+    if accepted_count == 0 and replayed_count == 0:
+        http_code = 409 if conflicted_count > 0 and rejected_count == 0 else 400
+    elif rejected_count > 0 or conflicted_count > 0:
+        http_code = 207
+    elif accepted_count == 0 and replayed_count > 0:
+        http_code = 200
+    else:
+        http_code = 201
+
+    return JSONResponse(
+        status_code=http_code,
+        content={
+            "trace_id": trace_id,
+            "status": "BATCH_PROCESSED" if (accepted_count + replayed_count) > 0 else "BATCH_REJECTED",
+            "total": len(records),
+            "accepted_count": accepted_count,
+            "replayed_count": replayed_count,
+            "conflicted_count": conflicted_count,
+            "rejected_count": rejected_count,
+            "results": results,
+        },
     )

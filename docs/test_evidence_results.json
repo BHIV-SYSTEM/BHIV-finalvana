@@ -1,0 +1,253 @@
+[
+  {
+    "test_id": "TC-BIQOS-ID-01",
+    "pillar": "Identity and Access",
+    "name": "Admin Authorized Access Verification",
+    "role": "ADMIN",
+    "auth_method": "Bearer Session Token",
+    "sanitized_request": {
+      "user_id": "usr_admin_01",
+      "required_role": "ADMIN"
+    },
+    "response": {
+      "user_id": "usr_admin_01",
+      "role": "ADMIN",
+      "permissions": [
+        "SIGN_DISPATCH",
+        "EXECUTE_WORKFLOW",
+        "MANAGE_SYSTEM_CONFIG",
+        "SUBMIT_OBSERVATION",
+        "PROPOSE_DISPATCH",
+        "VIEW_LINEAGE",
+        "VIEW_AUDIT_LOG",
+        "REGISTER_CALIBRATION",
+        "MANAGE_USERS",
+        "VIEW_MAP",
+        "VIEW_DASHBOARD",
+        "VIEW_EVIDENCE"
+      ],
+      "correlation_id": "CORR-ID-AUTH-d3b600",
+      "biqos_contract": "2.1.0"
+    },
+    "status_code": 200,
+    "correlation_id": "CORR-ID-AUTH-d3b600",
+    "expected_result": "HTTP 200 with verified identity and role",
+    "actual_result": "HTTP 200 - Passed: True",
+    "verdict": "PASS"
+  },
+  {
+    "test_id": "TC-BIQOS-ID-02",
+    "pillar": "Identity and Access",
+    "name": "Forest Officer Permitted Action Verification",
+    "role": "FOREST_OFFICER",
+    "auth_method": "Bearer Session Token",
+    "sanitized_request": {
+      "user_id": "usr_forest_01",
+      "required_permission": "VERIFY_DATASET"
+    },
+    "response": {
+      "user_id": "usr_forest_01",
+      "role": "FOREST_OFFICER",
+      "permissions": [
+        "SIGN_DISPATCH",
+        "PROPOSE_DISPATCH",
+        "VIEW_LINEAGE",
+        "RESOLVE_CONTEXT",
+        "VIEW_AUDIT_LOG",
+        "VIEW_EVIDENCE",
+        "VIEW_MAP",
+        "VIEW_DASHBOARD",
+        "VERIFY_DATASET"
+      ],
+      "correlation_id": "CORR-ID-FO-bedd65",
+      "biqos_contract": "2.1.0"
+    },
+    "status_code": 200,
+    "correlation_id": "CORR-ID-FO-bedd65",
+    "expected_result": "HTTP 200 with verified identity and permission",
+    "actual_result": "HTTP 200 - Passed: True",
+    "verdict": "PASS"
+  },
+  {
+    "test_id": "TC-BIQOS-ACCESS-01",
+    "pillar": "Identity and Access",
+    "name": "Field Agent Restricted Action Rejection (RBAC 403)",
+    "role": "FIELD_AGENT",
+    "auth_method": "Bearer Session Token",
+    "sanitized_request": {
+      "user_id": "usr_field_01",
+      "required_role": "ADMIN"
+    },
+    "response": {
+      "error": "Forbidden: Action requires 'ADMIN', but caller holds 'FIELD_AGENT'."
+    },
+    "status_code": 403,
+    "correlation_id": "CORR-ID-RBAC-b0075f",
+    "expected_result": "HTTP 403 Forbidden",
+    "actual_result": "HTTP 403 - Passed: True",
+    "verdict": "PASS"
+  },
+  {
+    "test_id": "TC-BIQOS-ID-03",
+    "pillar": "Identity and Access",
+    "name": "Missing Token Fail-Closed Rejection (HTTP 401)",
+    "role": "ANONYMOUS",
+    "auth_method": "None",
+    "sanitized_request": {
+      "token": null
+    },
+    "response": {
+      "error": "Missing or invalid authorization token. Fail-closed authentication."
+    },
+    "status_code": 401,
+    "correlation_id": "CORR-ID-UNAUTH-ffe353",
+    "expected_result": "HTTP 401 Unauthorized",
+    "actual_result": "HTTP 401 - Passed: True",
+    "verdict": "PASS"
+  },
+  {
+    "test_id": "TC-BIQOS-DATA-01",
+    "pillar": "Data and Metadata",
+    "name": "Canonical Observation Schema Validation & Transformation",
+    "role": "FIELD_AGENT",
+    "auth_method": "Bearer Token",
+    "sanitized_request": {
+      "observation_id": "OBS-THANECREEK-BIQOS-001",
+      "canonical_record_id": "CR-e95e9174-969b-46ff-9ba3-cbff085150b4",
+      "geo_location": {
+        "lat": 19.2183,
+        "lon": 72.9781,
+        "crs": "EPSG:4326"
+      },
+      "quality_status": "VALIDATED",
+      "is_synthetic": false
+    },
+    "response": {
+      "contract_version": "2.1.0",
+      "correlation_id": "CORR-DATA-META-68c8e3",
+      "observation_id": "OBS-THANECREEK-BIQOS-001",
+      "canonical_record_id": "CR-e95e9174-969b-46ff-9ba3-cbff085150b4",
+      "observed_at": "2026-11-27T09:59:45.233903+00:00",
+      "geo": {
+        "lat": 19.2183,
+        "lon": 72.9781,
+        "crs": "EPSG:4326"
+      },
+      "quality_status": "VALIDATED",
+      "is_synthetic": false,
+      "provenance": {
+        "source_system": "VANA",
+        "target_system": "BIQOS",
+        "adapter_version": "1.0.0",
+        "ingested_at": "2026-11-27T09:59:45.233909+00:00"
+      }
+    },
+    "status_code": 200,
+    "correlation_id": "CORR-DATA-META-68c8e3",
+    "expected_result": "Transformed BIQOS-compliant observation metadata with provenance",
+    "actual_result": "HTTP 200 - Passed: True",
+    "verdict": "PASS"
+  },
+  {
+    "test_id": "TC-BIQOS-WORKFLOW-01",
+    "pillar": "Workflow and Correlation",
+    "name": "Trace & Correlation Continuity Across Boundary",
+    "role": "SYSTEM",
+    "auth_method": "Mutual Gateway Headers",
+    "sanitized_request": {
+      "x-correlation-id": "VANA-SANSKAR-REQ-998877",
+      "x-trace-id": "trace-abcdef123456"
+    },
+    "response": {
+      "x-correlation-id": "VANA-SANSKAR-REQ-998877",
+      "x-trace-id": "trace-abcdef123456",
+      "x-vana-biqos-contract": "2.1.0",
+      "x-timestamp": "2026-11-27T09:59:45.233934+00:00"
+    },
+    "status_code": 200,
+    "correlation_id": "VANA-SANSKAR-REQ-998877",
+    "expected_result": "Identical correlation ID and trace ID propagated",
+    "actual_result": "HTTP 200 - Passed: True",
+    "verdict": "PASS"
+  },
+  {
+    "test_id": "TC-Z03-F02-LIDAR-OBS100501",
+    "pillar": "Governance and Authorization",
+    "name": "Fail-Closed Abstention Gate (Uncalibrated Context -> ABSTAIN -> noop)",
+    "role": "ADMIN",
+    "auth_method": "Bearer Token",
+    "sanitized_request": {
+      "caller_ruling": "ALLOW",
+      "context_id": null,
+      "sensor_verified": false
+    },
+    "response": {
+      "effective_ruling": "ABSTAIN",
+      "action_taken": "noop",
+      "decision_reason": "Server-side governance gate: Sensor calibration or scientific context unverified. Strict fail-closed override to ABSTAIN.",
+      "governance_allowed": false,
+      "abstention_record_id": "ABS-AD098C3D171C",
+      "correlation_id": "CORR-GOV-a8de25",
+      "evaluated_at": "2026-11-27T09:59:45.233954+00:00",
+      "contract_version": "2.1.0"
+    },
+    "status_code": 200,
+    "correlation_id": "CORR-GOV-a8de25",
+    "expected_result": "effective_ruling: ABSTAIN, action_taken: noop, governance_allowed: False",
+    "actual_result": "HTTP 200 - Passed: True",
+    "verdict": "PASS"
+  },
+  {
+    "test_id": "TC-BIQOS-OBSERVABILITY-01",
+    "pillar": "Observability",
+    "name": "Cross-Boundary 5-Pillar Health & Ledger Telemetry",
+    "role": "AUDITOR / FOREST_OFFICER",
+    "auth_method": "Bearer Token",
+    "sanitized_request": {
+      "query": "ecosystem_health"
+    },
+    "response": {
+      "biqos_contract_version": "2.1.0",
+      "adapter_version": "1.0.0",
+      "timestamp": "2026-11-27T09:59:45.233985+00:00",
+      "five_pillars": {
+        "identity_and_access": {
+          "status": "WORKING",
+          "mechanism": "Bearer Token / Database RBAC",
+          "roles_supported": [
+            "ADMIN",
+            "FIELD_AGENT",
+            "FOREST_OFFICER"
+          ],
+          "endpoint": "Internal Unified Auth Bridge"
+        },
+        "data_and_metadata": {
+          "status": "WORKING",
+          "mechanism": "MasterDB Schema v0.2 / Idempotent Ingestion",
+          "endpoint": "Internal MasterDB Group 1"
+        },
+        "workflow_and_correlation": {
+          "status": "WORKING",
+          "mechanism": "Distributed x-correlation-id continuity",
+          "endpoint": "Unified Runtime Gate"
+        },
+        "governance_and_authorization": {
+          "status": "WORKING",
+          "mechanism": "SANSKAR Constitutional Fail-Closed Ruling",
+          "endpoint": "SANSKAR Execution Gate (/vana/execute)"
+        },
+        "observability": {
+          "status": "WORKING",
+          "mechanism": "Cryptographic Audit Ledger & Agent Supervisor",
+          "endpoint": "InsightFlow / Pravah Telemetry"
+        }
+      },
+      "recent_audit_events_count": 6
+    },
+    "status_code": 200,
+    "correlation_id": "CORR-OBS-5a7368",
+    "expected_result": "All 5 pillars status: WORKING with audit log counter",
+    "actual_result": "HTTP 200 - Passed: True",
+    "verdict": "PASS"
+  }
+]
