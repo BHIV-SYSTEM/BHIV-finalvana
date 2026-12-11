@@ -358,25 +358,67 @@ def init_users_table(db_path: Optional[str] = None) -> None:
         conn.commit()
 
         now_iso = datetime.now(timezone.utc).isoformat()
+        backend_label = "PostgreSQL" if conn.is_postgres else "SQLite"
         for u in predefined_users:
             email = u["email"].lower()
             cur.execute("SELECT id, password_hash, role FROM users WHERE email = ?", (email,))
             existing = cur.fetchone()
             if not existing:
+                cur.execute("SELECT id, password_hash, role FROM users WHERE id = ?", (u["id"],))
+                existing_by_id = cur.fetchone()
                 pw_hash = bcrypt.hashpw(u["password"].encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
-                cur.execute(
-                    """
-                    INSERT INTO users (id, email, password_hash, role, name, is_active, created_at, updated_at)
-                    VALUES (?, ?, ?, ?, ?, 1, ?, ?)
-                    """,
-                    (u["id"], email, pw_hash, u["role"], u["name"], now_iso, now_iso),
-                )
-                conn.commit()
-                backend_label = "PostgreSQL" if conn.is_postgres else "SQLite"
-                print(
-                    f"[*] [Auth Bootstrap] Seeded predefined account '{email}' with role '{u['role']}' ({backend_label})",
-                    flush=True,
-                )
+                if existing_by_id:
+                    cur.execute(
+                        """
+                        UPDATE users
+                        SET email = ?, password_hash = ?, role = ?, name = ?, updated_at = ?
+                        WHERE id = ?
+                        """,
+                        (email, pw_hash, u["role"], u["name"], now_iso, u["id"]),
+                    )
+                    conn.commit()
+                    print(
+                        f"[*] [Auth Bootstrap] Updated predefined account '{u['id']}' -> '{email}' ({backend_label})",
+                        flush=True,
+                    )
+                else:
+                    cur.execute(
+                        """
+                        INSERT INTO users (id, email, password_hash, role, name, is_active, created_at, updated_at)
+                        VALUES (?, ?, ?, ?, ?, 1, ?, ?)
+                        """,
+                        (u["id"], email, pw_hash, u["role"], u["name"], now_iso, now_iso),
+                    )
+                    conn.commit()
+                    print(
+                        f"[*] [Auth Bootstrap] Seeded predefined account '{email}' with role '{u['role']}' ({backend_label})",
+                        flush=True,
+                    )
+            else:
+                stored_hash = existing[1] or ""
+                try:
+                    password_matches = bcrypt.checkpw(
+                        u["password"].encode("utf-8"),
+                        stored_hash.encode("utf-8"),
+                    )
+                except ValueError:
+                    password_matches = False
+
+                if not password_matches:
+                    pw_hash = bcrypt.hashpw(u["password"].encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+                    cur.execute(
+                        """
+                        UPDATE users
+                        SET password_hash = ?, updated_at = ?
+                        WHERE id = ?
+                        """,
+                        (pw_hash, now_iso, existing[0]),
+                    )
+                    conn.commit()
+                    print(
+                        f"[*] [Auth Bootstrap] Updated password_hash for predefined account '{email}' ({backend_label})",
+                        flush=True,
+                    )
     except Exception:
         conn.rollback()
         raise
