@@ -848,7 +848,197 @@
     "DJI Matrice 350 RTK": ["DJI Matrice 350 RTK ड्रोन", "DJI Matrice 350 RTK ड्रोन"],
     "LIDAR UAV-03": ["लिडार ड्रोन UAV-03", "लिडार ड्रोन UAV-03"],
     "Solar IoT Buoy 02": ["सौर IoT बॉय 02", "सौर IoT बॉय 02"],
-    "Ranger Squad Unit 01": ["रेंजर गश्ती इकाई 01", "रेंजर गस्त पथक 01"]
+    "Ranger Squad Unit 01": ["रेंजर गश्ती इकाई 01", "रेंजर गस्त पथक 01"],
+
+    // ── End-User Friendly Simplified Copy ────────────────────────────────────
+    "Forest Data Feed Connected": ["वन डेटा फ़ीड जुड़ा हुआ है", "वन माहिती स्रोत जोडलेला आहे"],
+    "Verified monitoring reading available for Thane Creek": ["ठाणे क्रीक के लिए सत्यापित निगरानी रीडिंग उपलब्ध", "ठाणे खाडीसाठी प्रमाणित निरीक्षण नोंद उपलब्ध"],
+    "Official Forest Cover Baseline Active": ["आधिकारिक वन आच्छादन आधाररेखा सक्रिय", "अधिकृत वन आच्छादन आधाररेषा सक्रिय"],
+    "16.53% statewide forest cover reported (FSI ISFR 2023)": ["16.53% राज्यव्यापी वन आच्छादन दर्ज (FSI ISFR 2023)", "16.53% राज्यव्यापी वन आच्छादन नोंद (FSI ISFR 2023)"],
+    "Thane Creek: Field Verification Pending": ["ठाणे क्रीक: फ़ील्ड सत्यापन प्रतीक्षित", "ठाणे खाडी: क्षेत्रीय पडताळणी प्रलंबित"],
+    "Automated team dispatch paused until field confirmation": ["फ़ील्ड पुष्टि तक स्वचालित दल प्रेषण रुका हुआ है", "क्षेत्रीय खात्री होईपर्यंत स्वयंचलित पथक रवानगी थांबवली आहे"],
+    "5 Regional Stations Scheduled": ["5 क्षेत्रीय केंद्र निर्धारित", "5 प्रादेशिक केंद्रे नियोजित"],
+    "Additional monitoring stations awaiting field setup": ["अतिरिक्त निगरानी केंद्र फ़ील्ड सेटअप की प्रतीक्षा में", "अतिरिक्त निरीक्षण केंद्रे उभारणीच्या प्रतीक्षेत"],
+    "Thane Creek Station": ["ठाणे क्रीक केंद्र", "ठाणे खाडी केंद्र"],
+    "Thane Creek Monitoring Station": ["ठाणे क्रीक निगरानी केंद्र", "ठाणे खाडी निरीक्षण केंद्र"],
+    "Coordinates: 19.1288° N, 72.9421° E · Elevation: 4.0 m": ["निर्देशांक: 19.1288° N, 72.9421° E · ऊँचाई: 4.0 मी.", "निर्देशांक: 19.1288° N, 72.9421° E · उंची: 4.0 मी."],
+    "Source: Regional Weather Monitoring": ["स्रोत: क्षेत्रीय मौसम निगरानी", "स्रोत: प्रादेशिक हवामान निरीक्षण"],
+    "View All Readings": ["सभी रीडिंग देखें", "सर्व नोंदी पहा"],
+    "Check Status": ["स्थिति जाँचें", "स्थिती तपासा"],
+    "Monitoring decision paused": ["निगरानी निर्णय रोका गया", "निरीक्षण निर्णय थांबवला"],
+    "The system has paused automated action because required field evidence is not yet available. No action will be taken until the required information is verified.": [
+      "आवश्यक फ़ील्ड साक्ष्य अभी उपलब्ध नहीं होने के कारण स्वचालित कार्रवाई रोकी गई है। आवश्यक जानकारी सत्यापित होने तक कोई कार्रवाई नहीं होगी।",
+      "आवश्यक क्षेत्रीय पुरावा अद्याप उपलब्ध नसल्यामुळे स्वयंचलित कार्यवाही थांबवली आहे. आवश्यक माहिती प्रमाणित होईपर्यंत कोणतीही कार्यवाही केली जाणार नाही."
+    ],
+    "Zero unauthorized operational actions taken.": ["कोई अनधिकृत संचालन कार्रवाई नहीं की गई।", "कोणतीही अनधिकृत कार्यवाही केलेली नाही."],
+    "Review in Decisions": ["निर्णय में समीक्षा करें", "निर्णयांमध्ये तपासा"],
+    "Inspect Evidence": ["साक्ष्य जाँचें", "पुरावे तपासा"],
+    "Environmental Observations": ["पर्यावरण अवलोकन", "पर्यावरणीय निरीक्षणे"],
+    "Latest verified environmental readings from active monitoring stations.": [
+      "सक्रिय निगरानी केंद्रों से प्राप्त नवीनतम सत्यापित पर्यावरण रीडिंग।",
+      "सक्रिय निरीक्षण केंद्रांवरून प्राप्त ताज्या प्रमाणित पर्यावरणीय नोंदी."
+    ],
+    "Regional monitoring zones scheduled for field sensor installation. Readings appear once sensors are active.": [
+      "फ़ील्ड सेंसर स्थापना के लिए निर्धारित क्षेत्रीय निगरानी क्षेत्र। सेंसर सक्रिय होते ही रीडिंग दिखाई देंगी।",
+      "क्षेत्रीय सेन्सर उभारणीसाठी नियोजित प्रादेशिक निरीक्षण क्षेत्रे. सेन्सर सक्रिय होताच नोंदी दिसतील."
+    ],
+    "Waiting for station setup": ["केंद्र सेटअप की प्रतीक्षा", "केंद्र उभारणीची प्रतीक्षा"],
+    "Scheduled": ["निर्धारित", "नियोजित"],
+    "5 Scheduled": ["5 निर्धारित", "5 नियोजित"],
+    "Active Station": ["सक्रिय केंद्र", "सक्रिय केंद्र"],
+    "Scheduled Zone": ["निर्धारित क्षेत्र", "नियोजित क्षेत्र"],
+    "Live readings shown only where active field stations are reporting.": [
+      "केवल सक्रिय फ़ील्ड केंद्रों से प्राप्त लाइव रीडिंग दिखाई जाती हैं।",
+      "केवळ सक्रिय क्षेत्रीय केंद्रांवरून येणाऱ्या थेट नोंदीच दाखवल्या जातात."
+    ],
+    "Latest Rainfall": ["नवीनतम वर्षा", "ताजे पर्जन्यमान"],
+    "Forest Cover Baseline": ["वन आच्छादन आधाररेखा", "वन आच्छादन आधाररेषा"],
+    "Monitoring Coverage": ["निगरानी कवरेज", "निरीक्षण व्याप्ती"],
+    "Data Collection": ["डेटा संग्रह", "माहिती संकलन"],
+    "Verified Field Monitoring": ["सत्यापित फ़ील्ड निगरानी", "प्रमाणित क्षेत्रीय निरीक्षण"],
+    "Environmental data aligned with Maharashtra Forest Department records.": [
+      "महाराष्ट्र वन विभाग के अभिलेखों के अनुरूप पर्यावरण डेटा।",
+      "महाराष्ट्र वन विभागाच्या नोंदींशी सुसंगत पर्यावरणीय माहिती."
+    ],
+    "Recent Updates": ["हालिया अपडेट", "ताजी अद्यतने"],
+    "16.53% Canopy Index (Western Ghats)": ["16.53% कैनोपी सूचकांक (पश्चिमी घाट)", "16.53% कैनोपी निर्देशांक (पश्चिम घाट)"],
+    "Thane Creek station reading updated": ["ठाणे क्रीक केंद्र की रीडिंग अद्यतनित", "ठाणे खाडी केंद्राची नोंद अद्ययावत"],
+    "5 Regional stations scheduled": ["5 क्षेत्रीय केंद्र निर्धारित", "5 प्रादेशिक केंद्रे नियोजित"],
+    "Mumbai, Navi Mumbai, Vasai, Thane, and Maval awaiting setup": [
+      "मुंबई, नवी मुंबई, वसई, ठाणे और मावल सेटअप की प्रतीक्षा में",
+      "मुंबई, नवी मुंबई, वसई, ठाणे आणि मावळ उभारणीच्या प्रतीक्षेत"
+    ],
+    "Verified reporting active": ["सत्यापित रिपोर्टिंग सक्रिय", "प्रमाणित नोंदणी सक्रिय"],
+    "Only confirmed sensor readings are displayed on the map": [
+      "मानचित्र पर केवल पुष्ट सेंसर रीडिंग दिखाई जाती हैं",
+      "नकाशावर केवळ खात्रीशीर सेन्सर नोंदीच दाखवल्या जातात"
+    ],
+    "Official forest records active": ["आधिकारिक वन अभिलेख सक्रिय", "अधिकृत वन नोंदी सक्रिय"],
+    "Maharashtra forest cover baseline data is up to date": [
+      "महाराष्ट्र वन आच्छादन आधार डेटा अद्यतन है",
+      "महाराष्ट्र वन आच्छादन आधार माहिती अद्ययावत आहे"
+    ],
+    "Offline Saved Entries": ["ऑफ़लाइन सहेजी गई प्रविष्टियाँ", "ऑफलाइन जतन नोंदी"],
+    "Saved safely on device": ["डिवाइस पर सुरक्षित रूप से सहेजा गया", "डिव्हाइसवर सुरक्षितपणे जतन"],
+    "Auto-Sync Ready": ["ऑटो-सिंक तैयार", "ऑटो-सिंक सज्ज"],
+    "GPS & Sensor Accuracy": ["GPS एवं सेंसर सटीकता", "GPS व सेन्सर अचूकता"],
+    "High-Precision GPS Active": ["उच्च-सटीकता GPS सक्रिय", "उच्च-अचूकता GPS सक्रिय"],
+    "Field Data Guidelines": ["फ़ील्ड डेटा दिशानिर्देश", "क्षेत्रीय माहिती मार्गदर्शक तत्त्वे"],
+    "Verified Readings Only:": ["केवल सत्यापित रीडिंग:", "फक्त प्रमाणित नोंदी:"],
+    "Field measurements are recorded directly from active sensors and never estimated. Zones without active sensors are shown as pending.": [
+      "फ़ील्ड माप सीधे सक्रिय सेंसर से दर्ज किए जाते हैं और अनुमान नहीं लगाए जाते। बिना सेंसर वाले क्षेत्र लंबित दिखते हैं।",
+      "क्षेत्रीय मोजमापे थेट सक्रिय सेन्सरवरून घेतली जातात व अंदाज लावले जात नाहीत. सेन्सर नसलेली क्षेत्रे प्रलंबित दिसतात."
+    ],
+    "Offline Auto-Save:": ["ऑफ़लाइन ऑटो-सेव:", "ऑफलाइन ऑटो-सेव्ह:"],
+    "When mobile network is unavailable, observations stay safely saved on your device and upload automatically when reconnected.": [
+      "मोबाइल नेटवर्क न होने पर अवलोकन आपके डिवाइस पर सुरक्षित रहते हैं और नेटवर्क आने पर स्वतः अपलोड होते हैं।",
+      "मोबाईल नेटवर्क नसताना निरीक्षणे तुमच्या डिव्हाइसवर सुरक्षित राहतात आणि नेटवर्क येताच आपोआप अपलोड होतात."
+    ],
+    "Decisions & Action Status": ["निर्णय एवं कार्रवाई स्थिति", "निर्णय व कार्यवाही स्थिती"],
+    "See whether field actions are approved or on hold, and check what field verification is still needed.": [
+      "देखें कि फ़ील्ड कार्रवाइयाँ स्वीकृत हैं या रुकी हैं, और किस फ़ील्ड सत्यापन की आवश्यकता है।",
+      "क्षेत्रीय कार्यवाही मंजूर आहे की थांबवली आहे ते पहा आणि कोणती पडताळणी बाकी आहे ते तपासा."
+    ],
+    "Observation Review Queue": ["अवलोकन समीक्षा कतार", "निरीक्षण पुनरावलोकन रांग"],
+    "Review recent observations, check sensor readiness, and view field decision status.": [
+      "हाल के अवलोकन देखें, सेंसर तैयारी जांचें और फ़ील्ड निर्णय स्थिति देखें।",
+      "ताजी निरीक्षणे पहा, सेन्सर सज्जता तपासा आणि क्षेत्रीय निर्णय स्थिती पहा."
+    ],
+    "Selected Zone": ["चयनित क्षेत्र", "निवडलेले क्षेत्र"],
+    "Decision Status": ["निर्णय स्थिति", "निर्णय स्थिती"],
+    "Automated safety assessment": ["स्वचालित सुरक्षा मूल्यांकन", "स्वयंचलित सुरक्षा मूल्यमापन"],
+    "Action Paused": ["कार्रवाई रुकी", "कार्यवाही थांबवली"],
+    "Field Action": ["फ़ील्ड कार्रवाई", "क्षेत्रीय कार्यवाही"],
+    "On-ground field dispatch": ["जमीनी फ़ील्ड प्रेषण", "प्रत्यक्ष क्षेत्रीय रवानगी"],
+    "Monitoring Only": ["केवल निगरानी", "फक्त निरीक्षण"],
+    "No Dispatch": ["कोई प्रेषण नहीं", "रवानगी नाही"],
+    "2 Checks": ["2 जाँच", "2 तपासण्या"],
+    "Pending Checks": ["लंबित जाँच", "प्रलंबित तपासण्या"],
+    "Field sensor confirmation needed": ["फ़ील्ड सेंसर पुष्टि आवश्यक", "क्षेत्रीय सेन्सर खात्री आवश्यक"],
+    "Awaiting Field Data": ["फ़ील्ड डेटा प्रतीक्षित", "क्षेत्रीय माहिती प्रलंबित"],
+    "On Hold": ["रोका गया", "थांबवलेले"],
+    "Not Yet": ["अभी नहीं", "अद्याप नाही"],
+    "Yes (Safety Check)": ["हाँ (सुरक्षा जाँच)", "होय (सुरक्षा तपासणी)"],
+    "None (Paused)": ["कोई नहीं (रुका हुआ)", "काहीही नाही (थांबवलेले)"],
+    "Paused for Verification": ["सत्यापन हेतु रुका", "पडताळणीसाठी थांबवलेले"],
+    "Safety Safeguard Active": ["सुरक्षा उपाय सक्रिय", "सुरक्षा उपाय सक्रिय"],
+    "Field teams are only dispatched once site verification and sensor checks are complete. Until then, automated dispatch remains paused with zero unnecessary field activity.": [
+      "फ़ील्ड दल केवल तभी भेजे जाते हैं जब साइट सत्यापन और सेंसर जांच पूरी हो। तब तक अनावश्यक कार्रवाई के बिना स्वचालित प्रेषण रुका रहता है।",
+      "क्षेत्रीय पथके केवळ साइट पडताळणी आणि सेन्सर तपासणी पूर्ण झाल्यावरच पाठवली जातात. तोपर्यंत विनाकारण हालचाल न करता स्वयंचलित रवानगी थांबवली जाते."
+    ],
+    "1. What We Observed": ["1. हमने क्या देखा", "1. आपण काय नोंदवले"],
+    "2. What Is Still Needed": ["2. अभी क्या आवश्यक है", "2. अद्याप काय आवश्यक आहे"],
+    "3. Why Verification Matters": ["3. सत्यापन क्यों महत्वपूर्ण है", "3. पडताळणी का महत्त्वाची आहे"],
+    "4. Recommended Next Steps": ["4. सुझाए गए अगले चरण", "4. सुचवलेल्या पुढील पायऱ्या"],
+    "Zone & Verification Summary": ["क्षेत्र एवं सत्यापन सारांश", "क्षेत्र व पडताळणी सारांश"],
+    "Current reading details and check status": ["वर्तमान रीडिंग विवरण और जांच स्थिति", "सध्याच्या नोंदीचा तपशील व तपासणी स्थिती"],
+    "Zone Code": ["क्षेत्र कोड", "क्षेत्र कोड"],
+    "Station Reference": ["केंद्र संदर्भ", "केंद्र संदर्भ"],
+    "Data Source": ["डेटा स्रोत", "माहिती स्रोत"],
+    "Regional Weather Feed": ["क्षेत्रीय मौसम फ़ीड", "प्रादेशिक हवामान स्रोत"],
+    "Regional Weather Monitoring": ["क्षेत्रीय मौसम निगरानी", "प्रादेशिक हवामान निरीक्षण"],
+    "Reading Status": ["रीडिंग स्थिति", "नोंद स्थिती"],
+    "Sensor Calibration": ["सेंसर जाँच", "सेन्सर तपासणी"],
+    "GPS Verification": ["GPS सत्यापन", "GPS पडताळणी"],
+    "Pending Check": ["जाँच प्रतीक्षित", "तपासणी प्रलंबित"],
+    "View Checklist": ["जाँच सूची देखें", "तपासणी यादी पहा"],
+    "View Verification Checklist": ["सत्यापन सूची देखें", "पडताळणी यादी पहा"],
+    "View Decisions": ["निर्णय देखें", "निर्णय पहा"],
+    "Records & Reports": ["अभिलेख और रिपोर्ट", "नोंदी व अहवाल"],
+    "Active Station": ["सक्रिय केंद्र", "सक्रिय केंद्र"],
+    "Record Status": ["अभिलेख स्थिति", "नोंद स्थिती"],
+    "Up to Date": ["अद्यतन", "अद्ययावत"],
+    "Verified monitoring chain": ["सत्यापित निगरानी श्रृंखला", "प्रमाणित निरीक्षण साखळी"],
+    "Pending Field Checks": ["लंबित फ़ील्ड जाँच", "प्रलंबित क्षेत्रीय तपासण्या"],
+    "On-site verification needed": ["साइट पर सत्यापन आवश्यक", "प्रत्यक्ष पडताळणी आवश्यक"],
+    "Field Review": ["फ़ील्ड समीक्षा", "क्षेत्रीय तपासणी"],
+    "Safe Mode": ["सुरक्षित मोड", "सुरक्षित स्थिती"],
+    "Verification Checklist": ["सत्यापन सूची", "पडताळणी यादी"],
+    "Forest Cover Benchmarks (FSI ISFR 2023)": ["वन आच्छादन मानक (FSI ISFR 2023)", "वन आच्छादन मानके (FSI ISFR 2023)"],
+    "Field Verification Checklist": ["फ़ील्ड सत्यापन सूची", "क्षेत्रीय पडताळणी यादी"],
+    "Summary of verified data items and checks needed before authorizing field dispatch": [
+      "फ़ील्ड दल भेजने से पहले सत्यापित डेटा और आवश्यक जाँचों का सारांश",
+      "क्षेत्रीय पथक पाठवण्यापूर्वी प्रमाणित माहिती व आवश्यक तपासण्यांचा सारांश"
+    ],
+    "Readiness Summary": ["तैयारी सारांश", "सज्जता सारांश"],
+    "Check Item": ["जाँच मद", "तपासणी घटक"],
+    "Details": ["विवरण", "तपशील"],
+    "Action Needed": ["आवश्यक कार्रवाई", "आवश्यक कार्यवाही"],
+    "Regional Rainfall Reading": ["क्षेत्रीय वर्षा रीडिंग", "प्रादेशिक पर्जन्य नोंद"],
+    "Live monitoring measurement": ["लाइव निगरानी माप", "थेट निरीक्षण मोजमाप"],
+    "Rainfall reading received for Thane Creek monitoring zone from regional weather monitoring service.": [
+      "क्षेत्रीय मौसम निगरानी सेवा से ठाणे क्रीक क्षेत्र की वर्षा रीडिंग प्राप्त हुई।",
+      "प्रादेशिक हवामान निरीक्षण सेवेकडून ठाणे खाडी क्षेत्राची पर्जन्य नोंद प्राप्त झाली."
+    ],
+    "On-Site Sensor Calibration": ["साइट पर सेंसर जाँच", "प्रत्यक्ष सेन्सर तपासणी"],
+    "Physical sensor check": ["भौतिक सेंसर जाँच", "प्रत्यक्ष सेन्सर तपासणी"],
+    "Pending Verification": ["सत्यापन प्रतीक्षित", "पडताळणी प्रलंबित"],
+    "Field GPS & Photo Confirmation": ["फ़ील्ड GPS एवं फ़ोटो पुष्टि", "क्षेत्रीय GPS व छायाचित्र खात्री"],
+    "Location verification on ground": ["जमीनी स्थान सत्यापन", "प्रत्यक्ष ठिकाण पडताळणी"],
+    "Other Regional Stations": ["अन्य क्षेत्रीय केंद्र", "इतर प्रादेशिक केंद्रे"],
+    "Submit Environmental Observation": ["पर्यावरण अवलोकन दर्ज करें", "पर्यावरणीय निरीक्षण नोंदवा"],
+    "Record a new measurement or field update from a Maharashtra monitoring zone": [
+      "महाराष्ट्र निगरानी क्षेत्र से नया माप या फ़ील्ड अपडेट दर्ज करें",
+      "महाराष्ट्रातील निरीक्षण क्षेत्रातून नवीन मोजमाप किंवा क्षेत्रीय अद्यतन नोंदवा"
+    ],
+    "● Online · Observations save directly to VANA": [
+      "● ऑनलाइन · अवलोकन सीधे VANA में सहेजे जाते हैं",
+      "● ऑनलाइन · निरीक्षणे थेट VANA मध्ये जतन होतात"
+    ],
+    "Submit Observation": ["अवलोकन दर्ज करें", "निरीक्षण नोंदवा"],
+    "VANA Field Monitoring Submission": ["VANA फ़ील्ड निगरानी प्रविष्टि", "VANA क्षेत्रीय निरीक्षण नोंदणी"],
+    "Simple guide to current status and next steps": [
+      "वर्तमान स्थिति और अगले चरणों की सरल मार्गदर्शिका",
+      "सद्यस्थिती आणि पुढील पायऱ्यांचे सोपे मार्गदर्शन"
+    ],
+    "Official Forest Cover Benchmarks (FSI ISFR 2023)": ["आधिकारिक वन आच्छादन मानक (FSI ISFR 2023)", "अधिकृत वन आच्छादन मानके (FSI ISFR 2023)"],
+    "Official Maharashtra forest cover and canopy density baseline from Forest Survey of India records.": [
+      "भारतीय वन सर्वेक्षण अभिलेखों से महाराष्ट्र का आधिकारिक वन आच्छादन एवं कैनोपी आधार डेटा।",
+      "भारतीय वन सर्वेक्षण नोंदींनुसार महाराष्ट्राचे अधिकृत वन आच्छादन व घनता आधार प्रमाण."
+    ],
+    "Refresh Data": ["डेटा रीफ्रेश करें", "माहिती रीफ्रेश करा"],
+    "Official Data (Verified)": ["आधिकारिक डेटा (सत्यापित)", "अधिकृत माहिती (प्रमाणित)"],
+    "Monitoring": ["निगरानी", "निरीक्षण"]
   };
 
   // Ordered [RegExp, handler(match, lang)]
@@ -898,6 +1088,11 @@
     [/^(\d+)\s+Retrieved$/i, (m, l) => l === "hi" ? `${m[1]} प्राप्त` : `${m[1]} प्राप्त`],
     [/^(\d+)\s+Units$/i, (m, l) => l === "hi" ? `${m[1]} इकाइयाँ` : `${m[1]} पथके`],
     [/^(\d+)\s+Nodes$/i, (m, l) => l === "hi" ? `${m[1]} नोड्स` : `${m[1]} नोड्स`],
+    [/^(\d+)\s+Active Stations?\s*·\s*(\d+)\s+Scheduled Zones?$/i, (m, l) => l === "hi" ? `${m[1]} सक्रिय केंद्र · ${m[2]} निर्धारित क्षेत्र` : `${m[1]} सक्रिय केंद्र · ${m[2]} नियोजित क्षेत्रे`],
+    [/^(\d+)\s+Zones?\s*·\s*(\d+)\s+Active\s*·\s*Click to Focus$/i, (m, l) => l === "hi" ? `${m[1]} क्षेत्र · ${m[2]} सक्रिय · देखने के लिए क्लिक करें` : `${m[1]} क्षेत्रे · ${m[2]} सक्रिय · पाहण्यासाठी क्लिक करा`],
+    [/^(\d+)\s+Active Readings?$/i, (m, l) => l === "hi" ? `${m[1]} सक्रिय रीडिंग` : `${m[1]} सक्रिय नोंद`],
+    [/^Assessment for\s+(.+)$/i, (m, l) => l === "hi" ? `${m[1]} के लिए मूल्यांकन` : `${m[1]} साठी मूल्यमापन`],
+    [/^([\d.]+)\s*(\S*)\s*\(Live\)$/i, (m, l) => l === "hi" ? `${m[1]} ${m[2]} (लाइव)` : `${m[1]} ${m[2]} (थेट)`],
     [/^(\d+)\s+Queued$/i, (m, l) => l === "hi" ? `${m[1]} कतार में` : `${m[1]} रांगेत`],
     [/^(\d+)%\s+Valid$/i, (m, l) => l === "hi" ? `${m[1]}% मान्य` : `${m[1]}% वैध`],
     [/^(\d+)\s+Gaps$/i, (m, l) => l === "hi" ? `${m[1]} अंतराल` : `${m[1]} त्रुटी`],

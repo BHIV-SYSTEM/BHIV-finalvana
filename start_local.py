@@ -111,33 +111,34 @@ def main():
     )
     processes.append(("Group 1 MasterDB", p_g1))
 
-    # 2. Start Unified Auth & SANSKAR Runtime
-    env_auth = os.environ.copy()
-    env_auth.setdefault("VANA_ENV", "development")
-    env_auth["VANA_DATABASE_URL"] = shared_db_url
-    env_auth.setdefault("VAANI_TTS_URL", f"http://127.0.0.1:{vaani_port}")
-    env_auth["PYTHONPATH"] = str(ROOT)
-    print(f"[2/4] Starting Unified Auth & SANSKAR Runtime on http://127.0.0.1:{auth_port} ...")
-    p_auth = subprocess.Popen(
-        [PYTHON_EXE, "-m", "uvicorn", "backend.unified_auth_runtime:app", "--host", "127.0.0.1", "--port", auth_port, "--log-level", "warning"],
-        cwd=str(ROOT),
-        env=env_auth,
-    )
-    processes.append(("Unified Auth & SANSKAR", p_auth))
-
-    # 3. Start Vaani Sovereign Voice Platform (Vanni-TTS Sentinel)
+    # 2. Start Vaani Sovereign Voice Platform (Vanni-TTS Sentinel) before Unified Auth
     vaani_dir = ROOT / "backend" / "vanni_tts"
     if voice_enabled and vaani_dir.is_dir():
         env_vaani = os.environ.copy()
         env_vaani["PYTHONPATH"] = str(vaani_dir)
         env_vaani.setdefault("PORT", vaani_port)
-        print(f"[3/4] Starting Vanni-TTS Sentinel on http://127.0.0.1:{vaani_port} ...")
+        print(f"[2/4] Starting Vanni-TTS Sentinel on http://127.0.0.1:{vaani_port} ...")
         p_vaani = subprocess.Popen(
             [PYTHON_EXE, "-m", "uvicorn", "sentinel.main:app", "--host", "127.0.0.1", "--port", vaani_port, "--log-level", "warning"],
             cwd=str(vaani_dir),
             env=env_vaani,
         )
         processes.append(("Vanni-TTS Sentinel", p_vaani))
+        check_port_ready(f"http://127.0.0.1:{vaani_port}/health", timeout=6)
+
+    # 3. Start Unified Auth & SANSKAR Runtime
+    env_auth = os.environ.copy()
+    env_auth.setdefault("VANA_ENV", "development")
+    env_auth["VANA_DATABASE_URL"] = shared_db_url
+    env_auth.setdefault("VAANI_TTS_URL", f"http://127.0.0.1:{vaani_port}")
+    env_auth["PYTHONPATH"] = str(ROOT)
+    print(f"[3/4] Starting Unified Auth & SANSKAR Runtime on http://127.0.0.1:{auth_port} ...")
+    p_auth = subprocess.Popen(
+        [PYTHON_EXE, "-m", "uvicorn", "backend.unified_auth_runtime:app", "--host", "127.0.0.1", "--port", auth_port, "--log-level", "warning"],
+        cwd=str(ROOT),
+        env=env_auth,
+    )
+    processes.append(("Unified Auth & SANSKAR", p_auth))
 
     # 4. Start Frontend Control Center Gateway
     frontend_dir = ROOT / "frontend" / "group5-lineage-dashboard" / "vana-control-center"

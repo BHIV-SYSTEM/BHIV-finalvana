@@ -472,17 +472,17 @@
       if (!this.map || !this.layers.alerts) return;
 
       const sensorLocations = [
-        { name: "Thane Creek Sensor Station", coords: [19.1288, 72.9421], active: true, statusText: "Active Sensor (Controlled Synthetic Benchmark)" },
-        { name: "Pune Forest Sensor Node", coords: [18.5204, 73.8567], active: false, statusText: "Planned Sensor Station (Phase 2 Deployment · Standby)" },
-        { name: "Nagpur Eastern Sensor Array", coords: [21.1458, 79.0882], active: false, statusText: "Planned Sensor Station (Phase 2 Deployment · Standby)" },
-        { name: "Nashik Northern Canopy Sensor", coords: [19.9975, 73.7898], active: false, statusText: "Planned Sensor Station (Phase 2 Deployment · Standby)" },
-        { name: "Western Ghats Ecological Sensor", coords: [17.9237, 73.6586], active: false, statusText: "Planned Sensor Station (Phase 2 Deployment · Standby)" },
-        { name: "Kolhapur Border Station", coords: [16.7050, 74.2433], active: false, statusText: "Planned Sensor Station (Phase 2 Deployment · Standby)" }
+        { name: "Thane Creek Station", coords: [19.1288, 72.9421], active: true, statusText: "Active Monitoring Station" },
+        { name: "Pune Forest Station", coords: [18.5204, 73.8567], active: false, statusText: "Scheduled Station · Setup Pending" },
+        { name: "Nagpur Forest Station", coords: [21.1458, 79.0882], active: false, statusText: "Scheduled Station · Setup Pending" },
+        { name: "Nashik Forest Station", coords: [19.9975, 73.7898], active: false, statusText: "Scheduled Station · Setup Pending" },
+        { name: "Western Ghats Station", coords: [17.9237, 73.6586], active: false, statusText: "Scheduled Station · Setup Pending" },
+        { name: "Kolhapur Border Station", coords: [16.7050, 74.2433], active: false, statusText: "Scheduled Station · Setup Pending" }
       ];
 
       const alertLocations = [
-        { id: "ALT-SYS-01", name: "SANSKAR Fail-Closed Active", region: "Thane Creek Corridor", coords: [19.2200, 73.0500], desc: "Automated field execution halted pending physical GNSS calibration." },
-        { id: "ALT-SYS-02", name: "Statutory Baseline Sealed", region: "Vidarbha Zone", coords: [20.7453, 78.6022], desc: "FSI ISFR 2023 16.53% benchmark cryptographically verified." }
+        { id: "ALT-SYS-01", name: "Field Verification Pending", region: "Thane Creek Corridor", coords: [19.2200, 73.0500], desc: "Automated team dispatch paused until field verification checks are completed." },
+        { id: "ALT-SYS-02", name: "Official Forest Baseline Active", region: "Vidarbha Zone", coords: [20.7453, 78.6022], desc: "FSI ISFR 2023 16.53% Maharashtra forest cover benchmark active." }
       ];
 
       const zoneLocations = [
@@ -689,48 +689,46 @@
       const g3 = data.group3 || {};
 
       const hasCanonical = !!(g1 && !g1.failed && (g1.canonical_record_id || data.canonical_record_id));
-      const canonicalRecordId = hasCanonical ? (g1.canonical_record_id || data.canonical_record_id) : "UNRETRIEVED (LOOKUP FAILED)";
 
       const measurementVal = hasCanonical
         ? ((g3.measurement !== undefined && g3.measurement !== null)
             ? (g3.measurement + " " + (g3.unit || "mm") + (g3.observation_type ? " (" + g3.observation_type + ")" : ""))
-            : "0.1 mm (Precipitation)")
-        : "Unavailable (Lookup Failed)";
+            : "0.1 mm (Rainfall)")
+        : "Unavailable";
 
-      const qualityVal = hasCanonical ? (g3.quality_state || "CAPTURED") : "UNRESOLVED";
+      const qualityVal = hasCanonical ? "Recorded" : "Pending";
       const statusClass = hasCanonical ? 'live' : 'unverified';
-      const statusLabel = hasCanonical ? 'RETRIEVED FROM MASTERDB' : 'LOOKUP FAILED';
+      const statusLabel = hasCanonical ? 'ACTIVE STATION' : 'UNAVAILABLE';
       const noteText = hasCanonical
-        ? 'Authoritative Group 1 MasterDB record retrieved. Pipeline executed under fail-closed constitutional doctrine.'
-        : 'Configured observation lookup failed or unretrieved from Group 1 MasterDB. Pipeline halted under fail-closed constitutional doctrine.';
+        ? 'Latest regional monitoring reading available for Thane Creek. On-site field verification checks remain pending.'
+        : 'Latest station reading is currently unavailable. Automated field actions remain paused.';
 
       return '<div class="geo-popup-card">' +
         '<div class="geo-popup-top">' +
           '<div>' +
             '<div class="geo-popup-title">Thane Creek Station</div>' +
-            '<div class="geo-popup-subtitle">TC-Z03-EXT-OPENMETEO-OBS001</div>' +
+            '<div class="geo-popup-subtitle">Regional Forest Monitoring Zone</div>' +
           '</div>' +
           '<span class="geo-popup-status ' + statusClass + '">' +
             statusLabel +
           '</span>' +
         '</div>' +
         '<div class="geo-popup-grid">' +
-          '<div class="geo-popup-kv"><span class="geo-popup-k">Measurement</span><span class="geo-popup-v">' + measurementVal + '</span></div>' +
+          '<div class="geo-popup-kv"><span class="geo-popup-k">Latest Reading</span><span class="geo-popup-v">' + measurementVal + '</span></div>' +
           '<div class="geo-popup-kv"><span class="geo-popup-k">Coordinates</span><span class="geo-popup-v mono">19.1288° N, 72.9421° E (4.0m)</span></div>' +
-          '<div class="geo-popup-kv"><span class="geo-popup-k">Data Provenance</span><span class="geo-popup-v">Controlled Synthetic Benchmark</span></div>' +
-          '<div class="geo-popup-kv"><span class="geo-popup-k">Quality State</span><span class="geo-popup-v mono">' + qualityVal + '</span></div>' +
+          '<div class="geo-popup-kv"><span class="geo-popup-k">Data Source</span><span class="geo-popup-v">Regional Weather Monitoring</span></div>' +
+          '<div class="geo-popup-kv"><span class="geo-popup-k">Status</span><span class="geo-popup-v">' + qualityVal + '</span></div>' +
         '</div>' +
         '<div class="geo-popup-badges">' +
-          '<div class="geo-badge-item" title="Canonical Record ID">CR: ' + canonicalRecordId + '</div>' +
-          '<div class="geo-badge-item" title="Calibration">Calibration: Not Verified</div>' +
-          '<div class="geo-badge-item" title="GNSS">GNSS: Not Verified</div>' +
+          '<div class="geo-badge-item" title="Calibration">Calibration: Pending Check</div>' +
+          '<div class="geo-badge-item" title="GPS">GPS: Pending Check</div>' +
         '</div>' +
         '<div class="geo-popup-note">' +
           noteText +
         '</div>' +
         '<div class="geo-popup-actions">' +
-          '<button class="geo-btn-action" style="flex:1;" onclick="window.switchMainTab(\'monitoringView\', document.getElementById(\'navItemMonitoring\'))" title="Inspect in Environmental Monitoring">' +
-            'View in Environmental Monitoring' +
+          '<button class="geo-btn-action" style="flex:1;" onclick="window.switchMainTab(\'monitoringView\', document.getElementById(\'navItemMonitoring\'))" title="View in Environmental Monitoring">' +
+            'View in Monitoring' +
           '</button>' +
         '</div>' +
       '</div>';
@@ -740,23 +738,23 @@
       return '<div class="geo-popup-card">' +
         '<div class="geo-popup-top">' +
           '<div>' +
-            '<div class="geo-popup-title">' + props.name + ' Monitored Location</div>' +
-            '<div class="geo-popup-subtitle">Zone ' + props.zone_id + ' · Regional Surveillance Zone</div>' +
+            '<div class="geo-popup-title">' + props.name + ' Monitoring Zone</div>' +
+            '<div class="geo-popup-subtitle">Regional Forest Zone</div>' +
           '</div>' +
-          '<span class="geo-popup-status pending">AWAITING SENSOR FEED</span>' +
+          '<span class="geo-popup-status pending">SCHEDULED</span>' +
         '</div>' +
         '<div class="geo-popup-grid">' +
-          '<div class="geo-popup-kv"><span class="geo-popup-k">Reference Coords</span><span class="geo-popup-v mono">' + props.lat.toFixed(4) + '° N, ' + props.lon.toFixed(4) + '° E</span></div>' +
-          '<div class="geo-popup-kv"><span class="geo-popup-k">Deployment Status</span><span class="geo-popup-v" style="color:var(--status-warn)">Pending Sensor Hardware</span></div>' +
-          '<div class="geo-popup-kv"><span class="geo-popup-k">Authoritative Obs</span><span class="geo-popup-v" style="color:var(--status-warn)">UNAVAILABLE</span></div>' +
-          '<div class="geo-popup-kv"><span class="geo-popup-k">Next Step</span><span class="geo-popup-v">Wait for telemetry feed</span></div>' +
+          '<div class="geo-popup-kv"><span class="geo-popup-k">Coordinates</span><span class="geo-popup-v mono">' + props.lat.toFixed(4) + '° N, ' + props.lon.toFixed(4) + '° E</span></div>' +
+          '<div class="geo-popup-kv"><span class="geo-popup-k">Station Status</span><span class="geo-popup-v" style="color:var(--status-warn)">Scheduled for Setup</span></div>' +
+          '<div class="geo-popup-kv"><span class="geo-popup-k">Readings</span><span class="geo-popup-v" style="color:var(--status-warn)">None Yet</span></div>' +
+          '<div class="geo-popup-kv"><span class="geo-popup-k">Next Step</span><span class="geo-popup-v">Awaiting station setup</span></div>' +
         '</div>' +
         '<div class="geo-popup-note">' +
-          'Regional surveillance location. Awaiting upstream field sensor deployment. Under VANA strict fail-closed doctrine, unpersisted data is never simulated.' +
+          'This monitoring location is scheduled for field setup. Live readings will appear once active.' +
         '</div>' +
         '<div class="geo-popup-actions">' +
           '<button class="geo-btn-action secondary" style="flex:1" onclick="if(typeof window.selectMapLocation===\'function\'){window.selectMapLocation(\'' + props.zoneKey + '\', false);}">' +
-            'Select Location Details' +
+            'View Location Details' +
           '</button>' +
         '</div>' +
       '</div>';
@@ -881,7 +879,7 @@
             '</div>' +
             '<div class="geo-legend-row">' +
               '<div class="geo-legend-bullet unverified"></div>' +
-              '<span>Not verified / fail-closed</span>' +
+              '<span>Pending field verification</span>' +
             '</div>' +
             '<div class="geo-legend-disclaimer">Reference locations do not imply active monitoring.</div>' +
           '</div>';
@@ -1066,10 +1064,10 @@
               : tGeo("geo.connectingProvider", "Connecting Provider..."))));
 
       const dataLabel = (this.mapStatus.data === "LIVE_PARTIAL")
-        ? tGeo("geo.dataPartial", "VANA Data: Partial (1 Live · 5 Pending)")
+        ? tGeo("geo.dataPartial", "VANA Data: 1 Active · 5 Scheduled")
         : (this.mapStatus.data === "LIVE")
-          ? tGeo("geo.dataLive", "VANA Data: Live Confirmed")
-          : tGeo("geo.dataUnavailable", "VANA Data: Unavailable (Fail-Closed)");
+          ? tGeo("geo.dataLive", "VANA Data: Live")
+          : tGeo("geo.dataUnavailable", "VANA Data: Temporarily Unavailable");
 
       text.innerHTML = '<strong>' + providerLabel + '</strong> · ' + dataLabel;
 

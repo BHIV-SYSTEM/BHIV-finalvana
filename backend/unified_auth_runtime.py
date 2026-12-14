@@ -12,9 +12,13 @@ Fulfills the backend contracts for:
 
 import json
 import os
+import subprocess
 import sys
+import threading
 import time
+import urllib.parse
 import uuid
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -85,11 +89,126 @@ def _parse_cors_origins() -> List[str]:
 _CORS_ORIGINS = _parse_cors_origins()
 _ALLOW_CREDENTIALS = "*" not in _CORS_ORIGINS
 
+_VAANI_SUBPROC = None
+_VAANI_BOOT_LOCK = threading.Lock()
+
+
+def _is_vaani_enabled() -> bool:
+    return os.environ.get("VAANI_VOICE_ENABLED", "true").strip().lower() in ("1", "true", "yes", "on")
+
+
+def _ensure_local_vaani_started(force_check: bool = False) -> bool:
+    """
+    Ensure local Vanni-TTS Sentinel is running when VAANI_VOICE_ENABLED is true
+    and the configured upstream is either unreachable or points to local :8016.
+    """
+    global _VAANI_SUBPROC
+    if not _is_vaani_enabled():
+        return False
+
+    vaani_dir = BACKEND_DIR / "vanni_tts"
+    if not (vaani_dir / "sentinel" / "main.py").is_file():
+        return False
+
+    with _VAANI_BOOT_LOCK:
+        health = voice_adapter.check_voice_health()
+        if health.get("available"):
+            return True
+
+        configured_url = voice_adapter.get_vaani_base_url()
+        parsed = urllib.parse.urlparse(configured_url)
+        host = (parsed.hostname or "").lower()
+        is_local = host in ("127.0.0.1", "localhost", "0.0.0.0", "")
+        is_missing_compose_default = host == "vaani-sentinel"
+
+        # Respect external remote endpoints unless using the dead compose placeholder
+        if not is_local and not is_missing_compose_default:
+            return False
+
+        vaani_port = os.environ.get("VAANI_TTS_PORT") or (str(parsed.port) if parsed.port else "8016")
+        local_url = f"http://127.0.0.1:{vaani_port}"
+        if configured_url != local_url:
+            os.environ["VAANI_TTS_URL"] = local_url
+
+        if not force_check and _VAANI_SUBPROC is not None and _VAANI_SUBPROC.poll() is None:
+            return voice_adapter.check_voice_health().get("available", False)
+
+        # Avoid spawning duplicate process if port already answers
+        if voice_adapter.check_voice_health().get("available"):
+            return True
+
+        env_vaani = os.environ.copy()
+        env_vaani["PYTHONPATH"] = str(vaani_dir)
+        env_vaani.setdefault("PORT", vaani_port)
+        try:
+            _VAANI_SUBPROC = subprocess.Popen(
+                [
+                    sys.executable,
+                    "-m",
+                    "uvicorn",
+                    "sentinel.main:app",
+                    "--host",
+                    "127.0.0.1",
+                    "--port",
+                    str(vaani_port),
+                    "--log-level",
+                    "warning",
+                ],
+                cwd=str(vaani_dir),
+                env=env_vaani,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+        except Exception as exc:
+            print(f"[Vaani Bootstrap] Failed to spawn local Vanni-TTS Sentinel: {exc}")
+            return False
+
+        deadline = time.time() + 6.0
+        while time.time() < deadline:
+            if _VAANI_SUBPROC.poll() is not None:
+                break
+            if voice_adapter.check_voice_health().get("available"):
+                return True
+            time.sleep(0.25)
+        return voice_adapter.check_voice_health().get("available", False)
+
+
+def _shutdown_local_vaani() -> None:
+    global _VAANI_SUBPROC
+    if _VAANI_SUBPROC is None:
+        return
+    try:
+        if _VAANI_SUBPROC.poll() is None:
+            _VAANI_SUBPROC.terminate()
+            _VAANI_SUBPROC.wait(timeout=3)
+    except Exception:
+        try:
+            _VAANI_SUBPROC.kill()
+        except Exception:
+            pass
+    _VAANI_SUBPROC = None
+
+
+@asynccontextmanager
+async def _app_lifespan(fastapi_app: FastAPI):
+    fastapi_app.state.vaani_runtime_started = True
+    try:
+        _ensure_local_vaani_started()
+    except Exception as exc:
+        print(f"[Vaani Bootstrap] Startup note: {exc}")
+    try:
+        yield
+    finally:
+        fastapi_app.state.vaani_runtime_started = False
+        _shutdown_local_vaani()
+
+
 app = FastAPI(
     title="VANA Unified Auth & Execution Runtime",
     version="1.0.0",
     description="Unified backend auth and SANSKAR governed execution runtime for VANA",
+    lifespan=_app_lifespan,
 )
+app.state.vaani_runtime_started = False
 
 app.add_middleware(
     CORSMiddleware,
@@ -997,9 +1116,13 @@ class VoiceSynthesizeRequest(BaseModel):
 def get_voice_health():
     """
     Returns live reachability, engine readiness, and supported languages from Vanni-TTS.
-    Read-only health probe; fails closed without interrupting VANA UI if offline.
+    Read-only health probe; auto-recovers embedded Vanni-TTS during live server execution.
     """
-    return voice_adapter.check_voice_health()
+    health = voice_adapter.check_voice_health()
+    if not health.get("available") and getattr(app.state, "vaani_runtime_started", False):
+        if _ensure_local_vaani_started(force_check=True):
+            health = voice_adapter.check_voice_health()
+    return health
 
 
 @app.get("/api/voice/voices")
@@ -1012,6 +1135,15 @@ def get_voice_catalog(authorization: Optional[str] = Header(None)):
     try:
         return voice_adapter.list_voices()
     except voice_adapter.VoiceSynthesisError as exc:
+        if (
+            exc.code == "VAANI_UNREACHABLE"
+            and getattr(app.state, "vaani_runtime_started", False)
+            and _ensure_local_vaani_started(force_check=True)
+        ):
+            try:
+                return voice_adapter.list_voices()
+            except voice_adapter.VoiceSynthesisError as retry_exc:
+                exc = retry_exc
         raise HTTPException(
             status_code=exc.status_code,
             detail={
@@ -1052,6 +1184,25 @@ def synthesize_voice_audio(
             headers=meta_headers,
         )
     except voice_adapter.VoiceSynthesisError as exc:
+        if (
+            exc.code == "VAANI_UNREACHABLE"
+            and getattr(app.state, "vaani_runtime_started", False)
+            and _ensure_local_vaani_started(force_check=True)
+        ):
+            try:
+                audio_bytes, meta_headers = voice_adapter.synthesize_speech(
+                    text=req.text,
+                    language=resolved_lang,
+                    voice_profile=req.voice_profile,
+                    traceparent=trace_hdr,
+                )
+                return Response(
+                    content=audio_bytes,
+                    media_type="audio/wav",
+                    headers=meta_headers,
+                )
+            except voice_adapter.VoiceSynthesisError as retry_exc:
+                exc = retry_exc
         raise HTTPException(
             status_code=exc.status_code,
             detail={

@@ -78,7 +78,7 @@ services:
       VANA_DATABASE_URL: ${VANA_DATABASE_URL:-postgresql://${POSTGRES_USER:-vana}:${POSTGRES_PASSWORD}@vana-db:5432/${POSTGRES_DB:-vana_masterdb}}
       VANA_CORS_ORIGINS: ${VANA_CORS_ORIGINS:-http://localhost:8089}
       VAANI_VOICE_ENABLED: ${VAANI_VOICE_ENABLED:-true}
-      VAANI_TTS_URL: ${VAANI_TTS_URL:-http://vaani-sentinel:8016}
+      VAANI_TTS_URL: ${VAANI_TTS_URL:-http://127.0.0.1:8016}
       VAANI_API_KEY: ${VAANI_API_KEY:-}
       VAANI_TTS_TIMEOUT_S: ${VAANI_TTS_TIMEOUT_S:-20.0}
       PORT: "8000"
