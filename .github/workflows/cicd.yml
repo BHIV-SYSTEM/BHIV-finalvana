@@ -198,7 +198,12 @@ jobs:
             # ------------------------------------------------------------------
             # 5. START UNIFIED VANA INFRASTRUCTURE
             # ------------------------------------------------------------------
-            docker compose -f docker-compose.production.yml up -d --remove-orphans
+            if ! docker compose -f docker-compose.production.yml up -d --remove-orphans; then
+                echo "❌ docker compose up failed! Dumping container status and logs..."
+                docker compose -f docker-compose.production.yml ps
+                docker compose -f docker-compose.production.yml logs --tail=80
+                exit 1
+            fi
 
             docker compose -f docker-compose.production.yml ps
 

@@ -11,6 +11,7 @@ import os
 import sys
 import wave
 import uuid
+import shutil
 import logging
 import subprocess
 from typing import Tuple, Optional, List
@@ -58,6 +59,8 @@ except ImportError:
     pass
 
 WIN_SAPI_AVAILABLE = sys.platform == "win32"
+ESPEAK_BIN = shutil.which("espeak-ng") or shutil.which("espeak")
+ESPEAK_AVAILABLE = bool(ESPEAK_BIN)
 
 
 def _normalize_lang_code(raw: str) -> str:
@@ -224,14 +227,43 @@ class VaaniVoiceEngine:
                     capture_output=True,
                     text=True,
                     timeout=15,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                 )
-                if proc.returncode == 42:
+                if proc.returncode == 42 and not ESPEAK_AVAILABLE:
                     return None, f"{UNSUPPORTED_LANGUAGE_PREFIX} '{language}': no compatible Windows SAPI voice installed"
                 if proc.returncode == 0:
                     return _finalize_wav_output(output_path)
-                logger.warning(f"Windows SAPI synthesis exited with {proc.returncode}: {proc.stderr.strip()}")
+                if proc.returncode != 42:
+                    logger.warning(f"Windows SAPI synthesis exited with {proc.returncode}: {proc.stderr.strip()}")
             except Exception as e:
                 logger.warning(f"Windows SAPI fallback failed: {e}")
+
+        # Tier 3c: eSpeak-NG / eSpeak CLI (cross-platform offline fallback incl. Linux/Docker)
+        if ESPEAK_AVAILABLE and ESPEAK_BIN:
+            espeak_voice = {
+                "en": "en",
+                "hi": "hi",
+                "mr": "mr",
+                "es": "es",
+                "fr": "fr",
+                "ar": "ar",
+            }.get(lang)
+            if not espeak_voice:
+                return None, f"{UNSUPPORTED_LANGUAGE_PREFIX} '{language}': unsupported by offline eSpeak voice catalog"
+            try:
+                output_path = os.path.join(self.output_dir, f"espeak_{uuid.uuid4()}.wav")
+                proc = subprocess.run(
+                    [ESPEAK_BIN, "-v", espeak_voice, "-w", output_path, text],
+                    capture_output=True,
+                    text=True,
+                    timeout=15,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                )
+                if proc.returncode == 0:
+                    return _finalize_wav_output(output_path)
+                logger.warning(f"eSpeak synthesis exited with {proc.returncode}: {proc.stderr.strip()}")
+            except Exception as e:
+                logger.warning(f"eSpeak fallback failed: {e}")
 
         return None, f"{NO_ENGINE_PREFIX}."
 
@@ -254,6 +286,9 @@ class VaaniVoiceEngine:
                 _add(c)
         if PYTTSX3_AVAILABLE or WIN_SAPI_AVAILABLE:
             _add("en")
+        if ESPEAK_AVAILABLE:
+            for c in ("en", "hi", "mr", "es", "fr", "ar"):
+                _add(c)
         return langs
 
 

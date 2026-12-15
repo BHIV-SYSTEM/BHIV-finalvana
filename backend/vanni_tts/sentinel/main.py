@@ -23,6 +23,7 @@ from tts.engine import (
     PYTTSX3_AVAILABLE,
     WIN_SAPI_AVAILABLE,
     VITS_AVAILABLE,
+    ESPEAK_AVAILABLE,
 )
 from sentinel.cache import VaaniCache
 
@@ -80,7 +81,9 @@ async def health():
     xtts_loaded = engine.xtts_model is not None
     kokoro_loaded = engine.kokoro is not None
     available_languages = engine.get_available_languages()
-    operational = bool(xtts_loaded or kokoro_loaded or VITS_AVAILABLE or PYTTSX3_AVAILABLE or WIN_SAPI_AVAILABLE)
+    operational = bool(
+        xtts_loaded or kokoro_loaded or VITS_AVAILABLE or PYTTSX3_AVAILABLE or WIN_SAPI_AVAILABLE or ESPEAK_AVAILABLE
+    )
     return {
         "status": "healthy" if operational else "degraded",
         "device": engine.device,
@@ -93,6 +96,7 @@ async def health():
             "mms_tts": VITS_AVAILABLE,
             "pyttsx3": PYTTSX3_AVAILABLE,
             "windows_sapi": WIN_SAPI_AVAILABLE,
+            "espeak": ESPEAK_AVAILABLE,
         },
     }
 
@@ -142,6 +146,8 @@ async def tts_synthesize(request: TTSRequest):
             engine_used = "mms_tts"
         elif filename.startswith("sapi"):
             engine_used = "windows_sapi"
+        elif filename.startswith("espeak"):
+            engine_used = "espeak"
         else:
             engine_used = "pyttsx3"
 

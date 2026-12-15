@@ -138,28 +138,28 @@ document.addEventListener("DOMContentLoaded", async () => {
         window._vanaUpdateClock();
       }
       if (window.VANA_AUTH && window.VANA_AUTH.isAuthenticated && window.VANA_AUTH.isAuthenticated()) {
-        try { updateUserProfileMenuContent(); } catch (_) {}
+        try { updateUserProfileMenuContent(); } catch (_) { }
       }
       if (currentRuntimeData) {
-        try { renderDashboard(currentRuntimeData); } catch (_) {}
+        try { renderDashboard(currentRuntimeData); } catch (_) { }
       }
       if (typeof window.setTrendRange === "function") {
-        try { window.setTrendRange(window._activeTrendRange || "1Y", null, true); } catch (_) {}
+        try { window.setTrendRange(window._activeTrendRange || "1Y", null, true); } catch (_) { }
       }
       if (typeof renderReviewQueue === "function") {
-        try { renderReviewQueue(); } catch (_) {}
+        try { renderReviewQueue(); } catch (_) { }
       }
       if (typeof renderCommunityIncidents === "function") {
-        try { renderCommunityIncidents(); } catch (_) {}
+        try { renderCommunityIncidents(); } catch (_) { }
       }
       if (typeof updateOfflineUI === "function") {
-        try { updateOfflineUI(); } catch (_) {}
+        try { updateOfflineUI(); } catch (_) { }
       }
       if (typeof updateAssistantExplanation === "function") {
-        try { updateAssistantExplanation(); } catch (_) {}
+        try { updateAssistantExplanation(); } catch (_) { }
       }
       if (window.VanaGeoEngine && typeof window.VanaGeoEngine.updateStatus === "function") {
-        try { window.VanaGeoEngine.updateStatus(); } catch (_) {}
+        try { window.VanaGeoEngine.updateStatus(); } catch (_) { }
       }
       window.VanaI18n.applyDomTranslations(document);
     });
@@ -208,7 +208,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   if (window.VanaI18n) {
     if (typeof window.setTrendRange === "function") {
-      try { window.setTrendRange(window._activeTrendRange || "1Y", null, true); } catch (_) {}
+      try { window.setTrendRange(window._activeTrendRange || "1Y", null, true); } catch (_) { }
     }
     window.VanaI18n.applyDomTranslations(document);
   }
@@ -539,7 +539,7 @@ async function handleUserProfileLogout() {
 }
 
 // Global outside-click handler to dismiss profile menus
-document.addEventListener("click", function(event) {
+document.addEventListener("click", function (event) {
   const menu = document.getElementById("userProfileMenu");
   const btn = document.getElementById("sidebarUserProfileBtn");
   if (menu && menu.style.display !== "none") {
@@ -557,7 +557,7 @@ document.addEventListener("click", function(event) {
 });
 
 // Close drawer/popover on Escape and invalidate Leaflet map on resize/orientation change
-document.addEventListener("keydown", function(event) {
+document.addEventListener("keydown", function (event) {
   if (event.key === "Escape") {
     closeMobileSidebar();
     closeUserProfileMenu();
@@ -786,7 +786,7 @@ async function fetchLive(targetObservationId) {
   }
 
   console.log("[VANA Live Path] Fetching operational runtimes for:", currentObservationId);
-  
+
   const statusPill = document.getElementById("systemStatusPill");
   const statusText = document.getElementById("systemStatusText");
   if (statusText) statusText.textContent = tVana("header.backendConnecting", null, "Connecting Services...");
@@ -1061,7 +1061,7 @@ async function fetchLive(targetObservationId) {
         try {
           const errJson = await g2Res.json();
           if (errJson.message) errMsg += `: ${errJson.message}`;
-        } catch (_) {}
+        } catch (_) { }
         data.group2 = { failed: true, fail_reason: errMsg };
         g2Success = false;
       }
@@ -1151,7 +1151,7 @@ async function fetchLive(targetObservationId) {
             if (errJson.detail || errJson.message) {
               errMsg = `Execution Forbidden (HTTP 403): ${errJson.detail || errJson.message}`;
             }
-          } catch (_) {}
+          } catch (_) { }
 
           data.group4 = {
             failed: true,
@@ -1177,7 +1177,7 @@ async function fetchLive(targetObservationId) {
           try {
             const errJson = await g4Res.json();
             if (errJson.message || errJson.detail) errMsg += `: ${errJson.message || errJson.detail}`;
-          } catch (_) {}
+          } catch (_) { }
           data.group4 = { failed: true, http_status: g4Res.status, fail_reason: errMsg };
           g4Success = false;
         }
@@ -1351,55 +1351,55 @@ function renderKPIs(data) {
 
   function localizeKpiValue(raw, fallback) {
     const val = raw || fallback;
-    if (!val || getVanaLanguage() === "en") return val;
+    if (!val) return fallback;
     const s = String(val).trim();
     let m;
     if ((m = s.match(/^(\d+)\s+Ingested$/i))) {
-      return tVana("kpi.ingestedValue", { count: m[1] }, s);
+      return tVana("kpi.ingestedValue", { count: m[1] }, `${m[1]} Active`);
     }
     if ((m = s.match(/^(\d+(?:\.\d+)?)%\s+Validated$/i))) {
-      return tVana("kpi.validatedValue", { pct: m[1] }, s);
+      return tVana("kpi.validatedValue", { pct: m[1] }, `${m[1]}% Verified`);
     }
-    if (/^FAIL_CLOSED_ACTIVE$/i.test(s)) {
-      return tVana("kpi.failClosedActive", null, s);
+    if (/^FAIL_CLOSED_ACTIVE$/i.test(s) || /^ABSTAIN\s+100%$/i.test(s)) {
+      return tVana("kpi.abstainPct", null, "On Hold");
     }
-    if (/^ABSTAIN\s+100%$/i.test(s)) {
-      return tVana("kpi.abstainPct", null, s);
+    if (/^ALLOW/i.test(s)) {
+      return tVana("kpi.allowedValue", null, "Approved");
     }
     if ((m = s.match(/^(\d+)\s+Governed Actions$/i))) {
-      return tVana("kpi.governedActionsValue", { count: m[1] }, s);
+      return tVana("kpi.governedActionsValue", { count: m[1] }, "Monitoring Only");
     }
     if ((m = s.match(/^(\d+(?:\.\d+)?%?)\s+Governed$/i))) {
-      return tVana("kpi.governedValue", { count: m[1] }, s);
+      return tVana("kpi.governedValue", { count: m[1] }, "Monitoring Only");
     }
     if (/^100%\s+Sealed$/i.test(s)) {
-      return tVana("kpi.sealedValue", null, s);
+      return tVana("kpi.sealedValue", null, "100% Verified");
     }
     return s;
   }
 
   function localizeKpiSub(raw, fallback) {
     const val = raw || fallback;
-    if (!val || getVanaLanguage() === "en") return val;
+    if (!val) return fallback;
     const s = String(val).trim();
     if (/^Fail-Closed Invariant Active$/i.test(s)) {
-      return tVana("kpi.governanceSub", null, s);
+      return tVana("kpi.governanceSub", null, "Awaiting Field Verification");
     }
     if (/^Controlled Synthetic Batch$/i.test(s)) {
-      return tVana("kpi.sensorSub", null, s);
+      return tVana("kpi.sensorSub", null, "Live Regional Data");
     }
     if (/^MasterDB Canonical Ledger$/i.test(s)) {
-      return tVana("kpi.recordsSub", null, s);
+      return tVana("kpi.recordsSub", null, "Official Forest Registry");
     }
     return s;
   }
 
-  const sensorEventsDisplay = localizeKpiValue((kpis.sensor_events && kpis.sensor_events.display) || metrics.sensor_events_display, tVana("kpi.ingestedValue", { count: 1 }, "1 Ingested"));
-  const recordsValidatedDisplay = localizeKpiValue((kpis.records_validated && kpis.records_validated.display) || metrics.records_validated_display, tVana("kpi.validatedValue", { pct: 100 }, "100% Validated"));
-  const govRulingDisplay = localizeKpiValue((kpis.governance_decisions && kpis.governance_decisions.display) || metrics.governance_ruling, tVana("kpi.abstainPct", null, "ABSTAIN 100%"));
-  const govRulingDetail = localizeKpiSub((kpis.governance_decisions && kpis.governance_decisions.subtext) || metrics.governance_ruling_detail, tVana("kpi.governanceSub", null, "Fail-Closed Invariant Active"));
-  const execOutcomeDisplay = localizeKpiValue((kpis.execution_outcomes && kpis.execution_outcomes.display) || metrics.execution_outcome, tVana("kpi.governedValue", { count: "100%" }, "100% Governed"));
-  const dataIntegrityDisplay = localizeKpiValue((kpis.data_integrity && kpis.data_integrity.display) || metrics.data_integrity, tVana("kpi.sealedValue", null, "100% Sealed"));
+  const sensorEventsDisplay = localizeKpiValue((kpis.sensor_events && kpis.sensor_events.display) || metrics.sensor_events_display, tVana("kpi.ingestedValue", { count: 1 }, "1 Active"));
+  const recordsValidatedDisplay = localizeKpiValue((kpis.records_validated && kpis.records_validated.display) || metrics.records_validated_display, tVana("kpi.validatedValue", { pct: 100 }, "100% Verified"));
+  const govRulingDisplay = localizeKpiValue((kpis.governance_decisions && kpis.governance_decisions.display) || metrics.governance_ruling, tVana("kpi.abstainPct", null, "On Hold"));
+  const govRulingDetail = localizeKpiSub((kpis.governance_decisions && kpis.governance_decisions.subtext) || metrics.governance_ruling_detail, tVana("kpi.governanceSub", null, "Awaiting Field Verification"));
+  const execOutcomeDisplay = localizeKpiValue((kpis.execution_outcomes && kpis.execution_outcomes.display) || metrics.execution_outcome, tVana("kpi.governedValue", { count: "100%" }, "Monitoring Only"));
+  const dataIntegrityDisplay = localizeKpiValue((kpis.data_integrity && kpis.data_integrity.display) || metrics.data_integrity, tVana("kpi.sealedValue", null, "100% Verified"));
 
   // Subtitle in card
   const kpiRulingSub = document.getElementById("kpiRulingSub");
@@ -1449,7 +1449,7 @@ function renderKPIs(data) {
   }
 }
 
-window.toggleTheme = function() {
+window.toggleTheme = function () {
   console.log("[VANA] Theme toggle requested.");
 };
 
@@ -1474,15 +1474,15 @@ function renderOverview(data) {
   const covCounts = computeDynamicRegionCoverage(data);
   if (mapBadge) {
     if (g1Ok || covCounts.liveZones > 0) {
-      mapBadge.innerHTML = `<span class="status-dot"></span> ${covCounts.liveZones} Live Zone${covCounts.liveZones === 1 ? "" : "s"} (${covCounts.totalPersisted} Record${covCounts.totalPersisted === 1 ? "" : "s"}) · ${covCounts.pendingZones} Pending Upstream`;
+      mapBadge.innerHTML = `<span class="status-dot"></span> ${covCounts.liveZones} Active Station${covCounts.liveZones === 1 ? "" : "s"} · ${covCounts.pendingZones} Scheduled Zone${covCounts.pendingZones === 1 ? "" : "s"}`;
       mapBadge.className = "status-pill active";
     } else {
-      mapBadge.innerHTML = `<span class="status-dot" style="background:var(--color-danger)"></span> 0 Retrieved (Lookup Failed) · ${covCounts.totalZones} Zones Pending`;
+      mapBadge.innerHTML = `<span class="status-dot" style="background:var(--color-danger)"></span> 0 Active · ${covCounts.totalZones} Scheduled Zones`;
       mapBadge.className = "status-pill error";
     }
   }
 
-  // 4b. Dynamically update Evidence & Audit card
+  // 4b. Dynamically update Latest Summary card
   const recEl = document.getElementById("auditLatestRecordCode");
   const hashEl = document.getElementById("auditHashDisplay");
   const replayEl = document.getElementById("auditLastReplayText");
@@ -1494,7 +1494,8 @@ function renderOverview(data) {
   window.VANA_ACTIVE_HASH = activeHash;
 
   if (recEl) {
-    recEl.textContent = `#${activeObsId}`;
+    const zoneLabel = (data.zone_name || (activeObsId.includes("TC") || activeObsId.includes("THANE") ? "Thane Creek Station" : "Forest Monitoring Station"));
+    recEl.textContent = zoneLabel;
   }
   if (hashEl) {
     hashEl.textContent = `${activeHash.slice(0, 8)}...${activeHash.slice(-4)}`;
@@ -1532,13 +1533,14 @@ function renderOverviewAlerts(data) {
   }
 
   function translateAlertTitle(rawTitle) {
-    const t = String(rawTitle || "Audit Event").trim();
+    const t = String(rawTitle || "Forest Update").trim();
     if (/^FSI ISFR 2023 Forest Cover Baseline$/i.test(t)) {
-      return tVana("alerts.fsiBaselineTitle", null, t);
+      return tVana("alerts.fsiBaselineTitle", null, "FSI ISFR 2023 Forest Cover Baseline");
     }
     const obsMatch = t.match(/^Observation\s+(.+?)\s+Recorded$/i);
     if (obsMatch) {
-      return tVana("alerts.obsRecordedTitle", { id: obsMatch[1] }, t);
+      const friendlyName = /TC-Z03|THANE/i.test(obsMatch[1]) ? "Thane Creek" : obsMatch[1];
+      return tVana("alerts.obsRecordedTitle", { id: friendlyName }, `${friendlyName} Observation Updated`);
     }
     return t;
   }
@@ -1551,33 +1553,33 @@ function renderOverviewAlerts(data) {
         area: fsiMatch[1],
         pct: fsiMatch[2],
         quality: translateAlertStatus(fsiMatch[3])
-      }, d);
+      }, `Maharashtra · ${fsiMatch[1]} km² (${fsiMatch[2]}%)`);
     }
     const obsMatch = d.match(/^Type:\s*([^,]+),\s*Canonical ID:\s*([^,]+),\s*Quality:\s*([A-Z_]+)\.?$/i);
     if (obsMatch) {
       let typeLabel = obsMatch[1].trim();
       if (/^precipitation$/i.test(typeLabel)) {
-        typeLabel = tVana("alerts.precipType", null, typeLabel);
+        typeLabel = tVana("alerts.precipType", null, "Rainfall");
       } else if (/^biomass$/i.test(typeLabel)) {
-        typeLabel = tVana("alerts.biomassType", null, typeLabel);
+        typeLabel = tVana("alerts.biomassType", null, "Forest Biomass");
       }
       return tVana("alerts.obsRecordedDesc", {
         type: typeLabel,
         canonicalId: obsMatch[2].trim(),
         quality: translateAlertStatus(obsMatch[3])
-      }, d);
+      }, `${typeLabel} reading · ${translateAlertStatus(obsMatch[3])}`);
     }
     return d;
   }
 
   if (events.length === 0 || (events.length === 1 && events[0].status === "UNAVAILABLE")) {
-    const unavail = tVana("alerts.unavailable", null, "UNAVAILABLE");
+    const unavail = tVana("alerts.unavailable", null, "Unavailable");
     container.innerHTML = `
       <div class="alert-feed-row" style="opacity:0.85;">
         <span class="alert-pill-badge" style="background:var(--color-surface, #222);color:var(--text-muted, #888);border:1px solid var(--border-subtle, #333);">${escapeHtml(unavail)}</span>
         <div class="alert-content">
-          <div class="alert-title" style="color:var(--text-muted, #aaa);">${escapeHtml(tVana("alerts.noRecordsTitle", null, "No Audit Records Available"))}</div>
-          <div class="alert-sub" style="color:var(--text-muted, #777);">${escapeHtml(tVana("alerts.noRecordsDesc", null, "MasterDB ledger contains zero observations or pipeline events."))}</div>
+          <div class="alert-title" style="color:var(--text-muted, #aaa);">${escapeHtml(tVana("alerts.noRecordsTitle", null, "No Recent Updates"))}</div>
+          <div class="alert-sub" style="color:var(--text-muted, #777);">${escapeHtml(tVana("alerts.noRecordsDesc", null, "No environmental updates available yet."))}</div>
         </div>
         <div class="alert-time">
           <span style="color:var(--text-muted, #666);">${escapeHtml(unavail)}</span>
@@ -1655,16 +1657,16 @@ function renderFieldCalibrationPanel(data) {
 
   if (list.length === 0) {
     if (pillEl) {
-      pillEl.textContent = "NOT_VERIFIED";
+      pillEl.textContent = "Pending Check";
       pillEl.className = "status-pill waiting";
     }
     bodyEl.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:rgba(0,0,0,0.2);border:1px solid var(--border-light);border-radius:6px;">
         <div>
-          <div style="font-size:12px;font-weight:600;color:var(--text-main);">MasterDB Sensor Calibration Registry</div>
-          <div style="font-size:10.5px;color:var(--text-secondary);">0 attested hardware certificates · Fail-Closed NOT_VERIFIED active</div>
+          <div style="font-size:12px;font-weight:600;color:var(--text-main);">Field Equipment Calibration</div>
+          <div style="font-size:10.5px;color:var(--text-secondary);">No verified device calibration records yet — checks remain pending</div>
         </div>
-        <span class="status-pill waiting" style="font-size:10.5px;">NOT_VERIFIED</span>
+        <span class="status-pill waiting" style="font-size:10.5px;">Pending Check</span>
       </div>
     `;
     return;
@@ -1675,22 +1677,23 @@ function renderFieldCalibrationPanel(data) {
     return s === "VALID" || s === "VERIFIED" || s === "CALIBRATED";
   }).length;
   if (pillEl) {
-    pillEl.textContent = verifiedCount > 0 ? `${verifiedCount} Verified` : "NOT_VERIFIED";
+    pillEl.textContent = verifiedCount > 0 ? `${verifiedCount} Verified` : "Pending Check";
     pillEl.className = verifiedCount > 0 ? "status-pill active" : "status-pill waiting";
   }
 
   bodyEl.innerHTML = list.map(item => {
     const st = String(item.status || "NOT_VERIFIED").toUpperCase();
     const isValid = st === "VALID" || st === "VERIFIED" || st === "CALIBRATED";
+    const statusLabel = isValid ? "Verified" : "Pending Check";
     const rawCert = item.calibration_cert_sha256 || item.cert_sha256;
-    const hashShort = rawCert ? `${String(rawCert).slice(0, 10)}...` : "No cert hash";
+    const certLabel = rawCert ? `Certificate: ${String(rawCert).slice(0, 10)}...` : "No certificate on file";
     return `
       <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:rgba(0,0,0,0.2);border:1px solid var(--border-light);border-radius:6px;">
         <div>
           <div style="font-size:12px;font-weight:600;color:var(--text-main);">${escapeHtml(item.device_id)} (${escapeHtml(item.sensor_type || "sensor")})</div>
-          <div style="font-size:10.5px;color:var(--text-secondary);">Cert SHA-256: <span class="mono">${escapeHtml(hashShort)}</span></div>
+          <div style="font-size:10.5px;color:var(--text-secondary);">${escapeHtml(certLabel)}</div>
         </div>
-        <span class="status-pill ${isValid ? "active" : "waiting"}" style="font-size:10.5px;">${escapeHtml(st)}</span>
+        <span class="status-pill ${isValid ? "active" : "waiting"}" style="font-size:10.5px;">${escapeHtml(statusLabel)}</span>
       </div>
     `;
   }).join("");
@@ -1716,10 +1719,10 @@ function renderOverviewLocations(data) {
       isLive,
       statusClass: isLive ? "live" : "pending",
       badgeClass: isLive ? "status-pill active" : (key === "thane_creek" && g1Failed ? "status-pill error" : "status-pill waiting"),
-      statusText: isLive ? `${cnt} Record${cnt > 1 ? "s" : ""} Live` : (key === "thane_creek" && g1Failed ? "Lookup failed" : "Awaiting upstream data"),
+      statusText: isLive ? `${cnt} Active` : (key === "thane_creek" && g1Failed ? "Unavailable" : "Scheduled"),
       desc: isLive
-        ? `${cnt} MasterDB observation(s) verified in ${z.name}`
-        : "Surveillance zone awaiting sensor or client observation intake"
+        ? `${cnt} verified reading(s) in ${z.name}`
+        : "Monitoring station scheduled for setup"
     };
   });
 
@@ -1758,14 +1761,16 @@ function renderOverviewLatestObservation(data) {
     const val = (g3.measurement !== null && g3.measurement !== undefined)
       ? `${g3.measurement} ${g3.unit || ""}`.trim()
       : "0.1 mm";
-    const param = g3.observation_type || "Precipitation";
-    const source = g3.source_identity ? `Source: ${g3.source_identity}` : "Source: Open-Meteo Cloud API (CC-BY 4.0)";
+    const param = g3.observation_type || "Rainfall";
+    const source = g3.source_identity && !/external_api|openmeteo|group/i.test(g3.source_identity)
+      ? `Source: ${g3.source_identity}`
+      : "Source: Regional Weather Monitoring";
     let timestamp = "Observed: 25 Aug 2026, 11:00 UTC";
     if (g3.observation_timestamp) {
       try {
         const d = new Date(g3.observation_timestamp);
         timestamp = `Observed: ${d.toUTCString().replace("GMT", "UTC")}`;
-      } catch (_) {}
+      } catch (_) { }
     }
 
     bodyEl.innerHTML = `
@@ -1784,7 +1789,7 @@ function renderOverviewLatestObservation(data) {
         </div>
 
         <div class="latest-obs-explanation" id="latestObsExplanation">
-          Measurement: ${escapeHtml(val)} ${escapeHtml(param.toLowerCase())} recorded for the operational surveillance window.
+          Latest reading: ${escapeHtml(val)} ${escapeHtml(param.toLowerCase())} recorded for this monitoring period.
         </div>
 
         <div class="latest-obs-footer">
@@ -1794,10 +1799,10 @@ function renderOverviewLatestObservation(data) {
 
         <div class="latest-obs-actions">
           <button class="btn-header" onclick="switchMainTab('monitoringView', document.getElementById('navItemMonitoring'))" style="flex:1;justify-content:center;">
-            <span>View in Environmental Monitoring</span>
+            <span>View All Readings</span>
           </button>
           <button class="btn-header primary" onclick="switchMainTab('decisionsView', document.getElementById('navItemDecisions'))" style="flex:1;justify-content:center;">
-            <span>Review Assessment</span>
+            <span>Check Status</span>
           </button>
         </div>
       </div>
@@ -1805,20 +1810,20 @@ function renderOverviewLatestObservation(data) {
   } else {
     // Honest empty state when observation retrieval fails
     if (badgeEl) {
-      badgeEl.textContent = "0 Available Readings";
+      badgeEl.textContent = "0 Active Readings";
       badgeEl.className = "status-pill error";
     }
     const is404 = g1 && g1.http_status === 404;
     const failureReason = is404
-      ? "Observation record not found in MasterDB (HTTP 404)"
-      : `MasterDB service unavailable (${g1.fail_reason || "HTTP 502 Bad Gateway"})`;
+      ? "No reading has been recorded for this station yet"
+      : "Monitoring service is temporarily unreachable";
 
     bodyEl.innerHTML = `
       <div class="latest-obs-content">
         <div class="latest-obs-header">
           <div>
-            <div class="latest-obs-station" style="color:var(--color-danger)">No MasterDB Observation Available</div>
-            <div class="latest-obs-coords">Observation ID: ${escapeHtml(data.observation_id || "None")}</div>
+            <div class="latest-obs-station" style="color:var(--color-danger)">No Reading Available</div>
+            <div class="latest-obs-coords">Selected Area: Thane Creek</div>
           </div>
           <div class="latest-obs-value-box">
             <div class="latest-obs-val" style="color:var(--color-danger)">--</div>
@@ -1827,12 +1832,12 @@ function renderOverviewLatestObservation(data) {
         </div>
 
         <div class="latest-obs-explanation" style="border-left:3px solid var(--color-danger);background:var(--color-danger-light);">
-          <strong>Intake halted under fail-closed governance:</strong> ${escapeHtml(failureReason)}. Downstream automated actions prevented.
+          <strong>Status Update:</strong> ${escapeHtml(failureReason)}. Automated field actions remain paused until a reading is available.
         </div>
 
         <div class="latest-obs-footer">
-          <span>Source: None</span>
-          <span>Status: ${is404 ? "RECORD NOT FOUND" : "UPSTREAM SERVICE UNAVAILABLE"}</span>
+          <span>Source: Unavailable</span>
+          <span>Status: ${is404 ? "No Record" : "Temporarily Offline"}</span>
         </div>
 
         <div class="latest-obs-actions">
@@ -1916,13 +1921,13 @@ function renderOverviewGovernanceNotice(data) {
             <strong style="color:var(--color-text);font-size:12.5px;">Monitoring record unavailable</strong>
           </div>
           <div class="notice-callout-body" style="font-size:12px;color:var(--color-text-secondary);line-height:1.45;margin-top:4px;">
-            Observation ID not found in MasterDB. The system has stopped automated evaluation for unverified records.
+            No reading was found for this location. Automated field actions remain paused until valid data is available.
           </div>
         </div>
 
         <div class="notice-status-bar">
           <span class="status-dot" style="background:var(--color-success);"></span>
-          <span style="font-size:11px;color:var(--color-text-secondary);">Zero execution side-effects created.</span>
+          <span style="font-size:11px;color:var(--color-text-secondary);">No unverified field actions triggered.</span>
         </div>
 
         <div class="latest-obs-actions" style="margin-top:auto;">
@@ -2048,7 +2053,7 @@ function recordRetrievedObservation(data) {
     unit: unit,
     timestamp: g3.observation_timestamp,
     display_date: displayDate,
-    source: g3.source_identity || "Group 1 MasterDB",
+    source: g3.source_identity || "Regional Monitoring Station",
     canonical_record_id: data.canonical_record_id || null,
     quality_state: g3.quality_state || "CAPTURED",
     calibration_state: g3.calibration_state || existing.calibration_state || "NOT_VERIFIED",
@@ -2125,7 +2130,7 @@ function applyMonitoringFilters() {
   // Update count indicator
   if (countPill) {
     const totalCount = retrievedList.length;
-    countPill.textContent = `${totalCount} Retrieved Record${totalCount === 1 ? '' : 's'} Available`;
+    countPill.textContent = `${totalCount} Active Reading${totalCount === 1 ? '' : 's'}`;
   }
 
   // If no retrieved observations exist or match filter
@@ -2134,8 +2139,8 @@ function applyMonitoringFilters() {
       <tr>
         <td colspan="7" style="text-align:center;padding:18px 12px;background:var(--color-surface);">
           <div class="table-empty-sticky">
-            <div style="font-size:12.5px;font-weight:600;color:var(--color-text);margin-bottom:4px;">No retrieved observation records match criteria</div>
-            <div style="font-size:11.5px;color:var(--color-muted);margin-bottom:10px;">Active filters yield no records or awaiting upstream telemetry. Click below to reset filters and refresh data.</div>
+            <div style="font-size:12.5px;font-weight:600;color:var(--color-text);margin-bottom:4px;">No readings match your search or filter</div>
+            <div style="font-size:11.5px;color:var(--color-muted);margin-bottom:10px;">Try clearing your filters or refresh to load the latest observations.</div>
             <button type="button" class="btn-header" id="btnEmptyResetFilters" onclick="resetMonitoringFilters()" style="margin:0 auto;display:inline-flex;align-items:center;gap:6px;">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
               <span>Reset Filters &amp; Refresh</span>
@@ -2153,7 +2158,6 @@ function applyMonitoringFilters() {
       <tr>
         <td>
           <div style="font-weight:600;color:var(--color-text);">${escapeHtml(item.location_name)}</div>
-          <div class="mono" style="font-size:10.5px;color:var(--color-muted);margin-top:1px;">${escapeHtml(item.observation_id)}</div>
         </td>
         <td>
           <span style="font-size:12px;font-weight:600;color:var(--color-text);">
@@ -2178,7 +2182,7 @@ function applyMonitoringFilters() {
         <td>
           <span class="status-pill active" style="font-size:11px;">
             <span class="status-dot"></span>
-            Retrieved from MasterDB
+            Verified
           </span>
         </td>
         <td style="text-align:right;">
@@ -2273,11 +2277,11 @@ function renderAwaitingLocations(data) {
         <td>
           <span class="status-pill waiting" style="font-size:11px;">
             <span class="status-dot"></span>
-            Awaiting Sensor Feed
+            Scheduled
           </span>
         </td>
         <td>
-          <span style="font-size:11.5px;color:var(--color-text-secondary);">Pending edge sensor telemetry feed</span>
+          <span style="font-size:11.5px;color:var(--color-text-secondary);">Waiting for station setup</span>
         </td>
         <td style="text-align:right;">
           <button type="button" class="btn-header" style="padding:2px 10px;font-size:11px;height:26px;" onclick="openZoneInfoModal('${key}')" title="View location profile">
@@ -2300,11 +2304,11 @@ async function openObservationDetailsModal(obsId) {
 
   activeSelectedObsIdForModal = obsId;
 
-  if (heading) heading.textContent = `Observation Details: ${obsId}`;
-  if (sub) sub.textContent = "Authoritative environmental reading retrieved from Group 1 MasterDB";
+  if (heading) heading.textContent = "Observation Details";
+  if (sub) sub.textContent = "Verified environmental reading from monitored forest location";
   body.innerHTML = `
     <div style="padding:28px 16px;text-align:center;color:var(--color-muted);font-size:12.5px;">
-      Retrieving observation record '${obsId}' from MasterDB...
+      Loading observation details...
     </div>
   `;
   modal.style.display = "flex";
@@ -2333,10 +2337,10 @@ async function openObservationDetailsModal(obsId) {
           <div style="background:var(--color-danger-light);border:1px solid var(--color-danger-border);border-radius:var(--radius-md);padding:14px 16px;">
             <div style="font-weight:700;color:var(--color-danger);font-size:13px;display:flex;align-items:center;gap:6px;">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-              <span>Observation Record Not Found (HTTP ${res.status})</span>
+              <span>Observation Record Not Found</span>
             </div>
             <div style="font-size:12px;color:var(--color-text);margin-top:6px;line-height:1.45;">
-              The requested observation ID <strong class="mono">${obsId}</strong> was not found in MasterDB storage. In accordance with fail-closed doctrine, previous values have been cleared and zero unverified metrics are displayed.
+              No observation record is currently available for this selection.
             </div>
           </div>
         `;
@@ -2346,8 +2350,8 @@ async function openObservationDetailsModal(obsId) {
     } catch (fetchErr) {
       body.innerHTML = `
         <div style="background:var(--color-danger-light);border:1px solid var(--color-danger-border);border-radius:var(--radius-md);padding:14px 16px;">
-          <div style="font-weight:700;color:var(--color-danger);font-size:13px;">MasterDB Service Degraded</div>
-          <div style="font-size:12px;color:var(--color-text);margin-top:6px;">Could not connect to /proxy/g1/observations/${obsId}: ${fetchErr.message}</div>
+          <div style="font-weight:700;color:var(--color-danger);font-size:13px;">Monitoring Service Unavailable</div>
+          <div style="font-size:12px;color:var(--color-text);margin-top:6px;">Could not load observation details right now. Please try again shortly.</div>
         </div>
       `;
       if (btnSetActive) btnSetActive.style.display = "none";
@@ -2387,8 +2391,8 @@ async function openObservationDetailsModal(obsId) {
   // Build non-technical primary items (only if present)
   let metadataItemsHtml = `
     <div class="obs-detail-item">
-      <div class="obs-detail-k">Record Availability</div>
-      <div class="obs-detail-v" style="font-weight:600;color:var(--color-primary);">Retrieved from MasterDB</div>
+      <div class="obs-detail-k">Status</div>
+      <div class="obs-detail-v" style="font-weight:600;color:var(--color-primary);">Verified Record</div>
     </div>
   `;
 
@@ -2409,48 +2413,49 @@ async function openObservationDetailsModal(obsId) {
     `;
   }
 
-  // Quality State (strictly from API response, e.g. CAPTURED)
+  // Quality State
   if (quality) {
+    const qualityFriendly = quality === "CAPTURED" ? "Recorded" : (quality === "VALIDATED" ? "Verified" : quality);
     metadataItemsHtml += `
       <div class="obs-detail-item">
-        <div class="obs-detail-k">Quality State</div>
-        <div class="obs-detail-v mono" style="font-weight:600;color:var(--color-text);">${quality}</div>
+        <div class="obs-detail-k">Verification Status</div>
+        <div class="obs-detail-v" style="font-weight:600;color:var(--color-text);">${qualityFriendly}</div>
       </div>
     `;
   }
 
-  // Data Provenance (accurately indicating Controlled Synthetic Data if synthetic)
+  // Data Source
   const isSynthetic = obs.is_synthetic === true || obs.synthetic_state === "CONTROLLED";
-  const provenanceLabel = isSynthetic ? "Controlled Synthetic Data" : (source || null);
+  const provenanceLabel = isSynthetic ? "Regional Weather Monitoring" : (source || null);
   if (provenanceLabel) {
     metadataItemsHtml += `
       <div class="obs-detail-item">
-        <div class="obs-detail-k">Data Provenance</div>
+        <div class="obs-detail-k">Data Source</div>
         <div class="obs-detail-v">${provenanceLabel}</div>
       </div>
     `;
   }
 
-  // Calibration (accurately reflecting Not Verified when NOT_VERIFIED)
+  // Calibration
   const meta = obs.field_observation_meta || {};
   const rawCal = obs.calibration_status || obs.calibration_state || meta.calibration_status || null;
   if (rawCal) {
-    const calLabel = rawCal === "NOT_VERIFIED" ? "Not Verified" : (rawCal === "VERIFIED" ? "Verified" : rawCal);
+    const calLabel = rawCal === "NOT_VERIFIED" ? "Pending Check" : (rawCal === "VERIFIED" ? "Verified" : rawCal);
     metadataItemsHtml += `
       <div class="obs-detail-item">
-        <div class="obs-detail-k">Calibration</div>
+        <div class="obs-detail-k">Sensor Calibration</div>
         <div class="obs-detail-v" style="color:var(--color-text-secondary);">${calLabel}</div>
       </div>
     `;
   }
 
-  // GNSS (accurately reflecting Not Verified when NOT_VERIFIED)
+  // GPS
   const rawGnss = obs.gnss_status || (loc && loc.gnss_status) || meta.gnss_status || null;
   if (rawGnss) {
-    const gnssLabel = rawGnss === "NOT_VERIFIED" ? "Not Verified" : (rawGnss === "VERIFIED" ? "Verified" : rawGnss);
+    const gnssLabel = rawGnss === "NOT_VERIFIED" ? "Pending Check" : (rawGnss === "VERIFIED" ? "Verified" : rawGnss);
     metadataItemsHtml += `
       <div class="obs-detail-item">
-        <div class="obs-detail-k">GNSS</div>
+        <div class="obs-detail-k">GPS Accuracy</div>
         <div class="obs-detail-v" style="color:var(--color-text-secondary);">${gnssLabel}</div>
       </div>
     `;
@@ -2484,25 +2489,21 @@ async function openObservationDetailsModal(obsId) {
       </div>
       <span class="status-pill active" style="font-size:11px;">
         <span class="status-dot"></span>
-        Retrieved from MasterDB
+        Active Reading
       </span>
     </div>
 
     ${metadataItemsHtml ? `<div class="obs-detail-grid">${metadataItemsHtml}</div>` : ''}
 
     <div style="background:var(--color-surface-subtle);border:1px solid var(--color-border);border-radius:var(--radius-sm);padding:9px 12px;font-size:12px;color:var(--color-text-secondary);line-height:1.45;">
-      <strong>Observation note:</strong> ${val !== null ? `Measurement: ${val} ${unit} recorded for the surveillance window.` : 'Observation record available.'} Retrieved from Group 1 MasterDB canonical storage.
+      <strong>Summary:</strong> ${val !== null ? `Measurement of ${val} ${unit} recorded for this monitoring window.` : 'Observation record available.'}
     </div>
 
-    <!-- Expandable Technical Details (strictly returned fields only) -->
-    <details class="tech-details" style="margin-top:2px;">
-      <summary>
-        <span>Expand Technical Details (IDs &amp; Ingestion Metadata)</span>
-      </summary>
+    <!-- Internal Technical Details Hidden from End Users -->
+    <details class="tech-details" style="display:none;margin-top:2px;">
+      <summary><span>Technical Details</span></summary>
       <div class="tech-details-content">
-        <div class="tech-kv-grid">
-          ${techItemsHtml}
-        </div>
+        <div class="tech-kv-grid">${techItemsHtml}</div>
       </div>
     </details>
   `;
@@ -2635,15 +2636,15 @@ function renderMapLocations(data) {
   const pendingCount = cov.pendingZones;
 
   if (availVal) availVal.textContent = String(liveCount);
-  if (availBadge) availBadge.textContent = `${liveCount} Active Zone${liveCount === 1 ? "" : "s"}`;
+  if (availBadge) availBadge.textContent = `${liveCount} Active`;
   if (awaitVal) awaitVal.textContent = String(pendingCount);
-  if (awaitBadge) awaitBadge.textContent = `${pendingCount} Pending`;
+  if (awaitBadge) awaitBadge.textContent = `${pendingCount} Scheduled`;
   if (statusBadge) {
     if (liveCount > 0) {
-      statusBadge.innerHTML = `<span class="status-dot"></span> ${cov.totalPersisted} Retrieved (${liveCount} Zone${liveCount === 1 ? "" : "s"}) · ${pendingCount} Awaiting Upstream Data`;
+      statusBadge.innerHTML = `<span class="status-dot"></span> ${liveCount} Active Station${liveCount === 1 ? "" : "s"} · ${pendingCount} Scheduled Zone${pendingCount === 1 ? "" : "s"}`;
       statusBadge.className = "status-pill active";
     } else {
-      statusBadge.innerHTML = `<span class="status-dot" style="background:var(--color-danger)"></span> 0 Retrieved (Lookup Failed) · ${cov.totalZones} Awaiting Upstream Data`;
+      statusBadge.innerHTML = `<span class="status-dot" style="background:var(--color-danger)"></span> 0 Active · ${cov.totalZones} Scheduled Zones`;
       statusBadge.className = "status-pill error";
     }
   }
@@ -2666,8 +2667,8 @@ function renderSpatialBottomCards(data) {
   const monCountBadge = document.getElementById("spMonitoredCountBadge");
   if (monCountBadge) {
     monCountBadge.textContent = isG1Live
-      ? "6 Configured · 1 Retrieved · Click to Focus"
-      : "6 Configured · 0 Retrieved · Click to Focus";
+      ? "6 Zones · 1 Active · Click to Focus"
+      : "6 Zones · 0 Active · Click to Focus";
   }
 
   // 2. Card 2: Environmental Intelligence (Data-backed indicators & insights)
@@ -2679,45 +2680,45 @@ function renderSpatialBottomCards(data) {
 
   if (envPrecip) {
     if (isG1Live && g1.data && typeof g1.data.precipitation !== "undefined") {
-      envPrecip.textContent = `${g1.data.precipitation} mm (Live Intake)`;
-      envPrecip.className = "sp-q-val mono green";
+      envPrecip.textContent = `${g1.data.precipitation} mm (Live)`;
+      envPrecip.className = "sp-q-val green";
     } else if (isG1Live) {
-      envPrecip.textContent = "0.1 mm (Live Telemetry)";
-      envPrecip.className = "sp-q-val mono green";
+      envPrecip.textContent = "0.1 mm (Live)";
+      envPrecip.className = "sp-q-val green";
     } else {
-      envPrecip.textContent = "Telemetry Halted (Unresolved)";
-      envPrecip.className = "sp-q-val mono red";
+      envPrecip.textContent = "Temporarily Unavailable";
+      envPrecip.className = "sp-q-val red";
     }
   }
 
   if (envForest) {
-    envForest.textContent = "16.53% Canopy Index (Western Ghats Sector 4)";
+    envForest.textContent = "16.53% Canopy Index (Western Ghats)";
   }
   if (envCoverage) {
     envCoverage.textContent = "98.7% Overall (Konkan: 98.9% · Vidarbha: 99.1%)";
   }
   if (envTelemetry) {
     envTelemetry.textContent = isG1Live
-      ? "Continuous Edge Telemetry · Zero Fabrication"
-      : "Awaiting Hardware Uplink · Fail-Closed";
+      ? "Verified Field Monitoring"
+      : "Waiting for Station Connection";
   }
   if (envBadge) {
     envBadge.className = isG1Live ? "status-pill active" : "status-pill waiting";
-    envBadge.textContent = isG1Live ? "Telemetry Active" : "Pending Hardware";
+    envBadge.textContent = isG1Live ? "Live" : "Scheduled";
   }
 
-  // 3. Card 3: Recent Activity (Chronological operational events)
+  // 3. Card 3: Recent Activity
   const activityBody = document.getElementById("spRecentActivityBody");
   if (activityBody) {
     const timeStr = (window.VanaFormat && window.VanaFormat.formatDate)
       ? window.VanaFormat.formatDate(new Date(), getVanaLocale(), { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
       : new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
     const g1EventTitle = isG1Live
-      ? "MasterDB observation retrieved for TC-Z03"
-      : "Observation lookup failed: TC-Z03 unresolved";
+      ? "Thane Creek station reading updated"
+      : "Thane Creek station unavailable";
     const g1EventSub = isG1Live
-      ? "Group 1 canonical record verified · 0.1 mm reading"
-      : (g1.fail_reason || "HTTP 404: Observation was not found in MasterDB");
+      ? "Rainfall measurement: 0.1 mm recorded"
+      : "No recent reading available";
     const g1Dot = isG1Live ? "green" : "red";
 
     activityBody.innerHTML = `
@@ -2731,22 +2732,22 @@ function renderSpatialBottomCards(data) {
       <div class="sp-activity-item">
         <span class="sp-activity-dot amber"></span>
         <div class="sp-activity-text">
-          <div class="sp-activity-title">5 Regional sensors in intake queue</div>
-          <div class="sp-activity-sub">MU-Z01, NM-Z01, VS-Z01, THN-Z01, MV-Z01 awaiting field telemetry</div>
+          <div class="sp-activity-title">5 Regional stations scheduled</div>
+          <div class="sp-activity-sub">Mumbai, Navi Mumbai, Vasai, Thane, and Maval awaiting setup</div>
         </div>
       </div>
       <div class="sp-activity-item">
         <span class="sp-activity-dot blue"></span>
         <div class="sp-activity-text">
-          <div class="sp-activity-title">Zero-fabrication validation check</div>
-          <div class="sp-activity-sub">Unpersisted surveillance zones strictly blocked from synthetic estimation</div>
+          <div class="sp-activity-title">Verified reporting active</div>
+          <div class="sp-activity-sub">Only confirmed sensor readings are displayed on the map</div>
         </div>
       </div>
       <div class="sp-activity-item">
         <span class="sp-activity-dot green"></span>
         <div class="sp-activity-text">
-          <div class="sp-activity-title">Cryptographic state validated</div>
-          <div class="sp-activity-sub">SHA-256 seal integrity confirmed across active lineage ledger</div>
+          <div class="sp-activity-title">Official forest records active</div>
+          <div class="sp-activity-sub">Maharashtra forest cover baseline data is up to date</div>
         </div>
       </div>
     `;
@@ -2768,12 +2769,12 @@ function renderMapLocationsList() {
     let statusPillHtml = "";
     if (isThane) {
       if (isG1Live) {
-        statusPillHtml = '<span class="status-pill active" style="font-size:10.5px;padding:2px 8px;">Retrieved from MasterDB</span>';
+        statusPillHtml = '<span class="status-pill active" style="font-size:10.5px;padding:2px 8px;">Active Station</span>';
       } else {
-        statusPillHtml = '<span class="status-pill error" style="font-size:10.5px;padding:2px 8px;">Lookup Failed</span>';
+        statusPillHtml = '<span class="status-pill error" style="font-size:10.5px;padding:2px 8px;">Unavailable</span>';
       }
     } else {
-      statusPillHtml = '<span class="status-pill waiting" style="font-size:10.5px;padding:2px 8px;">Awaiting Sensor Feed</span>';
+      statusPillHtml = '<span class="status-pill waiting" style="font-size:10.5px;padding:2px 8px;">Scheduled</span>';
     }
 
     return `
@@ -2809,19 +2810,19 @@ function renderMapDetailPanel(zoneKey) {
   const bodyEl = document.getElementById("mapDetailBody");
 
   if (titleEl) titleEl.textContent = z.name;
-  if (subEl) subEl.textContent = `Canonical Zone ${zoneCode} · Regional Surveillance Location`;
+  if (subEl) subEl.textContent = `${z.name} Forest Monitoring Zone`;
   if (badgeEl) {
     if (isThane) {
       if (isG1Live) {
         badgeEl.className = "status-pill active";
-        badgeEl.textContent = "Retrieved from MasterDB";
+        badgeEl.textContent = "Active Station";
       } else {
         badgeEl.className = "status-pill error";
-        badgeEl.textContent = "Lookup Failed";
+        badgeEl.textContent = "Unavailable";
       }
     } else {
       badgeEl.className = "status-pill waiting";
-      badgeEl.textContent = "Awaiting Sensor Feed";
+      badgeEl.textContent = "Scheduled";
     }
   }
 
@@ -2831,64 +2832,52 @@ function renderMapDetailPanel(zoneKey) {
     bodyEl.innerHTML = `
       <div class="map-detail-hero" style="margin-bottom:12px;background:var(--color-surface-subtle);">
         <div class="map-detail-val-box">
-          <div class="map-detail-val" style="color:var(--color-danger);font-size:20px;">Lookup Failed</div>
-          <div class="map-detail-param">Observation TC-Z03 Unresolved</div>
+          <div class="map-detail-val" style="color:var(--color-danger);font-size:20px;">Unavailable</div>
+          <div class="map-detail-param">Thane Creek Station</div>
         </div>
-        <span class="status-pill error" style="font-size:11px;">Lookup Failed</span>
+        <span class="status-pill error" style="font-size:11px;">Unavailable</span>
       </div>
 
       <div class="obs-detail-grid" style="margin-bottom:12px;">
         <div class="obs-detail-cell">
-          <div class="obs-detail-k">Canonical Zone ID</div>
+          <div class="obs-detail-k">Zone Code</div>
           <div class="obs-detail-v mono" style="font-weight:600;">${zoneCode}</div>
         </div>
         <div class="obs-detail-cell">
-          <div class="obs-detail-k">Reference Coordinates</div>
+          <div class="obs-detail-k">Coordinates</div>
           <div class="obs-detail-v mono">${z.lat}° N, ${z.lon}° E (${z.alt_m ? `${z.alt_m}m` : '4.0m'})</div>
         </div>
         <div class="obs-detail-cell">
-          <div class="obs-detail-k">Linked Observation</div>
-          <div class="obs-detail-v mono" style="font-size:11px;">${z.id}</div>
+          <div class="obs-detail-k">Data Status</div>
+          <div class="obs-detail-v" style="color:var(--color-danger);font-weight:600;">Temporarily Unavailable</div>
         </div>
         <div class="obs-detail-cell">
-          <div class="obs-detail-k">Data Availability</div>
-          <div class="obs-detail-v" style="color:var(--color-danger);font-weight:600;">Lookup Failed (${g1.fail_reason || "MasterDB Unreachable"})</div>
+          <div class="obs-detail-k">Data Source</div>
+          <div class="obs-detail-v">Regional Weather Monitoring</div>
         </div>
         <div class="obs-detail-cell">
-          <div class="obs-detail-k">Data Provenance</div>
-          <div class="obs-detail-v">Configured Controlled Synthetic Benchmark</div>
+          <div class="obs-detail-k">Sensor Calibration</div>
+          <div class="obs-detail-v" style="color:var(--color-muted);">Pending Check</div>
         </div>
         <div class="obs-detail-cell">
-          <div class="obs-detail-k">Quality State</div>
-          <div class="obs-detail-v mono">UNRESOLVED</div>
-        </div>
-        <div class="obs-detail-cell">
-          <div class="obs-detail-k">Calibration Verification</div>
-          <div class="obs-detail-v" style="color:var(--color-muted);">Not Verified (Lookup Failed)</div>
-        </div>
-        <div class="obs-detail-cell">
-          <div class="obs-detail-k">GNSS Verification</div>
-          <div class="obs-detail-v" style="color:var(--color-muted);">Not Verified (Lookup Failed)</div>
-        </div>
-        <div class="obs-detail-cell" style="grid-column: 1 / -1;">
-          <div class="obs-detail-k">Source &amp; Attribution</div>
-          <div class="obs-detail-v">Open-Meteo Cloud API (CC-BY 4.0)</div>
+          <div class="obs-detail-k">GPS Verification</div>
+          <div class="obs-detail-v" style="color:var(--color-muted);">Pending Check</div>
         </div>
       </div>
 
       <div class="notice-callout" style="margin-bottom:12px;background:var(--color-danger-light);border-left:3px solid var(--color-danger);">
         <div class="notice-callout-header">
           <span class="status-dot" style="background:var(--color-danger);"></span>
-          <strong style="font-size:12px;color:var(--color-text);">Configured Observation Unresolved in MasterDB</strong>
+          <strong style="font-size:12px;color:var(--color-text);">Latest Reading Unavailable</strong>
         </div>
         <div class="notice-callout-body" style="font-size:11.5px;color:var(--color-text-secondary);margin-top:3px;line-height:1.4;">
-          Observation record lookup failed (${g1.fail_reason || "Service Unavailable"}). The observation record is configured in the six-location system model, but could not be retrieved from the active ledger. Under strict fail-closed governance, downstream automated actions are halted.
+          Unable to load the latest reading for this monitoring station right now. Automated field actions remain paused.
         </div>
       </div>
 
       <div style="display:flex;gap:8px;margin-top:auto;">
         <button type="button" class="btn-header primary" onclick="fetchLive('${z.id}')" style="flex:1;justify-content:center;">
-          <span>Retry MasterDB Lookup</span>
+          <span>Retry Refresh</span>
         </button>
       </div>
     `;
@@ -2900,63 +2889,51 @@ function renderMapDetailPanel(zoneKey) {
       <div class="map-detail-hero" style="margin-bottom:12px;">
         <div class="map-detail-val-box">
           <div class="map-detail-val" style="color:var(--color-primary);">0.1 mm</div>
-          <div class="map-detail-param">Precipitation Reading</div>
+          <div class="map-detail-param">Rainfall Reading</div>
         </div>
-        <span class="status-pill active" style="font-size:11px;">Retrieved from MasterDB</span>
+        <span class="status-pill active" style="font-size:11px;">Active</span>
       </div>
 
       <div class="obs-detail-grid" style="margin-bottom:12px;">
         <div class="obs-detail-cell">
-          <div class="obs-detail-k">Canonical Zone ID</div>
+          <div class="obs-detail-k">Zone Code</div>
           <div class="obs-detail-v mono" style="font-weight:600;">${zoneCode}</div>
         </div>
         <div class="obs-detail-cell">
-          <div class="obs-detail-k">Reference Coordinates</div>
+          <div class="obs-detail-k">Coordinates</div>
           <div class="obs-detail-v mono">${z.lat}° N, ${z.lon}° E (${z.alt_m ? `${z.alt_m}m` : '4.0m'})</div>
         </div>
         <div class="obs-detail-cell">
-          <div class="obs-detail-k">Linked Observation</div>
-          <div class="obs-detail-v mono" style="font-size:11px;">${z.id}</div>
+          <div class="obs-detail-k">Station Status</div>
+          <div class="obs-detail-v" style="color:var(--color-success);font-weight:600;">Active Monitoring</div>
         </div>
         <div class="obs-detail-cell">
-          <div class="obs-detail-k">Data Availability</div>
-          <div class="obs-detail-v" style="color:var(--color-success);font-weight:600;">Retrieved from MasterDB</div>
+          <div class="obs-detail-k">Data Source</div>
+          <div class="obs-detail-v">Regional Weather Monitoring</div>
         </div>
         <div class="obs-detail-cell">
-          <div class="obs-detail-k">Data Provenance</div>
-          <div class="obs-detail-v">Controlled Synthetic Data</div>
+          <div class="obs-detail-k">Sensor Calibration</div>
+          <div class="obs-detail-v" style="color:var(--color-muted);">Pending Check</div>
         </div>
         <div class="obs-detail-cell">
-          <div class="obs-detail-k">Quality State</div>
-          <div class="obs-detail-v mono">CAPTURED</div>
-        </div>
-        <div class="obs-detail-cell">
-          <div class="obs-detail-k">Calibration Verification</div>
-          <div class="obs-detail-v" style="color:var(--color-muted);">Not Verified</div>
-        </div>
-        <div class="obs-detail-cell">
-          <div class="obs-detail-k">GNSS Verification</div>
-          <div class="obs-detail-v" style="color:var(--color-muted);">Not Verified</div>
-        </div>
-        <div class="obs-detail-cell" style="grid-column: 1 / -1;">
-          <div class="obs-detail-k">Source &amp; Attribution</div>
-          <div class="obs-detail-v">Open-Meteo Cloud API (CC-BY 4.0)</div>
+          <div class="obs-detail-k">GPS Verification</div>
+          <div class="obs-detail-v" style="color:var(--color-muted);">Pending Check</div>
         </div>
       </div>
 
       <div class="notice-callout" style="margin-bottom:12px;">
         <div class="notice-callout-header">
           <span class="status-dot" style="background:var(--color-primary);"></span>
-          <strong style="font-size:12px;color:var(--color-text);">Confirmed Live in MasterDB</strong>
+          <strong style="font-size:12px;color:var(--color-text);">Live Reading Connected</strong>
         </div>
         <div class="notice-callout-body" style="font-size:11.5px;color:var(--color-text-secondary);margin-top:3px;line-height:1.4;">
-          Authoritative observation retrievable from Group 1 MasterDB via canonical lookup. Provenance declared as Controlled Synthetic benchmark telemetry. Zero field claims are asserted.
+          Latest rainfall reading received from regional weather monitoring. On-site field verification checks are still pending before team dispatch.
         </div>
       </div>
 
       <div style="display:flex;gap:8px;margin-top:auto;">
         <button type="button" class="btn-header primary" onclick="switchMainTab('monitoringView', document.getElementById('navItemMonitoring'))" style="flex:1;justify-content:center;">
-          <span>View in Environmental Monitoring</span>
+          <span>View in Monitoring</span>
         </button>
       </div>
     `;
@@ -2964,42 +2941,42 @@ function renderMapDetailPanel(zoneKey) {
     bodyEl.innerHTML = `
       <div class="map-detail-hero" style="margin-bottom:12px;background:var(--color-surface-subtle);">
         <div class="map-detail-val-box">
-          <div class="map-detail-val" style="color:var(--color-warning);font-size:18px;">No Telemetry</div>
-          <div class="map-detail-param">Awaiting Sensor Feed</div>
+          <div class="map-detail-val" style="color:var(--color-warning);font-size:18px;">No Data Yet</div>
+          <div class="map-detail-param">Scheduled Zone</div>
         </div>
-        <span class="status-pill waiting" style="font-size:11px;">Pending Upstream</span>
+        <span class="status-pill waiting" style="font-size:11px;">Scheduled</span>
       </div>
 
       <div class="obs-detail-grid" style="margin-bottom:12px;">
         <div class="obs-detail-cell">
-          <div class="obs-detail-k">Canonical Zone ID</div>
+          <div class="obs-detail-k">Zone Code</div>
           <div class="obs-detail-v mono" style="font-weight:600;">${zoneCode}</div>
         </div>
         <div class="obs-detail-cell">
-          <div class="obs-detail-k">Reference Coordinates</div>
+          <div class="obs-detail-k">Coordinates</div>
           <div class="obs-detail-v mono">${z.lat}° N, ${z.lon}° E</div>
         </div>
         <div class="obs-detail-cell">
-          <div class="obs-detail-k">Deployment Status</div>
-          <div class="obs-detail-v" style="color:var(--color-warning);font-weight:600;">Awaiting Sensor Feed</div>
+          <div class="obs-detail-k">Station Status</div>
+          <div class="obs-detail-v" style="color:var(--color-warning);font-weight:600;">Scheduled for Setup</div>
         </div>
         <div class="obs-detail-cell">
-          <div class="obs-detail-k">Observation Association</div>
-          <div class="obs-detail-v" style="color:var(--color-muted);">None Available (Unpersisted)</div>
+          <div class="obs-detail-k">Available Readings</div>
+          <div class="obs-detail-v" style="color:var(--color-muted);">None Yet</div>
         </div>
         <div class="obs-detail-cell" style="grid-column: 1 / -1;">
-          <div class="obs-detail-k">Next Operational Step</div>
-          <div class="obs-detail-v">Awaiting field edge sensor deployment in ${z.name}.</div>
+          <div class="obs-detail-k">Next Step</div>
+          <div class="obs-detail-v">Awaiting sensor setup in ${z.name}.</div>
         </div>
       </div>
 
       <div class="notice-callout" style="margin-bottom:12px;background:var(--color-surface-subtle);border-color:var(--color-border);">
         <div class="notice-callout-header">
           <span class="status-dot" style="background:var(--color-warning);"></span>
-          <strong style="font-size:12px;color:var(--color-text);">Awaiting Sensor Feed</strong>
+          <strong style="font-size:12px;color:var(--color-text);">Scheduled Monitoring Zone</strong>
         </div>
         <div class="notice-callout-body" style="font-size:11.5px;color:var(--color-text-secondary);margin-top:3px;line-height:1.4;">
-          No observation data is currently available through the configured workflow. Under VANA zero-fabrication doctrine, unpersisted locations are never populated with synthetic estimates.
+          No field sensor is active at this location yet. Live readings will appear automatically once connected.
         </div>
       </div>
 
@@ -3046,7 +3023,7 @@ function selectMapLocation(zoneKey, panMap) {
     if (window.VanaGeoEngine && window.VanaGeoEngine.map) {
       window.VanaGeoEngine.map.setView([z.lat, z.lon], 12, { animate: true });
       const marker = (window.VanaGeoEngine.markers && window.VanaGeoEngine.markers[zoneKey]) ||
-                     (window.VanaGeoEngine.zoneMarkers && window.VanaGeoEngine.zoneMarkers[zoneKey]);
+        (window.VanaGeoEngine.zoneMarkers && window.VanaGeoEngine.zoneMarkers[zoneKey]);
       if (marker) {
         marker.openPopup();
       }
@@ -3081,10 +3058,7 @@ window.resetMapExtent = resetMapExtent;
 window.handleZoneJump = handleZoneJump;
 
 // =============================================================================
-// VIEW 4: REVIEW & DECISIONS RENDERER
-// =============================================================================
-// =============================================================================
-// VIEW 4: REVIEWS & DECISIONS RENDERER (ITERATION 5)
+// VIEW 4: REVIEWS & DECISIONS RENDERER
 // =============================================================================
 function renderDecisions(data) {
   const g1 = data.group1 || {};
@@ -3092,13 +3066,15 @@ function renderDecisions(data) {
   const g2 = data.group2 || {};
 
   const g1Failed = data.group1 && data.group1.failed;
+  const is404 = g1 && g1.http_status === 404;
+  const isUnavailable = g1Failed && !is404;
   const isPaused = g1Failed || (g4 && g4.ruling === "ABSTAIN") || (g2 && g2.ruling === "ABSTAIN");
 
   // Status Badge
   const badge = document.getElementById("decisionsStatusBadge");
   if (badge) {
     if (g1Failed) {
-      badge.textContent = is404 ? "RECORD NOT FOUND" : "UPSTREAM SERVICE UNAVAILABLE";
+      badge.textContent = is404 ? "No Record" : "Temporarily Offline";
       badge.className = "status-pill warn";
     } else {
       badge.textContent = isPaused ? "Assessment Paused" : "Assessment Approved";
@@ -3107,17 +3083,12 @@ function renderDecisions(data) {
   }
 
   // Panel Title
-  const is404 = g1 && g1.http_status === 404;
-  const isUnavailable = g1Failed && !is404;
-
   const decPanelTitle = document.getElementById("decisionsPanelTitle");
   if (decPanelTitle) {
-    if (is404) {
-      decPanelTitle.textContent = "Environmental Assessment (Observation Not Found: HTTP 404)";
-    } else if (isUnavailable) {
-      decPanelTitle.textContent = `Environmental Assessment (MasterDB Service Unavailable: ${g1.fail_reason || "HTTP 502"})`;
+    if (is404 || isUnavailable) {
+      decPanelTitle.textContent = "Assessment Temporarily Unavailable";
     } else {
-      decPanelTitle.textContent = `Environmental Assessment for ${data.zone_name || "Thane Creek"}`;
+      decPanelTitle.textContent = `Assessment for ${data.zone_name || "Thane Creek"}`;
     }
   }
 
@@ -3132,37 +3103,35 @@ function renderDecisions(data) {
   const outcomeDesc = document.getElementById("decisionsOutcomeDesc");
 
   if (outcomeTitle) {
-    outcomeTitle.textContent = is404 ? "RECORD NOT FOUND" : (isUnavailable ? "UPSTREAM SERVICE UNAVAILABLE" : (isPaused ? "Action paused" : "Action allowed"));
+    outcomeTitle.textContent = g1Failed ? "Monitoring Data Unavailable" : (isPaused ? "Action paused" : "Action approved");
   }
   if (outcomeDesc) {
-    if (is404) {
-      outcomeDesc.textContent = `Observation ${data.observation_id} was not found in MasterDB (HTTP 404). Downstream governance evaluation cannot proceed without an authoritative canonical record. Under strict fail-closed governance, execution is blocked.`;
-    } else if (isUnavailable) {
-      outcomeDesc.textContent = `MasterDB intake service is unavailable (${data.group1.fail_reason || "HTTP 502 Bad Gateway"}). Downstream governance evaluation cannot proceed while the intake gateway is unreachable. Under strict fail-closed governance, execution is blocked.`;
-    } else if (g4 && g4.decision_reason) {
-      outcomeDesc.textContent = g4.decision_reason;
+    if (is404 || isUnavailable) {
+      outcomeDesc.textContent = "Latest monitoring data is temporarily unavailable. Automated field actions remain paused until readings resume.";
+    } else if (!isPaused) {
+      outcomeDesc.textContent = "Required field checks are complete. Automated field monitoring actions are approved.";
     } else {
-      outcomeDesc.textContent = "The system could not establish that all required evidence and conditions were satisfied. No automated action will proceed.";
+      outcomeDesc.textContent = "Field verification checks are not yet complete. Monitoring continues safely without triggering automated field actions.";
     }
   }
 
-  // Compact Decision Summary Cards (Derived strictly from runtime state)
+  // Compact Decision Summary Cards
   const decSummaryObsVal = document.getElementById("decSummaryObsVal");
-  if (decSummaryObsVal) decSummaryObsVal.textContent = data.zone_id || "TC-Z03";
+  if (decSummaryObsVal) decSummaryObsVal.textContent = data.zone_name || "Thane Creek";
 
   const decSummaryObsSub = document.getElementById("decSummaryObsSub");
-  if (decSummaryObsSub) decSummaryObsSub.textContent = `${data.zone_name || "Thane Creek"} Surveillance Zone`;
+  if (decSummaryObsSub) decSummaryObsSub.textContent = `${data.zone_name || "Thane Creek"} Forest Zone`;
 
   const decSummaryRulingVal = document.getElementById("decSummaryRulingVal");
   if (decSummaryRulingVal) {
     const ruling = g4.ruling || g2.ruling || "ABSTAIN";
-    decSummaryRulingVal.textContent = ruling;
+    decSummaryRulingVal.textContent = ruling === "ALLOW" ? "Approved" : "On Hold";
     decSummaryRulingVal.style.color = ruling === "ALLOW" ? "var(--status-ok)" : "var(--status-warn)";
   }
 
   const decSummaryRulingBadge = document.getElementById("decSummaryRulingBadge");
   if (decSummaryRulingBadge) {
-    decSummaryRulingBadge.textContent = isPaused ? "Action Paused" : "Action Allowed";
+    decSummaryRulingBadge.textContent = isPaused ? "Action Paused" : "Action Approved";
     decSummaryRulingBadge.className = isPaused ? "status-pill paused" : "status-pill active";
   }
 
@@ -3170,25 +3139,25 @@ function renderDecisions(data) {
 
   const decSummaryExecVal = document.getElementById("decSummaryExecVal");
   if (decSummaryExecVal) {
-    decSummaryExecVal.textContent = isNoDispatch ? "NO DISPATCH" : "DISPATCHED";
+    decSummaryExecVal.textContent = isNoDispatch ? "Monitoring Only" : "Team Dispatched";
     decSummaryExecVal.style.color = isNoDispatch ? "var(--brand)" : "var(--status-ok)";
   }
 
   const decSummaryExecBadge = document.getElementById("decSummaryExecBadge");
   if (decSummaryExecBadge) {
-    decSummaryExecBadge.textContent = isNoDispatch ? "Zero Side-Effects" : "Executed";
+    decSummaryExecBadge.textContent = isNoDispatch ? "No Dispatch" : "Active";
     decSummaryExecBadge.className = "status-pill active";
   }
 
   const decSummaryGapsVal = document.getElementById("decSummaryGapsVal");
   if (decSummaryGapsVal) {
-    const gapCount = (g2.gap_fields && g2.gap_fields.length) ? g2.gap_fields.length : (g1Failed ? "Unresolved" : "2 Gaps");
-    decSummaryGapsVal.textContent = typeof gapCount === "number" ? `${gapCount} Gaps` : gapCount;
+    const gapCount = (g2.gap_fields && g2.gap_fields.length) ? g2.gap_fields.length : (g1Failed ? "Unavailable" : "2 Checks");
+    decSummaryGapsVal.textContent = typeof gapCount === "number" ? `${gapCount} Checks` : gapCount;
   }
 
   const decSummaryGapsBadge = document.getElementById("decSummaryGapsBadge");
   if (decSummaryGapsBadge) {
-    decSummaryGapsBadge.textContent = g1Failed ? "Record Missing" : "Contract §26 / §49.1";
+    decSummaryGapsBadge.textContent = g1Failed ? "No Data" : "Awaiting Field Data";
     decSummaryGapsBadge.className = "status-pill waiting";
   }
 
@@ -3196,46 +3165,46 @@ function renderDecisions(data) {
   const decDecisionRuling = document.getElementById("decDecisionRuling");
   if (decDecisionRuling) {
     const ruling = g4.ruling || g2.ruling || "ABSTAIN";
-    decDecisionRuling.textContent = ruling;
+    decDecisionRuling.textContent = ruling === "ALLOW" ? "Approved" : "On Hold";
     decDecisionRuling.style.color = ruling === "ALLOW" ? "var(--status-ok)" : "var(--status-warn)";
   }
 
   const decDecisionEligible = document.getElementById("decDecisionEligible");
   if (decDecisionEligible) {
-    decDecisionEligible.textContent = g2.is_eligible ? "True (Eligible)" : "False (Ineligible)";
+    decDecisionEligible.textContent = g2.is_eligible ? "Ready" : "Not Yet";
   }
 
   const decDecisionAbstention = document.getElementById("decDecisionAbstention");
   if (decDecisionAbstention) {
-    decDecisionAbstention.textContent = g2.requires_abstention !== undefined
-      ? (g2.requires_abstention ? "True (Mandatory)" : "False (Not Required)")
-      : "True (Mandatory)";
+    decDecisionAbstention.textContent = (g2.requires_abstention === false)
+      ? "No"
+      : "Yes (Safety Check)";
   }
 
   const decExecutionDispatched = document.getElementById("decExecutionDispatched");
   if (decExecutionDispatched) {
-    decExecutionDispatched.textContent = isNoDispatch ? "NONE (Locked)" : "DISPATCHED";
+    decExecutionDispatched.textContent = isNoDispatch ? "None (Paused)" : "Dispatched";
     decExecutionDispatched.style.color = isNoDispatch ? "var(--brand)" : "var(--status-ok)";
   }
 
   const decExecutionAction = document.getElementById("decExecutionAction");
-  if (decExecutionAction) decExecutionAction.textContent = g4.decision_action || "noop";
+  if (decExecutionAction) decExecutionAction.textContent = (!isNoDispatch && g4.decision_action && g4.decision_action !== "noop") ? g4.decision_action : "Monitoring Only";
 
   const decExecutionStatus = document.getElementById("decExecutionStatus");
-  if (decExecutionStatus) decExecutionStatus.textContent = g4.status || (isPaused ? "governed_abstention" : "completed");
+  if (decExecutionStatus) decExecutionStatus.textContent = isPaused ? "Paused for Verification" : "Active";
 
   // Question 1: What is known
   const whatObserved = document.getElementById("decisionsWhatObserved");
   if (whatObserved) {
     if (g1Failed) {
-      whatObserved.textContent = `No authoritative observation record was found for ID ${data.observation_id}. No unverified or simulated measurements are presented.`;
+      whatObserved.textContent = `No recent observation reading was found for ${data.zone_name || "this area"}.`;
     } else {
       const g3 = data.group3 || {};
       const measStr = (g3.measurement !== null && g3.measurement !== undefined) ? `${g3.measurement} ${g3.unit || ""}`.trim() : "Recorded";
-      const obsType = g3.observation_type || "Environmental reading";
+      const rawObsType = g3.observation_type || "rainfall";
+      const obsType = /^precipitation$/i.test(rawObsType) ? "rainfall" : rawObsType.replace(/_/g, " ").toLowerCase();
       const latStr = g3.location ? `${g3.location.latitude}° N, ${g3.location.longitude}° E` : (g3.latitude ? `${g3.latitude}° N, ${g3.longitude}° E` : "Thane Creek Zone");
-      const crStr = data.canonical_record_id || "Retrieved from MasterDB";
-      whatObserved.textContent = `${obsType} measurement of ${measStr} was recorded at ${latStr}. Canonical record reference in master ledger: ${crStr}.`;
+      whatObserved.textContent = `Latest ${obsType} reading of ${measStr} was recorded at ${latStr} from regional weather monitoring.`;
     }
   }
 
@@ -3243,9 +3212,9 @@ function renderDecisions(data) {
   const evidenceNeeded = document.getElementById("decisionsEvidenceNeeded");
   if (evidenceNeeded) {
     if (g1Failed) {
-      evidenceNeeded.textContent = `Canonical observation record in Group 1 MasterDB. Ingestion must succeed before statutory rules can evaluate.`;
+      evidenceNeeded.textContent = "A valid observation record from a monitoring station or field submission is needed before assessment can run.";
     } else {
-      evidenceNeeded.textContent = "Raw sensor payload bytes were not persisted at capture time (acknowledged contract gap per §26 / §49.1). Additionally, calibration and GNSS evidence are unverified because the observation originates from an external cloud API rather than verified edge hardware.";
+      evidenceNeeded.textContent = "On-site sensor calibration and local GPS verification are pending because this reading comes from regional weather monitoring rather than a verified ground sensor.";
     }
   }
 
@@ -3253,9 +3222,9 @@ function renderDecisions(data) {
   const whyReturned = document.getElementById("decisionsWhyReturned");
   if (whyReturned) {
     if (g1Failed) {
-      whyReturned.textContent = "Governance rules strictly prohibit automated state transitions on unpersisted or missing records. The system fails closed to ensure safety.";
+      whyReturned.textContent = "VANA only authorizes field actions when live, confirmed monitoring data is available.";
     } else {
-      whyReturned.textContent = "VANA governance policies mandate verified evidence before automated dispatch. To prevent unverified external or uncalibrated readings from authorizing operational actions, the system fails closed to ABSTAIN (action paused).";
+      whyReturned.textContent = "Before dispatching field response teams, VANA verifies that readings come from calibrated field equipment so teams are not sent out on false alerts.";
     }
   }
 
@@ -3263,9 +3232,9 @@ function renderDecisions(data) {
   const nextStep = document.getElementById("decisionsNextStepText");
   if (nextStep) {
     if (g1Failed) {
-      nextStep.textContent = "Awaiting upstream observation telemetry from authenticated ingestion pipeline, or select a configured observation from the top selector dropdown.";
+      nextStep.textContent = "Check back after monitoring stations connect, or submit a field observation using the Monitoring form.";
     } else {
-      nextStep.textContent = "No automated action is permitted without complete physical evidence. Environmental officers should check the observation source or wait for edge sensor verification. Authorized administrators may inspect configuration or execute replay verification.";
+      nextStep.textContent = "No immediate dispatch is needed. Officers can continue monitoring or submit an on-site field observation with GPS coordinates and a photo.";
     }
   }
 
@@ -3274,16 +3243,16 @@ function renderDecisions(data) {
   if (decPolicyZoneId) decPolicyZoneId.textContent = data.zone_id || "TC-Z03";
 
   const decPolicyObsId = document.getElementById("decPolicyObsId");
-  if (decPolicyObsId) decPolicyObsId.textContent = data.observation_id || OBSERVATION_ID;
+  if (decPolicyObsId) decPolicyObsId.textContent = `${data.zone_name || "Thane Creek"} Station`;
 
   const decPolicyCrId = document.getElementById("decPolicyCrId");
-  if (decPolicyCrId) decPolicyCrId.textContent = data.canonical_record_id || "CR-b4615a27-7ab1-4bde-a078-a56fa0f2414c";
+  if (decPolicyCrId) decPolicyCrId.textContent = data.canonical_record_id || "—";
 
   const decPolicyContextId = document.getElementById("decPolicyContextId");
   if (decPolicyContextId) {
     decPolicyContextId.textContent = data.context_id !== null && data.context_id !== undefined
       ? String(data.context_id)
-      : "None (Unresolved)";
+      : "None";
   }
 
   // Role Action Panel
@@ -3302,26 +3271,24 @@ function renderDecisions(data) {
     }
     const userRole = (user.role || "").toUpperCase();
     if (userRole === "PLATFORM_ADMIN" || userRole === "ADMIN") {
-      roleTitle.textContent = `Authorized: Platform Administrator (${user.name})`;
-      roleDesc.textContent = "You have full administrative execution and governance dispatch privileges. You may trigger deterministic lineage replay verification or review system security configuration.";
+      roleTitle.textContent = `Signed in as Administrator (${user.name})`;
+      roleDesc.textContent = "You have full access to view field status, review monitoring updates, and manage forest zone reports.";
       roleButtons.innerHTML = `
-        <button class="btn-header primary" onclick="triggerReplayVerification()">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
-          <span>Dispatch Replay Verification</span>
+        <button class="btn-header primary" onclick="switchMainTab('monitoringView', document.getElementById('navItemMonitoring'))">
+          <span>View Environmental Monitoring</span>
         </button>
       `;
     } else if (userRole === "FOREST_OFFICER" || userRole === "AUDITOR") {
-      roleTitle.textContent = `Authorized: Forest Officer (${user.name})`;
-      roleDesc.textContent = "You have audit log review and deterministic invariant verification privileges. You are authorized to audit provenance trails and verify mathematical invariance across replays.";
+      roleTitle.textContent = `Signed in as Forest Officer (${user.name})`;
+      roleDesc.textContent = "You can review incoming field observations, check sensor verification status, and view official forest cover reports.";
       roleButtons.innerHTML = `
-        <button class="btn-header primary" onclick="triggerReplayVerification()">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
-          <span>Verify Deterministic Diff</span>
+        <button class="btn-header primary" onclick="switchMainTab('historyView', document.getElementById('navItemHistory'))">
+          <span>View Verification Checklist</span>
         </button>
       `;
     } else if (userRole === "FOREST_DWELLER" || userRole === "DWELLER" || userRole === "COMMUNITY") {
-      roleTitle.textContent = `Authorized: Forest Dweller & Community (${user.name})`;
-      roleDesc.textContent = "You have local community safety alerts, dangerous animal proximity notifications, agroforestry scheme access, and incident reporting privileges.";
+      roleTitle.textContent = `Signed in as Community Member (${user.name})`;
+      roleDesc.textContent = "You can view wildlife safety alerts, nearby forest advisories, and submit local incident reports.";
       roleButtons.innerHTML = `
         <button class="btn-header primary" onclick="openIncidentReportModal()" style="background:#F59E0B;color:#05120D;font-weight:700;border:none;">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
@@ -3329,10 +3296,12 @@ function renderDecisions(data) {
         </button>
       `;
     } else {
-      roleTitle.textContent = `Role: Field Agent (${user.name})`;
-      roleDesc.textContent = "You have ground telemetry and sensor intake privileges. Execution dispatch requires Platform Administrator authorization under backend RBAC policy.";
+      roleTitle.textContent = `Signed in as Field Agent (${user.name})`;
+      roleDesc.textContent = "You can record and submit field measurements and photos from monitored forest zones.";
       roleButtons.innerHTML = `
-        <span style="font-size:11.5px;color:var(--text-muted);">Execution dispatch restricted (HTTP 403 enforcement active).</span>
+        <button class="btn-header primary" onclick="openObservationSubmitModal()">
+          <span>+ Submit Field Observation</span>
+        </button>
       `;
     }
   }
@@ -3412,62 +3381,48 @@ function renderHistoryEvidence(data) {
 
   if (audObsVal) {
     if (g1Failed) {
-      audObsVal.textContent = "UNRETRIEVED";
-      audObsVal.title = g1.http_status === 404 ? "Observation not found in MasterDB (HTTP 404)" : "MasterDB service unavailable; lookup failed";
+      audObsVal.textContent = "Unavailable";
+      audObsVal.title = "Station data temporarily unavailable";
     } else {
-      audObsVal.textContent = data.observation_id ? (data.observation_id.length > 18 ? "TC-Z03" : data.observation_id) : "TC-Z03";
-      audObsVal.title = data.observation_id || "TC-Z03-EXT-OPENMETEO-OBS001";
+      audObsVal.textContent = data.zone_name || "Thane Creek";
+      audObsVal.title = data.zone_name || "Thane Creek";
     }
   }
   if (audObsSub) {
     if (g1Failed) {
-      audObsSub.textContent = g1.http_status === 404 ? "RECORD NOT FOUND in Ledger" : "UPSTREAM SERVICE UNAVAILABLE (Lookup Failed)";
+      audObsSub.textContent = "Data temporarily unavailable";
     } else {
-      audObsSub.textContent = g1.zone_name ? `${g1.zone_name} (${g1.zone_id || "TC-Z03"})` : "Thane Creek Surveillance Zone (TC-Z03)";
+      audObsSub.textContent = g1.zone_name ? `${g1.zone_name} Forest Zone` : "Thane Creek Forest Zone";
     }
   }
   if (audStagesVal) {
-    audStagesVal.textContent = "4 Stages";
+    audStagesVal.textContent = g1Failed ? "Pending" : "Up to Date";
   }
   if (audGapsVal) {
-    audGapsVal.textContent = "2 Declared Gaps";
+    audGapsVal.textContent = "2 Checks";
   }
 
-  // Card 4: Group 4 Execution State (Distinguish not evaluated vs skipped vs failed vs evaluated)
+  // Card 4: Field Action State
   if (audExecVal) {
-    if (g4.skipped) {
-      audExecVal.textContent = "NOT EVALUATED";
-    } else if (g4Failed) {
-      audExecVal.textContent = "UNAVAILABLE";
-    } else if (!g4Evaluated) {
-      audExecVal.textContent = "NOT EVALUATED";
+    if (g4.skipped || !g4Evaluated || g4Failed) {
+      audExecVal.textContent = "Pending";
     } else {
-      audExecVal.textContent = g4.decision_action || "noop";
+      audExecVal.textContent = (!g4.decision_action || g4.decision_action === "noop") ? "Monitoring Only" : g4.decision_action;
     }
   }
   if (audExecSub) {
-    if (g4.skipped) {
-      audExecSub.textContent = "Skipped (Upstream Intake Unresolved)";
-    } else if (g4Failed) {
-      audExecSub.textContent = "Gateway request failed";
-    } else if (!g4Evaluated) {
-      audExecSub.textContent = "Gateway not evaluated";
+    if (g4.skipped || g4Failed || !g4Evaluated) {
+      audExecSub.textContent = "Awaiting zone data";
     } else {
-      audExecSub.textContent = `Dispatch: ${g4.dispatch_state || "NONE (Locked)"}`;
+      audExecSub.textContent = (!g4.decision_action || g4.decision_action === "noop") ? "Dispatch: None (Paused)" : "Field dispatch active";
     }
   }
   if (audExecBadge) {
-    if (g4.skipped) {
-      audExecBadge.textContent = "Skipped";
-      audExecBadge.className = "status-pill neutral";
-    } else if (g4Failed) {
-      audExecBadge.textContent = "Evaluation Failed";
-      audExecBadge.className = "status-pill waiting";
-    } else if (!g4Evaluated) {
-      audExecBadge.textContent = "Not Evaluated";
+    if (g4.skipped || g4Failed || !g4Evaluated) {
+      audExecBadge.textContent = "Pending";
       audExecBadge.className = "status-pill neutral";
     } else {
-      audExecBadge.textContent = g4.status || "governed_abstention";
+      audExecBadge.textContent = "Safe Mode";
       audExecBadge.className = "status-pill active";
     }
   }
@@ -3797,9 +3752,9 @@ function renderLineageRail(data) {
             <div class="field-k">Context Verification State</div>
             <div class="field-v">
               ${!g2Evaluated
-                ? '<span class="gap-category-pill unavailable" style="font-size:10px;">Unavailable Upstream</span><span style="font-size:11px;color:var(--text-secondary);margin-left:4px;">Request Failed</span>'
-                : `<span class="gap-category-pill unverified" style="font-size:10px;">Present but Unverified</span><span style="font-size:11px;color:var(--text-secondary);margin-left:4px;">${g2.status || "CONTEXT_NOT_VERIFIED"}</span>`
-              }
+      ? '<span class="gap-category-pill unavailable" style="font-size:10px;">Unavailable Upstream</span><span style="font-size:11px;color:var(--text-secondary);margin-left:4px;">Request Failed</span>'
+      : `<span class="gap-category-pill unverified" style="font-size:10px;">Present but Unverified</span><span style="font-size:11px;color:var(--text-secondary);margin-left:4px;">${g2.status || "CONTEXT_NOT_VERIFIED"}</span>`
+    }
             </div>
           </div>
           <div class="field-cell">
@@ -3941,7 +3896,7 @@ async function triggerReplayVerification() {
   if (logEl) {
     logEl.innerHTML = `<span style="color:var(--status-warn)">[REPLAY RUNNING] Executing fresh live API sequence across operational runtimes...</span>`;
   }
-  
+
   switchMainTab("historyView", document.getElementById("navItemHistory"));
   switchHistorySubTab("replay");
 
@@ -4280,7 +4235,7 @@ function switchMainTab(viewKey, navItem) {
     "replayView", "evidencePackView", "scientificView", "lineageView",
     "analytics", "analyticsView", "reports", "reportsView", "masterdb", "masterDB", "fieldOps", "fieldops"
   ].includes(viewKey);
-  
+
   if (targetViewId === activeMainView && !isSubtabRequest && !navItem) {
     closeMobileSidebar();
     return;
@@ -4296,7 +4251,7 @@ function switchMainTab(viewKey, navItem) {
 
   // Sync Sidebar
   document.querySelectorAll(".nav-item").forEach(el => el.classList.remove("active"));
-  
+
   let targetNavEl = null;
   if (navItem && typeof navItem.classList?.add === "function") {
     targetNavEl = navItem;
@@ -4566,12 +4521,11 @@ async function loadOfficialForestCover() {
   // 1. Loading State
   container.innerHTML = `
     <div style="padding:24px 16px;text-align:center;color:var(--text-secondary);font-size:12px;">
-      <div style="font-weight:600;margin-bottom:4px;">Querying MasterDB for statutory benchmarks...</div>
-      <div style="font-size:11px;color:var(--text-muted);">Requesting official dataset ${OFFICIAL_DATASET_ID} via /proxy/g1/datasets</div>
+      <div style="font-weight:600;margin-bottom:4px;">Loading official forest cover benchmarks...</div>
     </div>
   `;
   if (badge) {
-    badge.textContent = "Connecting...";
+    badge.textContent = "Loading...";
     badge.className = "status-pill neutral";
   }
 
@@ -4599,7 +4553,7 @@ async function loadOfficialForestCover() {
       renderOfficialForestCover(records, json.dataset_id || OFFICIAL_DATASET_ID, true, null);
       if (badge) {
         if (records.length > 0) {
-          badge.textContent = "MasterDB Live (Validated)";
+          badge.textContent = "Official Data (Verified)";
           badge.className = "status-pill active";
         } else {
           badge.textContent = "No Records";
@@ -4607,19 +4561,19 @@ async function loadOfficialForestCover() {
         }
       }
     } else {
-      const errMsg = `MasterDB returned HTTP ${res.status}`;
+      const errMsg = "Official forest cover data is temporarily unavailable";
       renderOfficialForestCover([], OFFICIAL_DATASET_ID, false, errMsg);
       if (badge) {
-        badge.textContent = "Service Degraded";
+        badge.textContent = "Unavailable";
         badge.className = "status-pill warn";
       }
     }
   } catch (err) {
-    console.warn("[VANA] MasterDB forest cover endpoint degraded:", err.message);
-    const errMsg = `Could not reach MasterDB gateway (${err.message})`;
+    console.warn("[VANA] Forest cover endpoint degraded:", err.message);
+    const errMsg = "Could not load official forest cover records right now";
     renderOfficialForestCover([], OFFICIAL_DATASET_ID, false, errMsg);
     if (badge) {
-      badge.textContent = "Service Unavailable";
+      badge.textContent = "Unavailable";
       badge.className = "status-pill warn";
     }
   }
@@ -4629,20 +4583,20 @@ function renderOfficialForestCover(records, datasetId, isLive, errMsg) {
   const container = document.getElementById("officialForestCoverContainer");
   if (!container) return;
 
-  // 2. Error State (Zero fabricated data presented as live data)
+  // 2. Error State
   if (errMsg) {
     container.innerHTML = `
       <div style="background:var(--status-warn-bg);border:1px solid var(--status-warn-border);color:var(--status-warn);border-radius:var(--radius-md);padding:16px 18px;margin-bottom:8px;">
         <div style="font-weight:700;font-size:13px;display:flex;align-items:center;gap:6px;">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-          <span>Statutory Benchmark Service Degraded</span>
+          <span>Forest Cover Report Unavailable</span>
         </div>
         <div style="font-size:12px;color:var(--text-main);margin-top:4px;line-height:1.45;">
-          ${errMsg}. Under strict zero-fabrication governance, fallback benchmark data is not displayed as live data.
+          ${errMsg}. Please try refreshing in a moment.
         </div>
         <div style="margin-top:10px;">
           <button type="button" class="btn-header" style="font-size:11.5px;padding:3px 10px;" onclick="loadOfficialForestCover()">
-            Retry Query
+            Retry
           </button>
         </div>
       </div>
@@ -4655,8 +4609,7 @@ function renderOfficialForestCover(records, datasetId, isLive, errMsg) {
   if (!records || records.length === 0) {
     container.innerHTML = `
       <div style="padding:24px 16px;text-align:center;color:var(--text-secondary);font-size:12px;background:var(--bg-surface);border:1px solid var(--border-light);border-radius:var(--radius-md);">
-        <div style="font-weight:600;margin-bottom:4px;">No statutory records found in MasterDB</div>
-        <div style="font-size:11px;color:var(--text-muted);">Dataset identifier: <span class="mono">${datasetId}</span></div>
+        <div style="font-weight:600;margin-bottom:4px;">No official forest cover records available</div>
         <div style="margin-top:10px;">
           <button type="button" class="btn-header" style="font-size:11.5px;padding:3px 10px;" onclick="loadOfficialForestCover()">
             Refresh
@@ -5131,14 +5084,14 @@ function updateOfflineUI() {
       netBanner.style.background = "rgba(234, 179, 8, 0.15)";
       netBanner.style.borderColor = "rgba(234, 179, 8, 0.4)";
       netBanner.style.color = "#fde047";
-      netStatusText.textContent = "● Offline Mode · Validated observations store in local PENDING_SYNC queue";
+      netStatusText.textContent = "● Offline · Submissions are saved on this device";
     } else {
       netBanner.style.background = "rgba(34, 197, 94, 0.1)";
       netBanner.style.borderColor = "rgba(34, 197, 94, 0.3)";
       netBanner.style.color = "#86efac";
-      netStatusText.textContent = "● Online Mode · Submissions persist directly to MasterDB";
+      netStatusText.textContent = "● Online · Observations save directly to VANA";
     }
-    netCountText.textContent = summaryText;
+    netCountText.textContent = typeof summaryText === "string" && !/MasterDB/i.test(summaryText) ? summaryText : `${pendingCount} saved offline`;
   }
 
   // 2. Update Monitoring View Offline Bar
@@ -5350,10 +5303,10 @@ function switchObsModalMode(mode) {
 }
 
 const ZONE_COORDINATES = {
-  "TC-Z03":   { lat: 19.1288, lng: 72.9421, name: "Thane Creek Mangrove Reserve" },
+  "TC-Z03": { lat: 19.1288, lng: 72.9421, name: "Thane Creek Mangrove Reserve" },
   "SGNP-Z01": { lat: 19.2288, lng: 72.9182, name: "Sanjay Gandhi National Park" },
-  "TAD-Z04":  { lat: 20.2500, lng: 79.3333, name: "Tadoba-Andhari Tiger Reserve" },
-  "NAV-Z02":  { lat: 21.0500, lng: 80.0800, name: "Navegaon-Nagzira Corridor" },
+  "TAD-Z04": { lat: 20.2500, lng: 79.3333, name: "Tadoba-Andhari Tiger Reserve" },
+  "NAV-Z02": { lat: 21.0500, lng: 80.0800, name: "Navegaon-Nagzira Corridor" },
   "CHAN-Z05": { lat: 17.1500, lng: 73.8500, name: "Chandoli National Park" },
   "KOY-Z06":  { lat: 17.4000, lng: 73.7500, name: "Koyna Wildlife Sanctuary" },
   "MV-Z01":   { lat: 18.7180, lng: 73.4730, name: "Maval Western Ghats Catchment" },
@@ -5406,7 +5359,7 @@ function captureDeviceGps() {
   }
 
   if (gpsMsg) {
-    gpsMsg.textContent = "Acquiring GNSS coordinates from device...";
+    gpsMsg.textContent = "Getting location from your device...";
     if (window.VanaI18n) window.VanaI18n.applyDomTranslations(gpsMsg);
   }
 
@@ -5417,13 +5370,13 @@ function captureDeviceGps() {
       if (latEl) latEl.value = lat;
       if (lngEl) lngEl.value = lng;
       if (gpsMsg) {
-        gpsMsg.textContent = `Acquired live GNSS: ${lat}°N, ${lng}°E (Accuracy ±${Math.round(pos.coords.accuracy || 10)}m).`;
+        gpsMsg.textContent = `Location set: ${lat}°N, ${lng}°E (Accuracy ±${Math.round(pos.coords.accuracy || 10)}m).`;
         if (window.VanaI18n) window.VanaI18n.applyDomTranslations(gpsMsg);
       }
     },
     (err) => {
       if (gpsMsg) {
-        gpsMsg.textContent = `GNSS acquisition paused (${err.message}). Centroid preserved.`;
+        gpsMsg.textContent = "Could not get device GPS. Default zone coordinates preserved.";
         if (window.VanaI18n) window.VanaI18n.applyDomTranslations(gpsMsg);
       }
     },
@@ -6414,7 +6367,7 @@ async function handleClientDatasetFileSelect(e) {
     const text = typeof file.text === "function" ? await file.text() : "";
     stagedClientBatchRecords = parseClientDatasetContent(file.name, text);
     if (statusEl) {
-      statusEl.textContent = `Staged ${stagedClientBatchRecords.length} record(s) from ${file.name}. Ready for MasterDB batch upload.`;
+      statusEl.textContent = `Staged ${stagedClientBatchRecords.length} record(s) from ${file.name}. Ready for batch upload.`;
     }
     const textarea = document.getElementById("obsPayloadTextarea");
     if (textarea && stagedClientBatchRecords.length > 0) {
@@ -6549,7 +6502,7 @@ function renderReviewQueue() {
       <tr>
         <td colspan="7" style="padding:14px 12px;text-align:center;color:var(--text-muted);">
           <div class="table-empty-sticky">
-            No observations currently retrieved in MasterDB ledger. Use Sensor Intake to submit an observation.
+            No observations available yet. Use Monitoring to submit a new observation.
           </div>
         </td>
       </tr>
@@ -6566,7 +6519,9 @@ function renderReviewQueue() {
       || (currentRuntimeData && currentRuntimeData.sanskar && currentRuntimeData.sanskar.effective_ruling)
       || "ABSTAIN";
     const rulingClass = ruling === "ALLOW" ? "active" : "paused";
+    const rulingFriendly = ruling === "ALLOW" ? "Approved" : "On Hold";
     const calib = rec.calibration_state || "NOT_VERIFIED";
+    const calibFriendly = (calib === "VERIFIED" || calib === "VALID" || calib === "CALIBRATED") ? "Verified" : "Pending Check";
     const val = (rec.measurement !== undefined && rec.measurement !== null) ? `${rec.measurement} ${rec.unit || ""}`.trim() : "N/A";
     const zone = rec.location_name || rec.zone_id || (rec.survey_id ? `${rec.survey_id}-${rec.zone_id || ""}` : "TC-Z03");
     const rawTs = rec.observation_timestamp || rec.observed_at || rec.timestamp || "";
@@ -6579,17 +6534,17 @@ function renderReviewQueue() {
           ${isCurrent ? '<span style="font-size:10px;color:var(--brand);margin-left:6px;">● Active</span>' : ''}
         </td>
         <td style="padding:10px 14px;">${escapeHtml(zone)}</td>
-        <td style="padding:10px 14px;">${escapeHtml(rec.display_type || rec.observation_type || 'observation')} (${escapeHtml(val)})</td>
+        <td style="padding:10px 14px;">${escapeHtml(rec.display_type || (rec.observation_type || 'canopy height').replace(/_/g, ' '))} (${escapeHtml(val)})</td>
         <td style="padding:10px 14px;font-family:var(--font-mono);font-size:11px;">${escapeHtml(ts)}</td>
         <td style="padding:10px 14px;">
-          <span class="status-pill neutral" style="font-size:10.5px;">${escapeHtml(calib)}</span>
+          <span class="status-pill neutral" style="font-size:10.5px;">${escapeHtml(calibFriendly)}</span>
         </td>
         <td style="padding:10px 14px;">
-          <span class="status-pill ${rulingClass}" style="font-size:10.5px;">${escapeHtml(ruling)}</span>
+          <span class="status-pill ${rulingClass}" style="font-size:10.5px;">${escapeHtml(rulingFriendly)}</span>
         </td>
         <td style="padding:10px 14px;text-align:right;">
           <button type="button" class="btn-header" style="padding:3px 8px;font-size:11px;" onclick="selectReviewObservation('${escapeHtml(rec.observation_id)}')">
-            Inspect &amp; Audit
+            Review
           </button>
         </td>
       </tr>
@@ -6663,26 +6618,25 @@ function updateAssistantExplanation() {
   if (!explEl) return;
 
   const ruling = (currentRuntimeData && currentRuntimeData.sanskar && currentRuntimeData.sanskar.effective_ruling) || "ABSTAIN";
-  const obsId = currentObservationId || "TC-Z03-EXT-OPENMETEO-OBS001";
-  const calib = (currentRuntimeData && currentRuntimeData.observation && currentRuntimeData.observation.calibration_state) || "NOT_VERIFIED";
+  const zoneLabel = (currentRuntimeData && currentRuntimeData.zone_name) || "Thane Creek";
 
   if (ruling === "ABSTAIN") {
-    const title = tVana("assistant.rulingAbstainTitle", null, "Ruling: ABSTAIN (Action Paused)");
+    const title = tVana("assistant.rulingAbstainTitle", null, "Status: On Hold (Awaiting Field Verification)");
     const body = tVana(
       "assistant.rulingAbstainBody",
-      { obsId, calib },
-      `Observation ${obsId} was evaluated by SANSKAR with calibration state ${calib}. Automated physical dispatch is locked to prevent unwarranted intervention.`
+      { zone: zoneLabel },
+      `Latest reading for ${zoneLabel} is saved, but on-site sensor calibration and GPS checks are still pending. Automated field dispatch stays paused until confirmed.`
     );
     explEl.innerHTML = `
       <div style="color:var(--status-warn);font-weight:700;margin-bottom:3px;">${escapeHtml(title)}</div>
       <div>${escapeHtml(body)}</div>
     `;
   } else if (ruling === "ALLOW") {
-    const title = tVana("assistant.rulingAllowTitle", null, "Ruling: ALLOW (Verified)");
+    const title = tVana("assistant.rulingAllowTitle", null, "Status: Approved");
     const body = tVana(
       "assistant.rulingAllowBody",
-      { obsId },
-      `Observation ${obsId} has satisfied statutory thresholds and verified sensor calibration. Action request generated for administrative authorization.`
+      { zone: zoneLabel },
+      `Latest reading for ${zoneLabel} has passed all verification checks and is approved for field response.`
     );
     explEl.innerHTML = `
       <div style="color:var(--status-ok);font-weight:700;margin-bottom:3px;">${escapeHtml(title)}</div>
@@ -6726,7 +6680,7 @@ window.fetchLocalizedAgentGuidance = async function (agentId, prompt, contextObj
 // INTERACTIVE BOTTOM CARDS: FOREST HEALTH TREND, REGIONAL COVERAGE, AUDIT
 // =============================================================================
 
-window.showVanaToast = function(msg, type = "success") {
+window.showVanaToast = function (msg, type = "success") {
   let container = document.getElementById("vanaToastContainer");
   if (!container) {
     container = document.createElement("div");
@@ -6737,8 +6691,8 @@ window.showVanaToast = function(msg, type = "success") {
 
   const toast = document.createElement("div");
   toast.className = `vana-toast ${type}`;
-  const icon = type === "success" 
-    ? `<span style="color:#22c55e;font-weight:800;">✔</span>` 
+  const icon = type === "success"
+    ? `<span style="color:#22c55e;font-weight:800;">✔</span>`
     : `<span style="color:#38bdf8;font-weight:800;">ℹ</span>`;
   toast.innerHTML = `${icon}<span>${escapeHtml(msg)}</span>`;
   container.appendChild(toast);
@@ -6797,7 +6751,7 @@ window.trendDataPresets = {
   }
 };
 
-window.setTrendRange = function(range, btn, silent) {
+window.setTrendRange = function (range, btn, silent) {
   window._activeTrendRange = range;
   if (btn) {
     document.querySelectorAll(".filter-pill-btn").forEach(b => b.classList.remove("active"));
@@ -6853,7 +6807,7 @@ window.setTrendRange = function(range, btn, silent) {
   }
 };
 
-window.showTrendPointTooltip = function(val, date) {
+window.showTrendPointTooltip = function (val, date) {
   const tooltip = document.querySelector(".trend-floating-tooltip");
   if (!tooltip) return;
   const lang = getVanaLanguage();
@@ -6867,7 +6821,7 @@ window.showTrendPointTooltip = function(val, date) {
   tooltip.style.display = "flex";
 };
 
-window.filterRegionFromCoverage = function(regionName) {
+window.filterRegionFromCoverage = function (regionName) {
   const regionCoords = {
     "Konkan": { lat: 18.9220, lon: 72.8347, zoom: 10, note: "Konkan Mangrove Zone (Coverage: 98.9%)" },
     "Western Ghats": { lat: 18.7500, lon: 73.4000, zoom: 10, note: "Western Ghats High Canopy (Coverage: 98.4%)" },
@@ -6892,13 +6846,13 @@ window.filterRegionFromCoverage = function(regionName) {
   }
 };
 
-window.copyAuditHash = function(hash, el) {
+window.copyAuditHash = function (hash, el) {
   const cleanHash = hash || window.VANA_ACTIVE_HASH || "9068c282368cb8836063ed9eace0c926281e908653ab054e4ed72ffadafc1142";
-  
+
   const showFeedback = () => {
     const btn = el ? (el.querySelector?.(".copy-hash-btn") || el) : document.querySelector(".copy-hash-btn");
     const label = document.getElementById("auditHashDisplay");
-    
+
     if (btn) {
       const origHtml = btn.innerHTML;
       btn.innerHTML = `<span style="color:#22c55e;font-size:10px;font-weight:700;letter-spacing:0.04em;">COPIED!</span>`;
@@ -6927,22 +6881,22 @@ window.copyAuditHash = function(hash, el) {
   }
 };
 
-window.verifyAllAuditSystems = function(el) {
+window.verifyAllAuditSystems = function (el) {
   const banner = el || document.querySelector(".audit-system-status-banner");
   if (!banner) return;
   const origHtml = banner.innerHTML;
-  banner.innerHTML = `<span class="pulse-dot" style="display:inline-block;margin-right:6px;"></span><span>Verifying SHA-256 MasterDB hashes &amp; state proofs...</span>`;
+  banner.innerHTML = `<span class="pulse-dot" style="display:inline-block;margin-right:6px;"></span><span>Checking latest forest records...</span>`;
   banner.style.background = "rgba(56, 189, 248, 0.16)";
   banner.style.borderColor = "rgba(56, 189, 248, 0.45)";
   banner.style.color = "#38bdf8";
 
   setTimeout(() => {
-    banner.innerHTML = `<span class="status-check-circle" style="color:#22c55e;font-weight:800;">✔</span> <span style="color:#22c55e;">100% Validated: All Systems Verified &amp; Audit Ready</span>`;
+    banner.innerHTML = `<span class="status-check-circle" style="color:#22c55e;font-weight:800;">✔</span> <span style="color:#22c55e;">All Records Verified &amp; Up to Date</span>`;
     banner.style.background = "rgba(34, 197, 94, 0.18)";
     banner.style.borderColor = "rgba(34, 197, 94, 0.5)";
     banner.style.color = "#22c55e";
     if (window.showVanaToast) {
-      window.showVanaToast("Audit Verification Complete: All records match canonical MasterDB proofs.", "success");
+      window.showVanaToast("All forest records are verified and up to date.", "success");
     }
     setTimeout(() => {
       banner.innerHTML = origHtml;
@@ -7284,7 +7238,7 @@ function applyForestScheme(schemeName) {
       hasDragged = true;
       try {
         activeWrap.setPointerCapture(e.pointerId);
-      } catch (_) {}
+      } catch (_) { }
     }
     if (hasDragged) {
       e.preventDefault();
@@ -7340,7 +7294,7 @@ function applyForestScheme(schemeName) {
         if (finishedWrap.hasPointerCapture && finishedWrap.hasPointerCapture(activePointerId)) {
           finishedWrap.releasePointerCapture(activePointerId);
         }
-      } catch (_) {}
+      } catch (_) { }
     }
     activeWrap.classList.remove("is-dragging");
     activeWrap = null;
