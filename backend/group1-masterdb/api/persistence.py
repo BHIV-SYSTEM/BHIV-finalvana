@@ -599,10 +599,27 @@ def persist_observation(
         conn.close()
 
 
+def _table_exists(conn, table_name: str) -> bool:
+    if conn.is_postgres:
+        row = conn.execute(
+            "SELECT count(*) FROM information_schema.tables WHERE table_name = ?",
+            (table_name,),
+        ).fetchone()
+    else:
+        row = conn.execute(
+            "SELECT count(*) FROM sqlite_master WHERE type='table' AND name = ?",
+            (table_name,),
+        ).fetchone()
+    return bool(row and row[0] > 0)
+
+
 def retrieve_observation(observation_id: str):
     conn = get_connection()
 
     try:
+        if not _table_exists(conn, "observation"):
+            return None
+
         if conn.is_postgres:
             query = """
                 SELECT

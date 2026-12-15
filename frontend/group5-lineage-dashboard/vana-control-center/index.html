@@ -1736,6 +1736,44 @@
             <!-- Populated dynamically by app.js -->
           </div>
 
+          <!-- Live MasterDB Persisted Observations & Datasets Table -->
+          <div class="content-panel" id="masterdbLedgerPanel" style="margin-top:0;">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">MasterDB Persisted Observations Ledger</div>
+                <div style="font-size:11.5px;color:var(--text-secondary);margin-top:2px;" id="masterdbDatasetsSummary">
+                  Live canonical records fetched from Group 1 MasterDB (GET /observations · GET /datasets · GET /official/forest-cover).
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="status-pill active" id="masterdbLedgerCountBadge" style="font-size:11px;">0 Records</span>
+                <button type="button" class="btn-header" onclick="fetchLive()" style="padding:3px 10px;font-size:11px;">
+                  <span>Refresh Ledger</span>
+                </button>
+              </div>
+            </div>
+            <div class="panel-body" style="padding:0;">
+              <div class="table-responsive" style="border:none;border-radius:0;">
+                <table class="plain-table" style="min-width:780px;">
+                  <thead>
+                    <tr>
+                      <th>Observation ID</th>
+                      <th>Zone / Region</th>
+                      <th>Parameter &amp; Reading</th>
+                      <th>Calibration</th>
+                      <th>Quality / State</th>
+                      <th>Timestamp (UTC)</th>
+                      <th style="text-align:right;">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="masterdbObsTableBody">
+                    <!-- Populated dynamically by renderMasterDBLedger() in app.js -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
           <!-- Authoritative Evidence Gap Classification Section -->
           <div class="content-panel" style="margin-top:0;">
             <div class="panel-header">

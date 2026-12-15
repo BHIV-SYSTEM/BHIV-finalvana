@@ -57,6 +57,7 @@ def run_sqlite(url):
     migration_files = [
         MIGRATIONS_DIR / "0001_init_sqlite.sql",
         MIGRATIONS_DIR / "0008_official_forest_cover_sqlite.sql",
+        MIGRATIONS_DIR / "0009_governance_decision_records_sqlite.sql",
     ]
     for migration_file in migration_files:
         if migration_file.name in applied:
@@ -127,7 +128,7 @@ def run_postgres(url):
     cur.execute("SELECT filename FROM _migrations_log")
     applied = {r[0] for r in cur.fetchall()}
 
-    sql_files = sorted([f for f in MIGRATIONS_DIR.glob("000*.sql") if not f.name.endswith("_sqlite.sql")])
+    sql_files = sorted([f for f in MIGRATIONS_DIR.glob("[0-9]*.sql") if not f.name.endswith("_sqlite.sql")])
     for migration_file in sql_files:
         if migration_file.name in applied:
             print(f"[init_db] {migration_file.name} already applied — skipping.")

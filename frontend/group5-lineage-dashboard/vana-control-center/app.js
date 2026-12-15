@@ -769,7 +769,8 @@ async function vanaFetch(url, options = {}) {
 // LIVE RUNTIME PIPELINE (STRICT FAIL-CLOSED)
 // =============================================================================
 async function fetchLive(targetObservationId) {
-  if (targetObservationId && typeof targetObservationId === "string") {
+  const hasExplicitTarget = Boolean(targetObservationId && typeof targetObservationId === "string" && targetObservationId.trim());
+  if (hasExplicitTarget) {
     currentObservationId = targetObservationId.trim();
     const selectEl = document.getElementById("headerObservationSelect");
     if (selectEl && selectEl.value !== currentObservationId) {
@@ -792,6 +793,8 @@ async function fetchLive(targetObservationId) {
   if (statusPill) statusPill.className = "system-status-pill warn";
 
   const g1Base = window.VANA_CONFIG.G1_BASE;
+  const g1Datasets = (window.VANA_CONFIG && window.VANA_CONFIG.G1_DATASETS) || `${g1Base}/datasets`;
+  const g1Official = (window.VANA_CONFIG && window.VANA_CONFIG.G1_OFFICIAL) || `${g1Base}/official`;
   const g2Endpoint = window.VANA_CONFIG.G2_ENDPOINT;
   const g4Endpoint = window.VANA_CONFIG.G4_ENDPOINT;
 
@@ -801,6 +804,8 @@ async function fetchLive(targetObservationId) {
     context_id: null,
     abstention_record_id: null,
     summary: null,
+    datasets: null,
+    official_records: null,
     group1: null,
     group2: null,
     group3: null,
@@ -811,7 +816,7 @@ async function fetchLive(targetObservationId) {
   let g2Success = false;
   let g4Success = false;
 
-  // STEP 1b: Fetch Dashboard Summary, Persisted Observation Directory & Sensor Calibrations Concurrently
+  // STEP 1b: Fetch Dashboard Summary, Persisted Observation Directory, Datasets, Official Records & Calibrations Concurrently
   const summaryPromise = vanaFetch(`${g1Base}/api/v1/dashboard/summary`, {
     headers: { "Accept": "application/json" }
   }).then(async summaryRes => {
@@ -829,6 +834,7 @@ async function fetchLive(targetObservationId) {
       const listJson = await listRes.json();
       const rows = Array.isArray(listJson.observations) ? listJson.observations : [];
       data.persisted_observations = rows;
+      sessionRetrievedObservations.clear();
       rows.forEach(item => {
         if (!item || !item.observation_id) return;
         const obsType = item.observation_type || "observation";
@@ -851,13 +857,47 @@ async function fetchLive(targetObservationId) {
           quality_state: item.quality_state || item.quality_status || "CAPTURED",
           calibration_state: item.calibration_state || "NOT_VERIFIED",
           synthetic_state: item.synthetic_state || "CONTROLLED",
+          raw_artifact: item.raw_artifact || null,
           checksum_sha256: item.checksum_sha256 || null
         });
       });
+      const selectEl = document.getElementById("headerObservationSelect");
+      if (selectEl && typeof selectEl.appendChild === "function" && rows.length > 0 && typeof document !== "undefined" && typeof document.createElement === "function") {
+        const prevVal = currentObservationId;
+        const customOpt = Array.from(selectEl.options || []).find(o => o.value === "__CUSTOM__");
+        selectEl.innerHTML = "";
+        rows.forEach(item => {
+          if (!item || !item.observation_id) return;
+          const opt = document.createElement("option");
+          opt.value = item.observation_id;
+          opt.textContent = `${item.location_name || item.region || item.zone_id || "Zone"} (${item.observation_id})`;
+          selectEl.appendChild(opt);
+        });
+        if (customOpt) selectEl.appendChild(customOpt);
+        if (Array.from(selectEl.options || []).some(o => o.value === prevVal)) {
+          selectEl.value = prevVal;
+        }
+      }
     }
   }).catch(err => {
     console.warn("[VANA Live Path] Observation list fetch note:", err.message);
   });
+
+  const datasetsPromise = vanaFetch(g1Datasets, {
+    headers: { "Accept": "application/json" }
+  }).then(async dsRes => {
+    if (dsRes.ok) {
+      data.datasets = await dsRes.json();
+    }
+  }).catch(() => {});
+
+  const officialPromise = vanaFetch(`${g1Official}/forest-cover`, {
+    headers: { "Accept": "application/json" }
+  }).then(async offRes => {
+    if (offRes.ok) {
+      data.official_records = await offRes.json();
+    }
+  }).catch(() => {});
 
   const g4Base = (window.VANA_CONFIG && window.VANA_CONFIG.G4_BASE) || "/proxy/g4";
   const calHeaders = { "Accept": "application/json" };
@@ -871,9 +911,8 @@ async function fetchLive(targetObservationId) {
       }
     }).catch(() => {});
 
-  // STEP 1: Observation Intake & Canonical Retrieval
-  try {
-    const g1Res = await vanaFetch(`${g1Base}/observations/${encodeURIComponent(currentObservationId)}`, {
+  async function _retrieveSingleObservation(obsId) {
+    const g1Res = await vanaFetch(`${g1Base}/observations/${encodeURIComponent(obsId)}`, {
       headers: { "Accept": "application/json" }
     });
 
@@ -885,7 +924,15 @@ async function fetchLive(targetObservationId) {
       data.group1 = {
         retrieval_status: envelope.status || "RETRIEVED",
         trace_id: envelope.trace_id || null,
-        idempotency_result: envelope.idempotency_result || null
+        idempotency_result: envelope.idempotency_result || null,
+        zone_id: (obs.field_observation_meta && obs.field_observation_meta.mission_id)
+          ? obs.field_observation_meta.mission_id.split("-").slice(0, 2).join("-")
+          : (obs.observation_id ? obs.observation_id.split("-").slice(0, 2).join("-") : "TC-Z03"),
+        zone_name: (obs.geo_location && obs.geo_location.place_name) || "Thane Creek",
+        quality_state: obs.quality_state || obs.quality_status || "CAPTURED",
+        is_synthetic: obs.is_synthetic,
+        calibration_status: obs.calibration_state || obs.calibration_status || "NOT_VERIFIED",
+        gnss_status: obs.gnss_status || (obs.location && obs.location.gnss_status) || "NOT_VERIFIED"
       };
 
       data.canonical_record_id = obs.canonical_record_id || envelope.canonical_record_id || null;
@@ -920,19 +967,23 @@ async function fetchLive(targetObservationId) {
         capture_method: obs.capture_method !== undefined ? obs.capture_method : null,
         provenance: prov
       };
-
-      g1Success = true;
-    } else {
-      let errMsg = `HTTP ${g1Res.status} from intake runtime`;
-      try {
-        const errJson = await g1Res.json();
-        if (errJson.message) errMsg += `: ${errJson.message}`;
-      } catch (_) {}
-      data.group1 = { failed: true, fail_reason: errMsg, http_status: g1Res.status };
-      data.canonical_record_id = null;
-      data.group3 = null;
-      g1Success = false;
+      return { ok: true, status: g1Res.status };
     }
+    let errMsg = `HTTP ${g1Res.status} from intake runtime`;
+    try {
+      const errJson = await g1Res.json();
+      if (errJson.message) errMsg += `: ${errJson.message}`;
+    } catch (_) {}
+    data.group1 = { failed: true, fail_reason: errMsg, http_status: g1Res.status };
+    data.canonical_record_id = null;
+    data.group3 = null;
+    return { ok: false, status: g1Res.status };
+  }
+
+  // STEP 1: Observation Intake & Canonical Retrieval
+  try {
+    const step1Res = await _retrieveSingleObservation(currentObservationId);
+    g1Success = step1Res.ok;
   } catch (e) {
     data.group1 = { failed: true, fail_reason: `Fetch failed: ${e.message}`, http_status: 0 };
     data.canonical_record_id = null;
@@ -940,8 +991,29 @@ async function fetchLive(targetObservationId) {
     g1Success = false;
   }
 
-  // Await aggregate summary, persisted directory, and calibrations completion
-  await Promise.all([summaryPromise, obsListPromise, calPromise]);
+  // Await aggregate summary, persisted directory, datasets, official records & calibrations completion
+  await Promise.all([summaryPromise, obsListPromise, calPromise, datasetsPromise, officialPromise]);
+
+  // If the hardcoded default observation ID wasn't seeded in MasterDB (404) and the user
+  // did not explicitly ask for it, automatically select the newest persisted MasterDB record.
+  if (!hasExplicitTarget && !g1Success && data.group1 && data.group1.http_status === 404) {
+    const fallbackId =
+      (Array.isArray(data.persisted_observations) && data.persisted_observations[0] && data.persisted_observations[0].observation_id)
+      || (data.summary && data.summary.latest_record && data.summary.latest_record.observation_id)
+      || null;
+    if (fallbackId && fallbackId !== currentObservationId) {
+      currentObservationId = fallbackId;
+      data.observation_id = fallbackId;
+      const selectEl = document.getElementById("headerObservationSelect");
+      if (selectEl && Array.from(selectEl.options || []).some(o => o.value === fallbackId)) {
+        selectEl.value = fallbackId;
+      }
+      try {
+        const fallbackRes = await _retrieveSingleObservation(fallbackId);
+        g1Success = fallbackRes.ok;
+      } catch (_) {}
+    }
+  }
 
   // STEP 2: Scientific Context & Decision Resolve (Fail-Closed)
   let g2Ruling = "ABSTAIN";
@@ -1193,11 +1265,16 @@ function renderDashboard(data) {
   // 5. View 4: Review & Decisions
   renderDecisions(data);
 
-  // 6. View 5: History & Evidence
+  // 6. View 5: History & Evidence + MasterDB Ledger
   renderHistoryEvidence(data);
 
   // 7. Live Field Equipment Calibration Registry
   renderFieldCalibrationPanel(data);
+
+  // 8. Statutory Review Queue (Forest Officer & Audit table)
+  if (typeof renderReviewQueue === "function") {
+    try { renderReviewQueue(); } catch (_) {}
+  }
 
   if (window.VanaI18n) {
     window.VanaI18n.applyDomTranslations(document);
@@ -1233,15 +1310,16 @@ function renderKPIs(data) {
     }
   }
 
-  // Location summary counts
+  // Location summary counts (dynamic from MasterDB coverage)
+  const dynCov = computeDynamicRegionCoverage(data);
   const kpiMonitored = document.getElementById("kpiLocationsMonitored");
-  if (kpiMonitored) kpiMonitored.textContent = "6";
+  if (kpiMonitored) kpiMonitored.textContent = String(dynCov.totalZones);
 
   const kpiObs = document.getElementById("kpiObsVal");
-  if (kpiObs) kpiObs.textContent = g1Ok ? "1" : "0";
+  if (kpiObs) kpiObs.textContent = String(dynCov.totalPersisted || (g1Ok ? 1 : 0));
 
   const kpiAwaiting = document.getElementById("kpiAwaitingInfo");
-  if (kpiAwaiting) kpiAwaiting.textContent = "5";
+  if (kpiAwaiting) kpiAwaiting.textContent = String(dynCov.pendingZones);
 
   // Card 4: Latest Verified Observation value
   const kpiLatestObs = document.getElementById("kpiLatestObs");
@@ -1251,7 +1329,8 @@ function renderKPIs(data) {
       kpiLatestObs.textContent = `${data.group3.measurement} ${data.group3.unit || ""}`.trim();
       kpiLatestObs.style.color = "var(--color-primary)";
       if (kpiLatestObsSub) {
-        kpiLatestObsSub.textContent = `${data.group3.observation_type || "Precipitation"} · Thane Creek`;
+        const zoneLabel = (g1 && g1.zone_name) || "Thane Creek";
+        kpiLatestObsSub.textContent = `${data.group3.observation_type || "Precipitation"} · ${zoneLabel}`;
       }
     } else {
       kpiLatestObs.textContent = tVana("common.unavailable", null, "Unavailable");
@@ -1263,7 +1342,7 @@ function renderKPIs(data) {
   }
 
   const kpiReviews = document.getElementById("kpiReviewsRequired");
-  if (kpiReviews) kpiReviews.textContent = "1";
+  if (kpiReviews) kpiReviews.textContent = String(dynCov.totalPersisted || (g1Ok ? 1 : 0));
 
   // Dynamic Top 5 KPI cards from genuine MasterDB summary
   const summary = data.summary || {};
@@ -1570,7 +1649,9 @@ function renderFieldCalibrationPanel(data) {
   if (!bodyEl) return;
 
   const calData = data && data.calibrations;
-  const list = calData && Array.isArray(calData.calibrations) ? calData.calibrations : [];
+  const list = calData && Array.isArray(calData.calibrations)
+    ? calData.calibrations
+    : (calData && Array.isArray(calData.sensors) ? calData.sensors : []);
 
   if (list.length === 0) {
     if (pillEl) {
@@ -1589,7 +1670,10 @@ function renderFieldCalibrationPanel(data) {
     return;
   }
 
-  const verifiedCount = list.filter(c => String(c.status || "").toUpperCase() === "VALID").length;
+  const verifiedCount = list.filter(c => {
+    const s = String(c.status || "").toUpperCase();
+    return s === "VALID" || s === "VERIFIED" || s === "CALIBRATED";
+  }).length;
   if (pillEl) {
     pillEl.textContent = verifiedCount > 0 ? `${verifiedCount} Verified` : "NOT_VERIFIED";
     pillEl.className = verifiedCount > 0 ? "status-pill active" : "status-pill waiting";
@@ -1597,8 +1681,9 @@ function renderFieldCalibrationPanel(data) {
 
   bodyEl.innerHTML = list.map(item => {
     const st = String(item.status || "NOT_VERIFIED").toUpperCase();
-    const isValid = st === "VALID" || st === "CALIBRATED";
-    const hashShort = item.calibration_cert_sha256 ? `${String(item.calibration_cert_sha256).slice(0, 10)}...` : "No cert hash";
+    const isValid = st === "VALID" || st === "VERIFIED" || st === "CALIBRATED";
+    const rawCert = item.calibration_cert_sha256 || item.cert_sha256;
+    const hashShort = rawCert ? `${String(rawCert).slice(0, 10)}...` : "No cert hash";
     return `
       <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:rgba(0,0,0,0.2);border:1px solid var(--border-light);border-radius:6px;">
         <div>
@@ -1944,15 +2029,19 @@ function recordRetrievedObservation(data) {
     displayDate = formatVanaUtcDateTime(g3.observation_timestamp) || "Not available";
   }
 
-  let locName = "Thane Creek";
+  const g1 = data.group1 || {};
+  let locName = g1.zone_name || "Thane Creek";
   const matchedZone = Object.values(REGIONAL_ZONES).find(z => z.id === data.observation_id);
   if (matchedZone) {
     locName = matchedZone.name;
   }
 
+  const existing = sessionRetrievedObservations.get(data.observation_id) || {};
   sessionRetrievedObservations.set(data.observation_id, {
     observation_id: data.observation_id,
-    location_name: locName,
+    zone_id: existing.zone_id || g1.zone_id || null,
+    region: existing.region || null,
+    location_name: existing.location_name || locName,
     observation_type: obsType.toLowerCase(),
     display_type: displayType,
     measurement: meas,
@@ -1961,7 +2050,11 @@ function recordRetrievedObservation(data) {
     display_date: displayDate,
     source: g3.source_identity || "Group 1 MasterDB",
     canonical_record_id: data.canonical_record_id || null,
-    quality_state: g3.quality_state || "CAPTURED"
+    quality_state: g3.quality_state || "CAPTURED",
+    calibration_state: g3.calibration_state || existing.calibration_state || "NOT_VERIFIED",
+    synthetic_state: g3.synthetic_state || existing.synthetic_state || "CONTROLLED",
+    raw_artifact: g3.raw_artifact || existing.raw_artifact || null,
+    checksum_sha256: g3.sha256 || existing.checksum_sha256 || null
   });
 }
 // Alias for backwards compatibility
@@ -3432,8 +3525,76 @@ function renderHistoryEvidence(data) {
   // Provenance Rail
   renderLineageRail(data);
 
+  // MasterDB Persisted Observations & Datasets Ledger
+  renderMasterDBLedger(data);
+
   // Replay Diff Table
   renderReplayDiff(data);
+}
+
+function renderMasterDBLedger(data) {
+  const tbody = document.getElementById("masterdbObsTableBody");
+  const badge = document.getElementById("masterdbLedgerCountBadge");
+  const dsSummaryEl = document.getElementById("masterdbDatasetsSummary");
+  if (!tbody) return;
+
+  const list = (data && Array.isArray(data.persisted_observations) && data.persisted_observations.length > 0)
+    ? data.persisted_observations
+    : Array.from(sessionRetrievedObservations.values());
+
+  if (badge) {
+    badge.textContent = `${list.length} Record${list.length === 1 ? "" : "s"}`;
+    badge.className = list.length > 0 ? "status-pill active" : "status-pill neutral";
+  }
+
+  if (dsSummaryEl) {
+    const dsCount = data && data.datasets && Array.isArray(data.datasets.datasets) ? data.datasets.datasets.length : 0;
+    const offCount = data && data.official_records && Array.isArray(data.official_records.records) ? data.official_records.records.length : 0;
+    if (dsCount > 0 || offCount > 0) {
+      dsSummaryEl.textContent = `MasterDB live ledger: ${list.length} observation(s) · ${dsCount} registered dataset(s) · ${offCount} official record(s).`;
+    }
+  }
+
+  if (list.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="7" style="text-align:center;padding:16px 12px;color:var(--text-muted);">
+          No persisted observations found in MasterDB. Submit an observation or click Refresh Ledger.
+        </td>
+      </tr>
+    `;
+    return;
+  }
+
+  tbody.innerHTML = list.map(item => {
+    const obsId = item.observation_id || "";
+    const zoneLabel = item.location_name || item.region || item.zone_id || "Thane Creek";
+    const param = item.display_type || item.observation_type || "observation";
+    const measVal = (item.measurement !== null && item.measurement !== undefined) ? item.measurement : "--";
+    const unitStr = item.unit ? ` ${item.unit}` : "";
+    const calState = item.calibration_state || "NOT_VERIFIED";
+    const qualState = item.quality_state || item.quality_status || "CAPTURED";
+    const tsRaw = item.observation_timestamp || item.observed_at || item.timestamp;
+    const tsDisp = tsRaw ? (formatVanaUtcDateTime(tsRaw) || String(tsRaw)) : "Not available";
+    return `
+      <tr>
+        <td class="mono" style="font-weight:600;color:var(--text-main);">
+          ${escapeHtml(obsId)}
+          ${obsId === currentObservationId ? '<span class="status-pill active" style="font-size:9.5px;margin-left:6px;padding:1px 6px;">Active</span>' : ''}
+        </td>
+        <td>${escapeHtml(zoneLabel)}</td>
+        <td><span style="font-weight:600;">${escapeHtml(param)}</span> · <span class="mono">${escapeHtml(measVal)}${escapeHtml(unitStr)}</span></td>
+        <td><span class="status-pill neutral" style="font-size:10.5px;">${escapeHtml(calState)}</span></td>
+        <td><span class="status-pill active" style="font-size:10.5px;">${escapeHtml(qualState)}</span></td>
+        <td class="mono" style="font-size:11px;">${escapeHtml(tsDisp)}</td>
+        <td style="text-align:right;">
+          <button type="button" class="btn-header" style="padding:3px 9px;font-size:11px;" onclick="fetchLive('${escapeHtml(obsId)}')">
+            Inspect
+          </button>
+        </td>
+      </tr>
+    `;
+  }).join("");
 }
 
 function renderLineageRail(data) {
@@ -4415,13 +4576,26 @@ async function loadOfficialForestCover() {
   }
 
   const g1Datasets = (window.VANA_CONFIG && window.VANA_CONFIG.G1_DATASETS) || "/proxy/g1/datasets";
+  const g1Official = (window.VANA_CONFIG && window.VANA_CONFIG.G1_OFFICIAL) || "/proxy/g1/official";
   const url = `${g1Datasets}/${OFFICIAL_DATASET_ID}/forest-cover`;
 
   try {
-    const res = await vanaFetch(url, { headers: { "Accept": "application/json" } });
+    let res = await vanaFetch(url, { headers: { "Accept": "application/json" } });
+    if (!res.ok) {
+      res = await vanaFetch(`${g1Official}/forest-cover`, { headers: { "Accept": "application/json" } });
+    }
     if (res.ok) {
       const json = await res.json();
-      const records = Array.isArray(json.records) ? json.records : [];
+      let records = Array.isArray(json.records) ? json.records : [];
+      if (records.length === 0) {
+        try {
+          const allRes = await vanaFetch(`${g1Official}/forest-cover`, { headers: { "Accept": "application/json" } });
+          if (allRes.ok) {
+            const allJson = await allRes.json();
+            if (Array.isArray(allJson.records)) records = allJson.records;
+          }
+        } catch (_) {}
+      }
       renderOfficialForestCover(records, json.dataset_id || OFFICIAL_DATASET_ID, true, null);
       if (badge) {
         if (records.length > 0) {
@@ -5820,6 +5994,41 @@ function loadSampleObsPayload(sampleType) {
   syncJsonToForm();
 }
 
+function _recordAcceptedObservationLocally(payload, body) {
+  const obsId = (body && body.observation_id) || (payload && payload.observation_id);
+  if (!obsId) return;
+  const obsType = (payload && (payload.observation_type || payload.parameter)) || "observation";
+  const displayType = obsType.charAt(0).toUpperCase() + obsType.slice(1).replace(/_/g, " ");
+  const zoneKey = payload && payload.survey_id && payload.zone_id ? `${payload.survey_id}-${payload.zone_id}` : "TC-Z03";
+  const matchedZone = Object.values(REGIONAL_ZONES).find(z => (z.id || "").startsWith(zoneKey));
+  const locName = (matchedZone && matchedZone.name) || zoneKey;
+  const ts = (payload && (payload.observation_timestamp || payload.timestamp)) || null;
+  const recordObj = {
+    observation_id: obsId,
+    canonical_record_id: (body && body.canonical_record_id) || null,
+    zone_id: zoneKey,
+    location_name: locName,
+    observation_type: obsType.toLowerCase(),
+    display_type: displayType,
+    measurement: (payload && payload.measurement !== undefined && payload.measurement !== null) ? payload.measurement : "--",
+    unit: (payload && payload.unit) || "",
+    timestamp: ts,
+    observed_at: ts,
+    observation_timestamp: ts,
+    display_date: ts ? (formatVanaUtcDateTime(ts) || ts) : "Not available",
+    source: (payload && payload.source_identity) || "Group 1 MasterDB",
+    quality_state: (payload && payload.quality_state) || "CAPTURED",
+    calibration_state: (payload && payload.calibration_state) || "NOT_VERIFIED",
+    synthetic_state: (payload && payload.synthetic_state) || "CONTROLLED",
+    raw_artifact: (payload && payload.raw_artifact) || null
+  };
+  sessionRetrievedObservations.set(obsId, recordObj);
+  if (currentRuntimeData) {
+    const existing = Array.isArray(currentRuntimeData.persisted_observations) ? currentRuntimeData.persisted_observations : [];
+    currentRuntimeData.persisted_observations = [recordObj, ...existing.filter(r => r && r.observation_id !== obsId)];
+  }
+}
+
 async function submitObservationPayload() {
   const textarea = document.getElementById("obsPayloadTextarea");
   const keyInput = document.getElementById("obsIdempotencyKey");
@@ -5960,6 +6169,14 @@ async function submitObservationPayload() {
           </button>
         </div>
       `;
+      if (typeof _recordAcceptedObservationLocally === "function") {
+        _recordAcceptedObservationLocally(payload, body);
+      }
+      if (typeof fetchLive === "function" && (document.getElementById("masterdbObsTableBody") || document.getElementById("monitoringTableBody"))) {
+        try {
+          await fetchLive(body.observation_id || payload.observation_id);
+        } catch (_) {}
+      }
     } else if (res.status === 200 && body.status === "IDEMPOTENT_REPLAY") {
       resultBox.style.background = "var(--status-warn-bg)";
       resultBox.style.border = "1px solid var(--status-warn-border)";
@@ -5975,6 +6192,14 @@ async function submitObservationPayload() {
           </button>
         </div>
       `;
+      if (typeof _recordAcceptedObservationLocally === "function") {
+        _recordAcceptedObservationLocally(payload, body);
+      }
+      if (typeof fetchLive === "function" && (document.getElementById("masterdbObsTableBody") || document.getElementById("monitoringTableBody"))) {
+        try {
+          await fetchLive(body.observation_id || payload.observation_id);
+        } catch (_) {}
+      }
     } else if (res.status === 409) {
       resultBox.style.background = "var(--status-critical-bg)";
       resultBox.style.border = "1px solid var(--status-critical-border)";
@@ -6295,21 +6520,28 @@ function renderReviewQueue() {
   if (!tbody) return;
 
   const records = [];
-  if (currentRuntimeData && currentRuntimeData.observation) {
-    records.push(currentRuntimeData.observation);
-  }
+  const seenIds = new Set();
+  const addRec = (rec) => {
+    if (!rec || !rec.observation_id || seenIds.has(rec.observation_id)) return;
+    seenIds.add(rec.observation_id);
+    records.push(rec);
+  };
 
-  // Also include any retrieved records cached
+  if (currentRuntimeData && Array.isArray(currentRuntimeData.persisted_observations)) {
+    currentRuntimeData.persisted_observations.forEach(addRec);
+  }
+  if (typeof sessionRetrievedObservations !== "undefined" && sessionRetrievedObservations instanceof Map) {
+    Array.from(sessionRetrievedObservations.values()).forEach(addRec);
+  }
+  if (currentRuntimeData && currentRuntimeData.observation) {
+    addRec(currentRuntimeData.observation);
+  }
   if (window.retrievedObservationsStore) {
-    Object.values(window.retrievedObservationsStore).forEach(rec => {
-      if (!records.some(r => r.observation_id === rec.observation_id)) {
-        records.push(rec);
-      }
-    });
+    Object.values(window.retrievedObservationsStore).forEach(addRec);
   }
 
   if (countBadge) {
-    countBadge.textContent = `${records.length} Record${records.length > 1 ? 's' : ''} In Ledger`;
+    countBadge.textContent = `${records.length} Record${records.length === 1 ? "" : "s"} In Ledger`;
   }
 
   if (records.length === 0) {
@@ -6330,30 +6562,33 @@ function renderReviewQueue() {
 
   tbody.innerHTML = records.map(rec => {
     const isCurrent = rec.observation_id === currentObservationId;
-    const ruling = (currentRuntimeData && currentRuntimeData.sanskar && currentRuntimeData.sanskar.effective_ruling) || "ABSTAIN";
+    const ruling = (currentRuntimeData && currentRuntimeData.group4 && currentRuntimeData.group4.ruling)
+      || (currentRuntimeData && currentRuntimeData.sanskar && currentRuntimeData.sanskar.effective_ruling)
+      || "ABSTAIN";
     const rulingClass = ruling === "ALLOW" ? "active" : "paused";
     const calib = rec.calibration_state || "NOT_VERIFIED";
-    const val = rec.measurement !== undefined ? `${rec.measurement} ${rec.unit || ''}` : "N/A";
-    const zone = rec.zone_id ? `${rec.survey_id || ''}-${rec.zone_id}` : "TC-Z03";
-    const ts = rec.observation_timestamp ? rec.observation_timestamp.slice(0, 19).replace('T', ' ') : "2026-08-25 10:00";
+    const val = (rec.measurement !== undefined && rec.measurement !== null) ? `${rec.measurement} ${rec.unit || ""}`.trim() : "N/A";
+    const zone = rec.location_name || rec.zone_id || (rec.survey_id ? `${rec.survey_id}-${rec.zone_id || ""}` : "TC-Z03");
+    const rawTs = rec.observation_timestamp || rec.observed_at || rec.timestamp || "";
+    const ts = rawTs ? String(rawTs).slice(0, 19).replace("T", " ") : "Not available";
 
     return `
       <tr style="border-bottom:1px solid var(--border-light);background:${isCurrent ? 'rgba(32,214,107,0.06)' : 'transparent'};">
         <td style="padding:10px 14px;font-family:var(--font-mono);font-weight:600;color:var(--text-main);">
-          ${rec.observation_id}
+          ${escapeHtml(rec.observation_id)}
           ${isCurrent ? '<span style="font-size:10px;color:var(--brand);margin-left:6px;">● Active</span>' : ''}
         </td>
-        <td style="padding:10px 14px;">${zone}</td>
-        <td style="padding:10px 14px;">${rec.observation_type || 'canopy_height'} (${val})</td>
-        <td style="padding:10px 14px;font-family:var(--font-mono);font-size:11px;">${ts}</td>
+        <td style="padding:10px 14px;">${escapeHtml(zone)}</td>
+        <td style="padding:10px 14px;">${escapeHtml(rec.display_type || rec.observation_type || 'observation')} (${escapeHtml(val)})</td>
+        <td style="padding:10px 14px;font-family:var(--font-mono);font-size:11px;">${escapeHtml(ts)}</td>
         <td style="padding:10px 14px;">
-          <span class="status-pill neutral" style="font-size:10.5px;">${calib}</span>
+          <span class="status-pill neutral" style="font-size:10.5px;">${escapeHtml(calib)}</span>
         </td>
         <td style="padding:10px 14px;">
-          <span class="status-pill ${rulingClass}" style="font-size:10.5px;">${ruling}</span>
+          <span class="status-pill ${rulingClass}" style="font-size:10.5px;">${escapeHtml(ruling)}</span>
         </td>
         <td style="padding:10px 14px;text-align:right;">
-          <button type="button" class="btn-header" style="padding:3px 8px;font-size:11px;" onclick="selectReviewObservation('${rec.observation_id}')">
+          <button type="button" class="btn-header" style="padding:3px 8px;font-size:11px;" onclick="selectReviewObservation('${escapeHtml(rec.observation_id)}')">
             Inspect &amp; Audit
           </button>
         </td>

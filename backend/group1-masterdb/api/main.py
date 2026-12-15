@@ -285,10 +285,11 @@ def get_dashboard_summary():
             
             # 2. Latest active observation record
             try:
-                obs_rows = cur.execute("""
+                lat_lon_expr = "ST_Y(g.geom) AS lat, ST_X(g.geom) AS lon" if conn.is_postgres else "g.lat, g.lon"
+                obs_rows = cur.execute(f"""
                     SELECT o.observation_id, o.canonical_record_id, o.quality_status, o.observed_at,
                            o.observation_type, o.species, o.provenance_reference,
-                           g.place_name, g.lat, g.lon
+                           g.place_name, {lat_lon_expr}
                     FROM observation o
                     LEFT JOIN geo_location g ON o.geo_id = g.geo_id
                     ORDER BY o.observed_at DESC LIMIT 1
@@ -468,8 +469,9 @@ def get_dashboard_summary():
 
         if obs_table_exists:
             try:
-                reg_rows = cur.execute("""
-                    SELECT o.observation_id, o.synthetic_state, g.place_name, g.lat, g.lon
+                lat_lon_expr = "ST_Y(g.geom) AS lat, ST_X(g.geom) AS lon" if conn.is_postgres else "g.lat, g.lon"
+                reg_rows = cur.execute(f"""
+                    SELECT o.observation_id, o.synthetic_state, g.place_name, {lat_lon_expr}
                     FROM observation o
                     LEFT JOIN geo_location g ON o.geo_id = g.geo_id
                 """).fetchall()
@@ -566,7 +568,19 @@ def get_dashboard_summary():
     finally:
         conn.close()
 
+def _table_exists(conn, table_name: str) -> bool:
+    cur = conn.cursor()
+    row = cur.execute(
+        "SELECT count(*) FROM information_schema.tables WHERE table_name = ?"
+        if conn.is_postgres else
+        "SELECT count(*) FROM sqlite_master WHERE type='table' AND name = ?",
+        (table_name,),
+    ).fetchone()
+    return bool(row and row[0] > 0)
+
+
 @app.post("/official/forest-cover", status_code=201)
+@app.post("/api/v1/official/forest-cover", status_code=201)
 def ingest_official_forest_cover(
     request: OfficialForestCoverRequest,
     idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
@@ -577,25 +591,171 @@ def ingest_official_forest_cover(
     errors = validate_official_record(payload)
     if errors:
         raise HTTPException(status_code=400, detail=errors)
-    result = persist_official_forest_cover(payload, idempotency_key=idempotency_key)
+    try:
+        result = persist_official_forest_cover(payload, idempotency_key=idempotency_key)
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"MasterDB persistence unavailable: {exc}") from exc
     return JSONResponse(status_code=result["http_status"], content=result)
 
 
+@app.get("/official")
+@app.get("/official/forest-cover")
+@app.get("/official/records")
+@app.get("/official-records")
+@app.get("/api/v1/official")
+@app.get("/api/v1/official/forest-cover")
+@app.get("/api/v1/official/records")
+def list_all_official_records(dataset_id: Optional[str] = None, state: Optional[str] = None):
+    """List persisted official statutory forest-cover records from MasterDB."""
+    trace_id = _trace_id()
+    try:
+        records = list_official_forest_cover(dataset_id.strip() if dataset_id and dataset_id.strip() else None)
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"MasterDB official records query failed: {exc}") from exc
+    if state and state.strip():
+        target_state = state.strip().lower()
+        records = [r for r in records if str(r.get("state") or "").strip().lower() == target_state]
+    return {"trace_id": trace_id, "count": len(records), "records": records}
+
+
 @app.get("/official/forest-cover/{record_id}")
+@app.get("/api/v1/official/forest-cover/{record_id}")
 def get_official_forest_cover(record_id: str):
-    record = retrieve_official_forest_cover(record_id)
+    try:
+        record = retrieve_official_forest_cover(record_id)
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"MasterDB official record lookup failed: {exc}") from exc
     if record is None:
         raise HTTPException(status_code=404, detail="Official forest-cover record was not found")
     return record
 
 
+@app.get("/datasets")
+@app.get("/api/v1/datasets")
+def list_datasets():
+    """List registered datasets and real record counts in MasterDB."""
+    trace_id = _trace_id()
+    conn = get_connection()
+    try:
+        if not _table_exists(conn, "dataset"):
+            return {"trace_id": trace_id, "count": 0, "datasets": []}
+        has_obs = _table_exists(conn, "observation")
+        has_fc = _table_exists(conn, "official_forest_cover_record")
+        obs_sub = "(SELECT COUNT(*) FROM observation o WHERE o.dataset_id = d.dataset_id)" if has_obs else "0"
+        fc_sub = "(SELECT COUNT(*) FROM official_forest_cover_record f WHERE f.dataset_id = d.dataset_id)" if has_fc else "0"
+        rows = conn.execute(
+            f"""
+            SELECT
+                d.dataset_id,
+                d.dataset_name,
+                d.source_id,
+                s.source_type,
+                s.title,
+                s.publisher,
+                s.url,
+                d.methodology,
+                d.schema_version,
+                d.status,
+                d.created_at,
+                {obs_sub} AS observation_count,
+                {fc_sub} AS official_record_count
+            FROM dataset d
+            LEFT JOIN source s ON s.source_id = d.source_id
+            ORDER BY d.created_at DESC, d.dataset_id ASC
+            """
+        ).fetchall()
+        datasets = [
+            {
+                "dataset_id": r[0],
+                "dataset_name": r[1],
+                "source_id": r[2],
+                "source_type": r[3],
+                "source_name": r[4],
+                "publisher": r[5],
+                "source_url": r[6],
+                "methodology": r[7],
+                "schema_version": r[8],
+                "status": r[9],
+                "created_at": str(r[10]) if r[10] is not None else None,
+                "observation_count": int(r[11] or 0),
+                "official_record_count": int(r[12] or 0),
+            }
+            for r in rows
+        ]
+        return {"trace_id": trace_id, "count": len(datasets), "datasets": datasets}
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"MasterDB datasets query failed: {exc}") from exc
+    finally:
+        conn.close()
+
+
+@app.get("/datasets/{dataset_id}")
+@app.get("/api/v1/datasets/{dataset_id}")
+def get_dataset_detail(dataset_id: str):
+    """Retrieve dataset metadata and linked official forest-cover records from MasterDB."""
+    trace_id = _trace_id()
+    conn = get_connection()
+    try:
+        if not _table_exists(conn, "dataset"):
+            raise HTTPException(status_code=404, detail=f"Dataset '{dataset_id}' was not found")
+        has_obs = _table_exists(conn, "observation")
+        obs_cnt = 0
+        row = conn.execute(
+            """
+            SELECT d.dataset_id, d.dataset_name, d.source_id, s.source_type, s.title, s.publisher, s.url,
+                   d.methodology, d.schema_version, d.status, d.created_at
+            FROM dataset d
+            LEFT JOIN source s ON s.source_id = d.source_id
+            WHERE d.dataset_id = ?
+            """,
+            (dataset_id,),
+        ).fetchone()
+        if row and has_obs:
+            obs_cnt = int(conn.execute("SELECT COUNT(*) FROM observation WHERE dataset_id = ?", (dataset_id,)).fetchone()[0])
+    finally:
+        conn.close()
+
+    records = list_official_forest_cover(dataset_id)
+    if not row and not records:
+        raise HTTPException(status_code=404, detail=f"Dataset '{dataset_id}' was not found")
+
+    return {
+        "trace_id": trace_id,
+        "dataset_id": row[0] if row else dataset_id,
+        "dataset_name": row[1] if row else (records[0].get("dataset_name") if records else dataset_id),
+        "source_id": row[2] if row else (records[0].get("source", {}).get("source_id") if records else None),
+        "source_type": row[3] if row else "GOVERNMENT_DATASET",
+        "source_name": row[4] if row else (records[0].get("source", {}).get("source_name") if records else None),
+        "publisher": row[5] if row else (records[0].get("source", {}).get("publisher") if records else None),
+        "source_url": row[6] if row else (records[0].get("source", {}).get("source_url") if records else None),
+        "methodology": row[7] if row else None,
+        "schema_version": row[8] if row else None,
+        "status": row[9] if row else "REGISTERED",
+        "created_at": str(row[10]) if (row and row[10] is not None) else None,
+        "observation_count": obs_cnt,
+        "official_record_count": len(records),
+        "records": records,
+    }
+
+
 @app.get("/datasets/{dataset_id}/forest-cover")
+@app.get("/api/v1/datasets/{dataset_id}/forest-cover")
 def get_dataset_forest_cover(dataset_id: str):
-    return {"dataset_id": dataset_id, "records": list_official_forest_cover(dataset_id)}
+    try:
+        records = list_official_forest_cover(dataset_id)
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"MasterDB dataset forest-cover query failed: {exc}") from exc
+    return {"dataset_id": dataset_id, "count": len(records), "records": records}
 
 
 @app.post(
     "/observations",
+    response_model=IngestionResponse,
+    responses={400: {"model": ErrorResponse}},
+    status_code=201,
+)
+@app.post(
+    "/api/v1/observations",
     response_model=IngestionResponse,
     responses={400: {"model": ErrorResponse}},
     status_code=201,
@@ -607,6 +767,17 @@ def ingest_observation(
 ):
     verify_write_auth(authorization, allowed_roles=("FIELD_AGENT", "ADMIN"))
     trace_id = _trace_id()
+
+    if not isinstance(observation, dict):
+        return JSONResponse(
+            status_code=400,
+            content={
+                "trace_id": trace_id,
+                "status": "REJECTED",
+                "message": "Observation payload must be a JSON object.",
+                "errors": ["Payload must be a JSON object."],
+            },
+        )
 
     payload = observation
 
@@ -625,10 +796,16 @@ def ingest_observation(
 
     key = idempotency_key or payload.get("idempotency_key")
 
-    result = persist_observation(
-        payload,
-        idempotency_key=key,
-    )
+    try:
+        result = persist_observation(
+            payload,
+            idempotency_key=key,
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=f"MasterDB persistence error: {exc}",
+        ) from exc
 
 
     status = result["status"]
@@ -700,10 +877,21 @@ def ingest_observation(
     response_model=RetrievalResponse,
     responses={404: {"model": ErrorResponse}},
 )
+@app.get(
+    "/api/v1/observations/{observation_id}",
+    response_model=RetrievalResponse,
+    responses={404: {"model": ErrorResponse}},
+)
 def retrieve_observation(observation_id: str):
     trace_id = _trace_id()
 
-    observation = retrieve_persisted_observation(observation_id)
+    try:
+        observation = retrieve_persisted_observation(observation_id)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=f"MasterDB retrieval error: {exc}",
+        ) from exc
 
     if observation is None:
         return JSONResponse(
@@ -725,6 +913,7 @@ def retrieve_observation(observation_id: str):
 
 
 @app.get("/observations")
+@app.get("/api/v1/observations")
 def list_observations(zone_id: Optional[str] = None, region: Optional[str] = None, limit: int = 50):
     """Read-only collection query returning persisted MasterDB observations ordered most-recent first."""
     safe_limit = max(1, min(int(limit), 200))
@@ -732,15 +921,11 @@ def list_observations(zone_id: Optional[str] = None, region: Optional[str] = Non
     conn = get_connection()
     try:
         cur = conn.cursor()
-        obs_exists = cur.execute(
-            "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='observation'"
-            if not conn.is_postgres else
-            "SELECT count(*) FROM information_schema.tables WHERE table_name = 'observation'"
-        ).fetchone()[0] > 0
-        if not obs_exists:
+        if not _table_exists(conn, "observation"):
             return {"trace_id": trace_id, "count": 0, "observations": []}
 
-        rows = cur.execute("""
+        lat_lon_expr = "ST_Y(g.geom) AS lat, ST_X(g.geom) AS lon" if conn.is_postgres else "g.lat, g.lon"
+        rows = cur.execute(f"""
             SELECT
                 o.observation_id,
                 o.canonical_record_id,
@@ -751,8 +936,7 @@ def list_observations(zone_id: Optional[str] = None, region: Optional[str] = Non
                 o.synthetic_state,
                 o.provenance_reference,
                 g.place_name,
-                g.lat,
-                g.lon,
+                {lat_lon_expr},
                 f.device_id,
                 f.calibration_status,
                 (SELECT m.value FROM measurement m WHERE m.observation_id = o.observation_id ORDER BY m.measurement_id LIMIT 1) AS meas_val,
@@ -801,11 +985,14 @@ def list_observations(zone_id: Optional[str] = None, region: Optional[str] = Non
                 "checksum_sha256": r[17],
             })
         return {"trace_id": trace_id, "count": len(items), "observations": items}
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"MasterDB observation query failed: {exc}") from exc
     finally:
         conn.close()
 
 
 @app.post("/observations/batch", status_code=201)
+@app.post("/api/v1/observations/batch", status_code=201)
 def ingest_observation_batch(
     batch_request: dict,
     idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
@@ -849,7 +1036,19 @@ def ingest_observation_batch(
             continue
 
         rec_key = rec.get("idempotency_key") or (f"{batch_key}-{idx}" if batch_key else None)
-        res = persist_observation(rec, idempotency_key=rec_key)
+        try:
+            res = persist_observation(rec, idempotency_key=rec_key)
+        except Exception as exc:
+            rejected_count += 1
+            results.append({
+                "index": idx,
+                "observation_id": obs_id,
+                "canonical_record_id": None,
+                "status": "ERROR",
+                "http_status": 503,
+                "errors": [f"MasterDB persistence error: {exc}"],
+            })
+            continue
         st = res.get("status")
         if st == "ACCEPTED":
             accepted_count += 1

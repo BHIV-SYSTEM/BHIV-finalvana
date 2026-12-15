@@ -119,18 +119,19 @@ def initialize_database() -> None:
             conn.raw_conn.executescript(official_migration.read_text(encoding="utf-8"))
             gov_migration = ROOT / "migrations" / "0009_governance_decision_records_sqlite.sql"
             conn.raw_conn.executescript(gov_migration.read_text(encoding="utf-8"))
-            try:
-                conn.execute("ALTER TABLE observation ADD COLUMN provenance_reference TEXT;")
-            except Exception:
-                pass
-            try:
-                conn.execute("ALTER TABLE observation ADD COLUMN contract_version TEXT DEFAULT '2.2';")
-            except Exception:
-                pass
-            try:
-                conn.execute("ALTER TABLE observation ADD COLUMN source_timestamp TEXT;")
-            except Exception:
-                pass
+            for alter_stmt in (
+                "ALTER TABLE observation ADD COLUMN canonical_record_id TEXT;",
+                "ALTER TABLE observation ADD COLUMN is_synthetic INTEGER NOT NULL DEFAULT 0;",
+                "ALTER TABLE observation ADD COLUMN synthetic_state TEXT NOT NULL DEFAULT 'UNKNOWN';",
+                "ALTER TABLE observation ADD COLUMN provenance_reference TEXT;",
+                "ALTER TABLE observation ADD COLUMN contract_version TEXT DEFAULT '2.2';",
+                "ALTER TABLE observation ADD COLUMN source_timestamp TEXT;",
+                "ALTER TABLE idempotency_record ADD COLUMN canonical_record_id TEXT;",
+            ):
+                try:
+                    conn.execute(alter_stmt)
+                except Exception:
+                    pass
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS sensor_calibration_registry (
                     device_id TEXT PRIMARY KEY,
@@ -161,12 +162,13 @@ def initialize_database() -> None:
             """)
             conn.commit()
         else:
+            pg_migrations = [
+                f for f in sorted((ROOT / "migrations").glob("[0-9]*.sql"))
+                if not f.name.endswith("_sqlite.sql")
+            ]
             with conn.raw_conn.cursor() as cursor:
-                cursor.execute(sql)
-                gov_migration = ROOT / "migrations" / "0009_governance_decision_records.sql"
-                cursor.execute(gov_migration.read_text(encoding="utf-8"))
-                phase4_migration = ROOT / "migrations" / "0010_phase1_3_hardening.sql"
-                cursor.execute(phase4_migration.read_text(encoding="utf-8"))
+                for mf in pg_migrations:
+                    cursor.execute(mf.read_text(encoding="utf-8").lstrip("\ufeff"))
             conn.commit()
     except Exception:
         conn.rollback()

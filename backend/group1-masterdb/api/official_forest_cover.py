@@ -146,9 +146,25 @@ def persist_official_forest_cover(payload: dict[str, Any], idempotency_key: str 
         conn.close()
 
 
+def _table_exists(conn, table_name: str) -> bool:
+    if conn.is_postgres:
+        row = conn.execute(
+            "SELECT count(*) FROM information_schema.tables WHERE table_name = ?",
+            (table_name,),
+        ).fetchone()
+    else:
+        row = conn.execute(
+            "SELECT count(*) FROM sqlite_master WHERE type='table' AND name = ?",
+            (table_name,),
+        ).fetchone()
+    return bool(row and row[0] > 0)
+
+
 def retrieve_official_forest_cover(record_id: str):
     conn = get_connection()
     try:
+        if not _table_exists(conn, "official_forest_cover_record"):
+            return None
         row = conn.execute(
             """
             SELECT r.record_id, r.dataset_id, d.dataset_name, s.source_id, s.title, s.publisher, s.url,
@@ -170,23 +186,40 @@ def retrieve_official_forest_cover(record_id: str):
         conn.close()
 
 
-def list_official_forest_cover(dataset_id: str):
+def list_official_forest_cover(dataset_id: str | None = None):
     conn = get_connection()
     try:
-        rows = conn.execute(
-                 """
-                 SELECT r.record_id, r.dataset_id, d.dataset_name, s.source_id, s.title, s.publisher, s.url,
-                     s.retrieved_at, r.source_record_id, r.assessment_year, r.geography_level, r.state,
-                     r.district, r.boundary_reference, r.forest_cover_area, r.forest_cover_percentage,
-                     r.very_dense_forest_area, r.moderately_dense_forest_area, r.open_forest_area,
-                     r.mangrove_area, r.unit, r.methodology, r.quality_status, r.provenance_reference
-                 FROM official_forest_cover_record r
-                 JOIN dataset d ON d.dataset_id = r.dataset_id
-                 JOIN source s ON s.source_id = d.source_id
-                 WHERE r.dataset_id = ? ORDER BY r.geography_level, r.state, r.district
-                 """,
-            (dataset_id,),
-        ).fetchall()
+        if not _table_exists(conn, "official_forest_cover_record"):
+            return []
+        if dataset_id:
+            rows = conn.execute(
+                """
+                SELECT r.record_id, r.dataset_id, d.dataset_name, s.source_id, s.title, s.publisher, s.url,
+                    s.retrieved_at, r.source_record_id, r.assessment_year, r.geography_level, r.state,
+                    r.district, r.boundary_reference, r.forest_cover_area, r.forest_cover_percentage,
+                    r.very_dense_forest_area, r.moderately_dense_forest_area, r.open_forest_area,
+                    r.mangrove_area, r.unit, r.methodology, r.quality_status, r.provenance_reference
+                FROM official_forest_cover_record r
+                JOIN dataset d ON d.dataset_id = r.dataset_id
+                JOIN source s ON s.source_id = d.source_id
+                WHERE r.dataset_id = ? ORDER BY r.geography_level, r.state, r.district
+                """,
+                (dataset_id,),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                """
+                SELECT r.record_id, r.dataset_id, d.dataset_name, s.source_id, s.title, s.publisher, s.url,
+                    s.retrieved_at, r.source_record_id, r.assessment_year, r.geography_level, r.state,
+                    r.district, r.boundary_reference, r.forest_cover_area, r.forest_cover_percentage,
+                    r.very_dense_forest_area, r.moderately_dense_forest_area, r.open_forest_area,
+                    r.mangrove_area, r.unit, r.methodology, r.quality_status, r.provenance_reference
+                FROM official_forest_cover_record r
+                JOIN dataset d ON d.dataset_id = r.dataset_id
+                JOIN source s ON s.source_id = d.source_id
+                ORDER BY r.assessment_year DESC, r.geography_level, r.state, r.district
+                """
+            ).fetchall()
         return [_row_to_dict(row) for row in rows]
     finally:
         conn.close()
