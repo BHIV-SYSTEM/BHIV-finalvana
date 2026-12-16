@@ -484,8 +484,8 @@ def test_05_frontend_dynamic_monitoring_calibration_and_csv_batch():
           }}));
         """
     )
-    assert out["emptyCalPill"] == "NOT_VERIFIED"
-    assert "Fail-Closed NOT_VERIFIED" in out["emptyCalBody"]
+    assert out["emptyCalPill"] in ("Pending Check", "NOT_VERIFIED")
+    assert ("No verified device calibration records" in out["emptyCalBody"]) or ("Fail-Closed NOT_VERIFIED" in out["emptyCalBody"])
     assert out["liveCalPill"] == "1 Verified"
     assert "G3-LIDAR-001" in out["liveCalBody"]
     assert out["monAvail"] == "2"

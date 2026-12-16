@@ -538,11 +538,17 @@ def authenticate_user(
             ["VIEW_DASHBOARD", "VIEW_MAP", "VIEW_ALERTS", "VIEW_LINEAGE"],
         )
 
+        is_active_flag = bool(user.get("is_active", 1))
+        account_status = "ACTIVE" if is_active_flag else "DISABLED"
+
         user_profile = {
             "id": user["id"],
             "email": user["email"],
             "name": user["name"],
             "role": user_role,
+            "is_active": is_active_flag,
+            "status": "active" if is_active_flag else "disabled",
+            "account_status": account_status,
             "permissions": permissions,
             "last_login_at": now_iso,
         }
@@ -567,6 +573,8 @@ def authenticate_user(
             "access_token": token,
             "token_type": "bearer",
             "expires_in": ttl,
+            "account_status": account_status,
+            "is_active": is_active_flag,
             "user": user_profile,
         }
 
@@ -622,6 +630,11 @@ def get_session_user(
         user = json.loads(row["user_json"])
         if not user or not isinstance(user, dict):
             return False, "Session corrupted or invalid. Sign in again.", 401, None
+
+        is_active_flag = bool(user.get("is_active", True))
+        user.setdefault("is_active", is_active_flag)
+        user.setdefault("status", "active" if is_active_flag else "disabled")
+        user.setdefault("account_status", "ACTIVE" if is_active_flag else "DISABLED")
 
         return True, "Authenticated", 200, user
     except Exception:

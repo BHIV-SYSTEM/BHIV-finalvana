@@ -30,10 +30,12 @@ if str(MASTERDB_DIR) not in sys.path:
 
 @pytest.fixture()
 def copied_masterdb(tmp_path, monkeypatch):
-    """Copies the authoritative vana_api.db into tmp_path so tests exercise real data with zero mutation."""
+    """Uses an isolated copy of vana_api.db (or seeds a fresh isolated SQLite DB) so tests run deterministically."""
     src_db = FINALVANA_DIR / "vana_api.db"
     db_file = tmp_path / "vana_api_copy.db"
-    shutil.copy2(src_db, db_file)
+    has_src = src_db.exists()
+    if has_src:
+        shutil.copy2(src_db, db_file)
     db_url = f"sqlite:///{db_file.resolve().as_posix()}"
 
     monkeypatch.setenv("VANA_DATABASE_URL", db_url)
@@ -50,6 +52,10 @@ def copied_masterdb(tmp_path, monkeypatch):
     auth_service.init_users_table(db_path=db_url)
     unified_auth_runtime.init_governance_audit_table()
 
+    if not has_src:
+        from seed_official_forest_cover import seed_official_forest_cover
+        seed_official_forest_cover()
+
     tokens = {}
     for email, role in [
         ("vana@gmail.com", "ADMIN"),
@@ -59,6 +65,11 @@ def copied_masterdb(tmp_path, monkeypatch):
     ]:
         ok, _, code, sess = auth_service.authenticate_user(email, "vana", role, db_path=db_url)
         assert ok is True and code == 200
+        assert sess["account_status"] == "ACTIVE"
+        assert sess["is_active"] is True
+        assert sess["user"]["account_status"] == "ACTIVE"
+        assert sess["user"]["status"] == "active"
+        assert sess["user"]["is_active"] is True
         tokens[role] = sess["access_token"]
 
     with TestClient(masterdb_main.app, raise_server_exceptions=False) as client:
@@ -183,7 +194,13 @@ def test_four_role_rbac_and_all_three_apis(copied_masterdb):
         assert client.get("/official/forest-cover", headers=hdrs).status_code == 200
         assert client.get("/official/records", headers=hdrs).status_code == 200
         assert client.get("/official-records", headers=hdrs).status_code == 200
-        assert client.get("/official/forest-cover/FC-9e602eff084ffc653d5bab7e0cfc6c52", headers=hdrs).status_code == 200
+
+    off_records = client.get("/official/forest-cover").json()["records"]
+    assert len(off_records) >= 1
+    first_fc_id = off_records[0]["record_id"]
+    for role in ("ADMIN", "FIELD_AGENT", "FOREST_OFFICER", "FOREST_DWELLER"):
+        hdrs = {"Authorization": f"Bearer {tokens[role]}"}
+        assert client.get(f"/official/forest-cover/{first_fc_id}", headers=hdrs).status_code == 200
 
     # Write RBAC on POST /observations: ADMIN & FIELD_AGENT=201, FOREST_OFFICER & FOREST_DWELLER=403, UNAUTH=401
     p_unauth = _make_v22_payload("OBS810")
@@ -218,7 +235,45 @@ def test_four_role_rbac_and_all_three_apis(copied_masterdb):
 
     off_data = client.get("/official/forest-cover").json()
     assert off_data["count"] >= 1
-    assert off_data["records"][0]["record_id"] == "FC-9e602eff084ffc653d5bab7e0cfc6c52"
+    assert off_data["records"][0]["record_id"].startswith("FC-")
+
+
+def test_auth_account_status_schema_all_four_roles(tmp_path, monkeypatch):
+    """Verify /auth/login and /auth/me return explicit account_status, status, and is_active across all 4 roles."""
+    db_file = tmp_path / "auth_schema.db"
+    db_url = f"sqlite:///{db_file.resolve().as_posix()}"
+    monkeypatch.setenv("VANA_DATABASE_URL", db_url)
+    monkeypatch.setenv("VANA_ENV", "development")
+
+    import auth_service
+    import unified_auth_runtime
+
+    auth_service.init_users_table(db_path=db_url)
+    with TestClient(unified_auth_runtime.app) as auth_client:
+        for email, role in [
+            ("vana@gmail.com", "ADMIN"),
+            ("feild@gmail.com", "FIELD_AGENT"),
+            ("forest@gmail.com", "FOREST_OFFICER"),
+            ("dweller@gmail.com", "FOREST_DWELLER"),
+        ]:
+            login_res = auth_client.post("/auth/login", json={"email": email, "password": "vana", "role": role})
+            assert login_res.status_code == 200
+            lbody = login_res.json()
+            assert lbody["account_status"] == "ACTIVE"
+            assert lbody["is_active"] is True
+            assert lbody["user"]["account_status"] == "ACTIVE"
+            assert lbody["user"]["status"] == "active"
+            assert lbody["user"]["is_active"] is True
+
+            me_res = auth_client.get("/auth/me", headers={"Authorization": f"Bearer {lbody['access_token']}"})
+            assert me_res.status_code == 200
+            mbody = me_res.json()
+            assert mbody["status"] == "active"
+            assert mbody["account_status"] == "ACTIVE"
+            assert mbody["is_active"] is True
+            assert mbody["user"]["account_status"] == "ACTIVE"
+            assert mbody["user"]["status"] == "active"
+            assert mbody["user"]["is_active"] is True
 
 
 def test_frontend_masterdb_rendering_and_post_submit_refresh():

@@ -367,12 +367,19 @@
       color: "#6B7486",
     };
 
+    var isActiveFlag = candidate.is_active !== undefined ? Boolean(candidate.is_active) : (resp.is_active !== undefined ? Boolean(resp.is_active) : true);
+    var accountStatus = candidate.account_status || resp.account_status || (isActiveFlag ? "ACTIVE" : "DISABLED");
+    var statusStr = candidate.status || resp.status || (isActiveFlag ? "active" : "disabled");
+
     return {
       id: String(id),
       email: String(email),
       name: String(name),
       role: role,
       rawRole: rawRole,
+      is_active: isActiveFlag,
+      status: statusStr,
+      account_status: accountStatus,
       roleLabel: meta.label,
       roleDescription: meta.description,
       roleColor: meta.color,

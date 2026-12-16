@@ -272,10 +272,17 @@ def login(req: LoginRequest, request: Request):
 @app.get("/auth/me")
 def me(authorization: Optional[str] = Header(None)):
     user = get_authenticated_user(authorization)
+    is_active_flag = bool(user.get("is_active", True))
+    normalized_user = dict(user)
+    normalized_user.setdefault("is_active", is_active_flag)
+    normalized_user.setdefault("status", "active" if is_active_flag else "disabled")
+    normalized_user.setdefault("account_status", "ACTIVE" if is_active_flag else "DISABLED")
     return {
-        "status": "active",
-        "user": user,
-        "permissions": user.get("permissions", []),
+        "status": normalized_user["status"],
+        "account_status": normalized_user["account_status"],
+        "is_active": normalized_user["is_active"],
+        "user": normalized_user,
+        "permissions": normalized_user.get("permissions", []),
     }
 
 
