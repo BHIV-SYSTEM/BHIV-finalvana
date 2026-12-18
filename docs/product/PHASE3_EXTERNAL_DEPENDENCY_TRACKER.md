@@ -47,7 +47,7 @@ pie title VANA Platform Capability Distribution
   - SHA-256 idempotency key deduplication (Rule 18) returning HTTP 200 `IDEMPOTENT_REPLAY` with zero duplicate rows.
   - Multi-zone surveillance intake across Thane Creek (`TC-Z03`), Maval (`MV-Z01`), and Samachar (`SMR-Z01`).
   - All 8 negative test invariants verified (duplicate submissions, malformed schemas, missing provenance, unauthorized executions, missing context).
-  - Test suites: 22/22 pytest pass (5.23s), 32/32 node tests pass (21.22ms), `audit_phase2.py` clean exit 0.
+  - Test suites: 22/22 pytest pass (5.23s), 32/32 node tests pass (21.22ms), `audit_e2e_governance.py` clean exit 0.
 
 ### Tier 3: Externally Blocked Capabilities (Safe Fallback to Fail-Closed ABSTAIN)
 - **Status:** **BLOCKED / UNAVAILABLE (Safe Fail-Closed Fallback Active)**

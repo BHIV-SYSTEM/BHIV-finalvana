@@ -69,7 +69,7 @@
 ---
 
 ## 6. Test Results & Persistence Evidence
-- Node.js VM harness executing real `app.js` functions against `api.validation.validate_observation()` and `POST/GET /observations`: **7/7 passed** (`tests/test_phase3a_masterdb_schema.py`), including explicit numeric `0` preservation (`measurement=0`, `lat=0`, `lon=0`) and custom `Idempotency-Key` preservation (`CUSTOM-USER-KEY-2026-001`).
+- Node.js VM harness executing real `app.js` functions against `api.validation.validate_observation()` and `POST/GET /observations`: **7/7 passed** (`tests/test_masterdb_schema.py`), including explicit numeric `0` preservation (`measurement=0`, `lat=0`, `lon=0`) and custom `Idempotency-Key` preservation (`CUSTOM-USER-KEY-2026-001`).
 - Existing Group 1 MasterDB test suite: **43/43 passed**.
 - Existing Phase 1 Product Workflows suite: **11/11 passed**.
 

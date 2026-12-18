@@ -50,16 +50,16 @@ MasterDB (`GET /api/v1/dashboard/summary` and `GET /observations`) now resolves 
 ## 5. Verification Results (Run After Final Edit)
 
 ### A. Automated Test Suites (`task-741` — 126 Passed, 0 Failed)
-- `tests/test_phase4_regional_calibration_evidence_batch.py`: **5 passed, 0 failed** (dynamic regional counts, `GET /observations` filtering, `POST /observations/batch` RBAC/partial rejection/replay, Node WebCrypto SHA-256 persistence & URI null check, dynamic calibration panel + CSV parser validation).
-- `tests/test_phase4_nagarpranali_ux.py`: **5 passed, 0 failed**
-- `tests/test_phase3b_ingestion_validation_rbac_offline.py`: **12 passed, 0 failed**
-- `tests/test_phase3a_masterdb_schema.py`: **7 passed, 0 failed**
+- `tests/test_regional_calibration_evidence_batch.py`: **5 passed, 0 failed** (dynamic regional counts, `GET /observations` filtering, `POST /observations/batch` RBAC/partial rejection/replay, Node WebCrypto SHA-256 persistence & URI null check, dynamic calibration panel + CSV parser validation).
+- `tests/test_nagarpranali_ux.py`: **5 passed, 0 failed**
+- `tests/test_ingestion_validation_rbac_offline.py`: **12 passed, 0 failed**
+- `tests/test_masterdb_schema.py`: **7 passed, 0 failed**
 - `backend/group1-masterdb/tests/` (`test_api.py` + `test_official_forest_cover.py`): **43 passed, 0 failed**
-- `tests/test_phase2_multi_zone.py`: **11 passed, 0 failed**
-- `tests/test_phase1_product_workflows.py`: **11 passed, 0 failed**
+- `tests/test_multi_zone.py`: **11 passed, 0 failed**
+- `tests/test_product_workflows.py`: **11 passed, 0 failed**
 - `frontend/.../test_auth_integration.js`: **32 passed, 0 failed**
 
-*(Pre-existing note from `task-709`: `tests/test_phase4_cloud_db_hardening.py` reported 10 passed, 1 failed on `test_source_database_inspection_has_19_tables` due to `missing_tables: ['test_lock']` in `db_migration_tool.inspect_source_database()` on local SQLite.)*
+*(Pre-existing note from `task-709`: `tests/test_cloud_db_hardening.py` reported 10 passed, 1 failed on `test_source_database_inspection_has_19_tables` due to `missing_tables: ['test_lock']` in `db_migration_tool.inspect_source_database()` on local SQLite.)*
 
 ### B. Live Local Stack HTTP Verification (`task-733` + `task-741`)
 - All 4 local services healthy on `:8013` (G1), `:8000` (Auth), `:8016` (Vaani), `:8080` (Frontend gateway) (`HTTP 200`).

@@ -102,6 +102,6 @@ flowchart TD
 - [x] Multi-zone MasterDB surveillance envelopes configured (`TC-Z03`, `MV-Z01`, `SMR-Z01`).
 - [x] 5-stage lifecycle simulation method implemented in `backend/nagarpranali_adapter.py`.
 - [x] `POST /api/nagarpranali/lifecycle/run` endpoint exposed on port 8000.
-- [x] 6 automated tests in `tests/test_phase2_nagarpranali_build.py` passing cleanly (0.67s).
+- [x] 6 automated tests in `tests/test_nagarpranali_build.py` passing cleanly (0.67s).
 - [x] Fail-closed security doctrine verified: Unmapped locations return explicit `ABSTAIN (noop)` with receipt.
 - [x] All work confined strictly to `finalvana/` (other repos remain untouched).

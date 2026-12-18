@@ -21,7 +21,7 @@ The sprint assignment establishes a strict audit standard:
 | **OPERATIONAL** | **12** | Active runtime code; tested & interactive | `backend/agent_orchestrator.py`, `frontend/app.js`, SANSKAR kernel |
 | **INTEGRATING** | **6** | Interfaces built; undergoing boundary wiring | Cryptographic hash attestor, GPS sanity, Replay verifier |
 | **PLANNED** | **14** | Formally architected; detailed roadmap specifications | Mangrove NDVI, Western Ghats runoff, Fire fuel index, etc. |
-| **TOTAL** | **32** | **Full 30+ Target Capability Cataloged** | Verified in `tests/test_phase2_agent_ecosystem.py` |
+| **TOTAL** | **32** | **Full 30+ Target Capability Cataloged** | Verified in `tests/test_agent_ecosystem.py` |
 
 ---
 
