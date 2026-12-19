@@ -285,7 +285,7 @@
       try {
         const stored = sessionStorage.getItem("VANA_GEOAPIFY_API_KEY");
         if (stored) return stored;
-      } catch (e) {}
+      } catch (e) { }
     }
     return "";
   }
@@ -498,7 +498,7 @@
         const isLive = s.active;
         const icon = L.divIcon({
           className: isLive ? "geo-sensor-div-icon" : "geo-sensor-div-icon standby",
-          html: isLive 
+          html: isLive
             ? '<div class="geo-sensor-marker" title="' + s.name + '"></div>'
             : '<div class="geo-sensor-marker standby" style="background:#475569;border-color:#94a3b8;box-shadow:none;" title="' + s.name + ' (Standby)"></div>',
           iconSize: [12, 12],
@@ -607,9 +607,16 @@
     updateWithRuntimeData: function (runtimeData) {
       this.currentRuntimeData = runtimeData;
       const g1 = runtimeData && runtimeData.group1;
-      const isG1Healthy = !!(g1 && (g1.canonical_record_id || runtimeData.canonical_record_id));
+      const g3 = runtimeData && runtimeData.group3;
+      const summarySt = runtimeData && runtimeData.summary && runtimeData.summary.station_status;
+      const isG1Healthy = !!(g1 && !g1.failed && (g1.canonical_record_id || runtimeData.canonical_record_id));
+      const freshness = (typeof window.classifyDataFreshness === "function")
+        ? window.classifyDataFreshness(runtimeData)
+        : { isLive: Boolean(summarySt && Number(summarySt.connected || 0) > 0 && !(g3 && g3.synthetic_state === "CONTROLLED")) };
 
-      this.mapStatus.data = isG1Healthy ? "LIVE_PARTIAL" : "UNAVAILABLE";
+      this.mapStatus.data = isG1Healthy
+        ? (freshness.isLive ? "LIVE_PARTIAL" : "HISTORICAL_PARTIAL")
+        : "UNAVAILABLE";
       this.updateStatus();
 
       // Refresh observations layer
@@ -692,90 +699,97 @@
 
       const measurementVal = hasCanonical
         ? ((g3.measurement !== undefined && g3.measurement !== null)
-            ? (g3.measurement + " " + (g3.unit || "mm") + (g3.observation_type ? " (" + g3.observation_type + ")" : ""))
-            : "0.1 mm (Rainfall)")
+          ? (g3.measurement + " " + (g3.unit || "mm") + (g3.observation_type ? " (" + g3.observation_type + ")" : ""))
+          : "0.1 mm (Rainfall)")
         : "Unavailable";
 
-      const qualityVal = hasCanonical ? "Recorded" : "Pending";
-      const statusClass = hasCanonical ? 'live' : 'unverified';
-      const statusLabel = hasCanonical ? 'ACTIVE STATION' : 'UNAVAILABLE';
+      const qualityVal = (g3.quality_state && typeof window.normalizeVerificationState === "function")
+        ? window.normalizeVerificationState(g3.quality_state, g3.calibration_state).label
+        : (hasCanonical ? "Recorded" : "Pending");
+      const freshness = (typeof window.classifyDataFreshness === "function")
+        ? window.classifyDataFreshness(data)
+        : { isLive: false, label: "Historical Data" };
+      const statusClass = hasCanonical ? (freshness.isLive ? "live" : "pending") : "unverified";
+      const statusLabel = hasCanonical ? (freshness.isLive ? "CONNECTED LIVE" : freshness.label.toUpperCase()) : "UNAVAILABLE";
       const noteText = hasCanonical
-        ? 'Latest regional monitoring reading available for Thane Creek. On-site field verification checks remain pending.'
-        : 'Latest station reading is currently unavailable. Automated field actions remain paused.';
+        ? (freshness.isLive
+          ? "Latest live station reading available for Thane Creek. On-site field verification checks remain pending."
+          : "Historical / archive reading loaded for Thane Creek (not an active live field sensor). Field verification remains pending.")
+        : "Latest station reading is currently unavailable. Automated field actions remain paused.";
 
       return '<div class="geo-popup-card">' +
         '<div class="geo-popup-top">' +
-          '<div>' +
-            '<div class="geo-popup-title">Thane Creek Station</div>' +
-            '<div class="geo-popup-subtitle">Regional Forest Monitoring Zone</div>' +
-          '</div>' +
-          '<span class="geo-popup-status ' + statusClass + '">' +
-            statusLabel +
-          '</span>' +
+        '<div>' +
+        '<div class="geo-popup-title">Thane Creek Station</div>' +
+        '<div class="geo-popup-subtitle">Regional Forest Monitoring Zone</div>' +
+        '</div>' +
+        '<span class="geo-popup-status ' + statusClass + '">' +
+        statusLabel +
+        '</span>' +
         '</div>' +
         '<div class="geo-popup-grid">' +
-          '<div class="geo-popup-kv"><span class="geo-popup-k">Latest Reading</span><span class="geo-popup-v">' + measurementVal + '</span></div>' +
-          '<div class="geo-popup-kv"><span class="geo-popup-k">Coordinates</span><span class="geo-popup-v mono">19.1288° N, 72.9421° E (4.0m)</span></div>' +
-          '<div class="geo-popup-kv"><span class="geo-popup-k">Data Source</span><span class="geo-popup-v">Regional Weather Monitoring</span></div>' +
-          '<div class="geo-popup-kv"><span class="geo-popup-k">Status</span><span class="geo-popup-v">' + qualityVal + '</span></div>' +
+        '<div class="geo-popup-kv"><span class="geo-popup-k">Latest Reading</span><span class="geo-popup-v">' + measurementVal + '</span></div>' +
+        '<div class="geo-popup-kv"><span class="geo-popup-k">Coordinates</span><span class="geo-popup-v mono">19.1288° N, 72.9421° E (4.0m)</span></div>' +
+        '<div class="geo-popup-kv"><span class="geo-popup-k">Data Source</span><span class="geo-popup-v">Regional Weather Monitoring</span></div>' +
+        '<div class="geo-popup-kv"><span class="geo-popup-k">Status</span><span class="geo-popup-v">' + qualityVal + '</span></div>' +
         '</div>' +
         '<div class="geo-popup-badges">' +
-          '<div class="geo-badge-item" title="Calibration">Calibration: Pending Check</div>' +
-          '<div class="geo-badge-item" title="GPS">GPS: Pending Check</div>' +
+        '<div class="geo-badge-item" title="Calibration">Calibration: Pending Check</div>' +
+        '<div class="geo-badge-item" title="GPS">GPS: Pending Check</div>' +
         '</div>' +
         '<div class="geo-popup-note">' +
-          noteText +
+        noteText +
         '</div>' +
         '<div class="geo-popup-actions">' +
-          '<button class="geo-btn-action" style="flex:1;" onclick="window.switchMainTab(\'monitoringView\', document.getElementById(\'navItemMonitoring\'))" title="View in Environmental Monitoring">' +
-            'View in Monitoring' +
-          '</button>' +
+        '<button class="geo-btn-action" style="flex:1;" onclick="window.switchMainTab(\'monitoringView\', document.getElementById(\'navItemMonitoring\'))" title="View in Environmental Monitoring">' +
+        'View in Monitoring' +
+        '</button>' +
         '</div>' +
-      '</div>';
+        '</div>';
     },
 
     _buildPendingZonePopupContent: function (props) {
       return '<div class="geo-popup-card">' +
         '<div class="geo-popup-top">' +
-          '<div>' +
-            '<div class="geo-popup-title">' + props.name + ' Monitoring Zone</div>' +
-            '<div class="geo-popup-subtitle">Regional Forest Zone</div>' +
-          '</div>' +
-          '<span class="geo-popup-status pending">SCHEDULED</span>' +
+        '<div>' +
+        '<div class="geo-popup-title">' + props.name + ' Monitoring Zone</div>' +
+        '<div class="geo-popup-subtitle">Regional Forest Zone</div>' +
+        '</div>' +
+        '<span class="geo-popup-status pending">SCHEDULED</span>' +
         '</div>' +
         '<div class="geo-popup-grid">' +
-          '<div class="geo-popup-kv"><span class="geo-popup-k">Coordinates</span><span class="geo-popup-v mono">' + props.lat.toFixed(4) + '° N, ' + props.lon.toFixed(4) + '° E</span></div>' +
-          '<div class="geo-popup-kv"><span class="geo-popup-k">Station Status</span><span class="geo-popup-v" style="color:var(--status-warn)">Scheduled for Setup</span></div>' +
-          '<div class="geo-popup-kv"><span class="geo-popup-k">Readings</span><span class="geo-popup-v" style="color:var(--status-warn)">None Yet</span></div>' +
-          '<div class="geo-popup-kv"><span class="geo-popup-k">Next Step</span><span class="geo-popup-v">Awaiting station setup</span></div>' +
+        '<div class="geo-popup-kv"><span class="geo-popup-k">Coordinates</span><span class="geo-popup-v mono">' + props.lat.toFixed(4) + '° N, ' + props.lon.toFixed(4) + '° E</span></div>' +
+        '<div class="geo-popup-kv"><span class="geo-popup-k">Station Status</span><span class="geo-popup-v" style="color:var(--status-warn)">Scheduled for Setup</span></div>' +
+        '<div class="geo-popup-kv"><span class="geo-popup-k">Readings</span><span class="geo-popup-v" style="color:var(--status-warn)">None Yet</span></div>' +
+        '<div class="geo-popup-kv"><span class="geo-popup-k">Next Step</span><span class="geo-popup-v">Awaiting station setup</span></div>' +
         '</div>' +
         '<div class="geo-popup-note">' +
-          'This monitoring location is scheduled for field setup. Live readings will appear once active.' +
+        'This monitoring location is scheduled for field setup. Live readings will appear once active.' +
         '</div>' +
         '<div class="geo-popup-actions">' +
-          '<button class="geo-btn-action secondary" style="flex:1" onclick="if(typeof window.selectMapLocation===\'function\'){window.selectMapLocation(\'' + props.zoneKey + '\', false);}">' +
-            'View Location Details' +
-          '</button>' +
+        '<button class="geo-btn-action secondary" style="flex:1" onclick="if(typeof window.selectMapLocation===\'function\'){window.selectMapLocation(\'' + props.zoneKey + '\', false);}">' +
+        'View Location Details' +
+        '</button>' +
         '</div>' +
-      '</div>';
+        '</div>';
     },
 
     _buildAlertPopupContent: function (props) {
       return '<div class="geo-alert-card">' +
         '<div class="geo-alert-head">' +
-          '<span class="geo-alert-severity ' + props.severity + '">' + props.severity + '</span>' +
-          '<span class="mono" style="font-size:10px;color:var(--text-muted)">' + props.alert_id + '</span>' +
+        '<span class="geo-alert-severity ' + props.severity + '">' + props.severity + '</span>' +
+        '<span class="mono" style="font-size:10px;color:var(--text-muted)">' + props.alert_id + '</span>' +
         '</div>' +
         '<div style="font-weight:700;font-size:12px;color:var(--text-primary)">' + props.title + '</div>' +
         '<div class="geo-alert-desc">' + props.description + '</div>' +
         '<div style="display:flex;justify-content:space-between;align-items:center;font-size:9.5px;color:var(--text-muted);border-top:1px solid var(--border-subtle);padding-top:4px">' +
-          '<span>Zone: ' + props.zone_name + '</span>' +
-          '<span>' + props.timestamp + '</span>' +
+        '<span>Zone: ' + props.zone_name + '</span>' +
+        '<span>' + props.timestamp + '</span>' +
         '</div>' +
         '<button class="geo-btn-action secondary" style="margin-top:4px" onclick="window.VanaGeoEngine.navAction(\'alerts\')">' +
-          'View Operational Alerts Feed' +
+        'View Operational Alerts Feed' +
         '</button>' +
-      '</div>';
+        '</div>';
     },
 
     // ── 6. UI CONTROLS INJECTION (PANELS, LEGEND, STATUS) ───────────────
@@ -792,68 +806,68 @@
         layerPanel.id = "geoLayerPanel";
         layerPanel.className = "geo-layer-panel"; layerPanel.style.display = "none";
         layerPanel.innerHTML = '<div class="geo-layer-header">' +
-            '<span>Map Layers</span>' +
-            '<button type="button" class="geo-layer-close-btn" onclick="window.VanaGeoEngine.toggleLayerPanel()" style="background:none;border:none;color:#647A71;cursor:pointer;padding:2px;display:flex;align-items:center;" title="Close layer panel">' +
-              '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>' +
-            '</button>' +
+          '<span>Map Layers</span>' +
+          '<button type="button" class="geo-layer-close-btn" onclick="window.VanaGeoEngine.toggleLayerPanel()" style="background:none;border:none;color:#647A71;cursor:pointer;padding:2px;display:flex;align-items:center;" title="Close layer panel">' +
+          '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>' +
+          '</button>' +
           '</div>' +
           '<div class="geo-layer-group-title">Active Layers</div>' +
           '<div class="geo-layer-item">' +
-            '<label class="geo-layer-label">' +
-              '<input type="checkbox" id="chkLayerZones" checked onchange="window.VanaGeoEngine.toggleLayer(\'zones\', this.checked)">' +
-              '<span>Regional Reference Points (6)</span>' +
-            '</label>' +
-            '<span class="geo-layer-badge active">Active</span>' +
+          '<label class="geo-layer-label">' +
+          '<input type="checkbox" id="chkLayerZones" checked onchange="window.VanaGeoEngine.toggleLayer(\'zones\', this.checked)">' +
+          '<span>Regional Reference Points (6)</span>' +
+          '</label>' +
+          '<span class="geo-layer-badge active">Active</span>' +
           '</div>' +
           '<div class="geo-layer-item">' +
-            '<label class="geo-layer-label">' +
-              '<input type="checkbox" id="chkLayerObs" checked onchange="window.VanaGeoEngine.toggleLayer(\'observations\', this.checked)">' +
-              '<span>Authoritative Observation (1)</span>' +
-            '</label>' +
-            '<span class="geo-layer-badge active">Live</span>' +
+          '<label class="geo-layer-label">' +
+          '<input type="checkbox" id="chkLayerObs" checked onchange="window.VanaGeoEngine.toggleLayer(\'observations\', this.checked)">' +
+          '<span>Authoritative Observation (1)</span>' +
+          '</label>' +
+          '<span class="geo-layer-badge active">Live</span>' +
           '</div>' +
           '<div class="geo-layer-item">' +
-            '<label class="geo-layer-label">' +
-              '<input type="checkbox" id="chkLayerAlerts" checked onchange="window.VanaGeoEngine.toggleLayer(\'alerts\', this.checked)">' +
-              '<span>Active Alerts</span>' +
-            '</label>' +
-            '<span class="geo-layer-badge active">Active</span>' +
+          '<label class="geo-layer-label">' +
+          '<input type="checkbox" id="chkLayerAlerts" checked onchange="window.VanaGeoEngine.toggleLayer(\'alerts\', this.checked)">' +
+          '<span>Active Alerts</span>' +
+          '</label>' +
+          '<span class="geo-layer-badge active">Active</span>' +
           '</div>' +
           '<div class="geo-layer-item">' +
-            '<label class="geo-layer-label">' +
-              '<input type="checkbox" id="chkLayerBoundaries" checked onchange="window.VanaGeoEngine.toggleLayer(\'boundaries\', this.checked)">' +
-              '<span>State & Forest Boundary</span>' +
-            '</label>' +
-            '<span class="geo-layer-badge active">Active</span>' +
+          '<label class="geo-layer-label">' +
+          '<input type="checkbox" id="chkLayerBoundaries" checked onchange="window.VanaGeoEngine.toggleLayer(\'boundaries\', this.checked)">' +
+          '<span>State & Forest Boundary</span>' +
+          '</label>' +
+          '<span class="geo-layer-badge active">Active</span>' +
           '</div>' +
           '<div class="geo-layer-group-title" style="margin-top:10px">Future Layers (Unavailable)</div>' +
           '<div class="geo-layer-item">' +
-            '<label class="geo-layer-label" style="opacity:0.6;cursor:not-allowed" title="No verified boundary shapefiles in repository">' +
-              '<input type="checkbox" disabled>' +
-              '<span>Admin Boundaries</span>' +
-            '</label>' +
-            '<span class="geo-layer-badge disabled">No Data</span>' +
+          '<label class="geo-layer-label" style="opacity:0.6;cursor:not-allowed" title="No verified boundary shapefiles in repository">' +
+          '<input type="checkbox" disabled>' +
+          '<span>Admin Boundaries</span>' +
+          '</label>' +
+          '<span class="geo-layer-badge disabled">No Data</span>' +
           '</div>' +
           '<div class="geo-layer-item">' +
-            '<label class="geo-layer-label" style="opacity:0.6;cursor:not-allowed" title="Future capability: No live radar feed">' +
-              '<input type="checkbox" disabled>' +
-              '<span>Weather Satellite / Radar</span>' +
-            '</label>' +
-            '<span class="geo-layer-badge disabled">No Data</span>' +
+          '<label class="geo-layer-label" style="opacity:0.6;cursor:not-allowed" title="Future capability: No live radar feed">' +
+          '<input type="checkbox" disabled>' +
+          '<span>Weather Satellite / Radar</span>' +
+          '</label>' +
+          '<span class="geo-layer-badge disabled">No Data</span>' +
           '</div>' +
           '<div class="geo-layer-item">' +
-            '<label class="geo-layer-label" style="opacity:0.6;cursor:not-allowed" title="Future capability: No gauge mesh connected">' +
-              '<input type="checkbox" disabled>' +
-              '<span>Rainfall Isohyets</span>' +
-            '</label>' +
-            '<span class="geo-layer-badge disabled">No Data</span>' +
+          '<label class="geo-layer-label" style="opacity:0.6;cursor:not-allowed" title="Future capability: No gauge mesh connected">' +
+          '<input type="checkbox" disabled>' +
+          '<span>Rainfall Isohyets</span>' +
+          '</label>' +
+          '<span class="geo-layer-badge disabled">No Data</span>' +
           '</div>' +
           '<div class="geo-layer-item">' +
-            '<label class="geo-layer-label" style="opacity:0.6;cursor:not-allowed" title="Future capability: No DEM raster connected">' +
-              '<input type="checkbox" disabled>' +
-              '<span>Terrain Elevation Mesh</span>' +
-            '</label>' +
-            '<span class="geo-layer-badge disabled">No Data</span>' +
+          '<label class="geo-layer-label" style="opacity:0.6;cursor:not-allowed" title="Future capability: No DEM raster connected">' +
+          '<input type="checkbox" disabled>' +
+          '<span>Terrain Elevation Mesh</span>' +
+          '</label>' +
+          '<span class="geo-layer-badge disabled">No Data</span>' +
           '</div>';
         container.appendChild(layerPanel);
       }
@@ -865,23 +879,23 @@
         legendPanel.className = "geo-legend-panel"; legendPanel.style.display = "none";
         legendPanel.innerHTML = '<div class="geo-legend-title">VANA Surveillance &amp; Reference Legend</div>' +
           '<div class="geo-legend-list">' +
-            '<div class="geo-legend-row">' +
-              '<div class="geo-legend-bullet live"></div>' +
-              '<span>Confirmed observation (1 Zone)</span>' +
-            '</div>' +
-            '<div class="geo-legend-row">' +
-              '<div class="geo-legend-bullet pending"></div>' +
-              '<span>Regional reference / pending (5 Zones)</span>' +
-            '</div>' +
-            '<div class="geo-legend-row">' +
-              '<div class="geo-legend-bullet alert"></div>' +
-              '<span>Active alert area</span>' +
-            '</div>' +
-            '<div class="geo-legend-row">' +
-              '<div class="geo-legend-bullet unverified"></div>' +
-              '<span>Pending field verification</span>' +
-            '</div>' +
-            '<div class="geo-legend-disclaimer">Reference locations do not imply active monitoring.</div>' +
+          '<div class="geo-legend-row">' +
+          '<div class="geo-legend-bullet live"></div>' +
+          '<span>Confirmed observation (1 Zone)</span>' +
+          '</div>' +
+          '<div class="geo-legend-row">' +
+          '<div class="geo-legend-bullet pending"></div>' +
+          '<span>Regional reference / pending (5 Zones)</span>' +
+          '</div>' +
+          '<div class="geo-legend-row">' +
+          '<div class="geo-legend-bullet alert"></div>' +
+          '<span>Active alert area</span>' +
+          '</div>' +
+          '<div class="geo-legend-row">' +
+          '<div class="geo-legend-bullet unverified"></div>' +
+          '<span>Pending field verification</span>' +
+          '</div>' +
+          '<div class="geo-legend-disclaimer">Reference locations do not imply active monitoring.</div>' +
           '</div>';
         container.appendChild(legendPanel);
       }
@@ -1064,10 +1078,12 @@
               : tGeo("geo.connectingProvider", "Connecting Provider..."))));
 
       const dataLabel = (this.mapStatus.data === "LIVE_PARTIAL")
-        ? tGeo("geo.dataPartial", "VANA Data: 1 Active · 5 Scheduled")
-        : (this.mapStatus.data === "LIVE")
-          ? tGeo("geo.dataLive", "VANA Data: Live")
-          : tGeo("geo.dataUnavailable", "VANA Data: Temporarily Unavailable");
+        ? tGeo("geo.dataPartial", "VANA Data: Connected · Scheduled")
+        : (this.mapStatus.data === "HISTORICAL_PARTIAL")
+          ? tGeo("geo.dataHistorical", "VANA Data: 1 Historical · 5 Scheduled")
+          : (this.mapStatus.data === "LIVE")
+            ? tGeo("geo.dataLive", "VANA Data: Live")
+            : tGeo("geo.dataUnavailable", "VANA Data: Temporarily Unavailable");
 
       text.innerHTML = '<strong>' + providerLabel + '</strong> · ' + dataLabel;
 

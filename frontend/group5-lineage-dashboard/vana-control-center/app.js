@@ -28,7 +28,7 @@ const REGIONAL_ZONES = {
   thane_creek: {
     id: "TC-Z03-EXT-OPENMETEO-OBS001",
     name: "Thane Creek",
-    status: "CONFIRMED_LIVE",
+    status: "HISTORICAL_ARCHIVE",
     canonical_record_id: "CR-b4615a27-7ab1-4bde-a078-a56fa0f2414c",
     lat: 19.1288,
     lon: 72.9421,
@@ -36,11 +36,12 @@ const REGIONAL_ZONES = {
     source: "Open-Meteo.com",
     license: "CC-BY 4.0",
     synthetic_state: "CONTROLLED",
+    data_state: "HISTORICAL",
     observation_type: "precipitation",
     measurement: 0.1,
     unit: "mm",
     timestamp: "2026-08-25 11:00:00+00:00",
-    note: "Authoritative live observation verified end-to-end across operational runtimes."
+    note: "Historical / controlled archive observation. Physical field sensor deployment and calibration remain pending."
   },
   mumbai: {
     id: "MU-Z01-EXT-OPENMETEO-OBS001",
@@ -909,7 +910,7 @@ async function fetchLive(targetObservationId) {
       if (calRes.ok) {
         data.calibrations = await calRes.json();
       }
-    }).catch(() => {});
+    }).catch(() => { });
 
   async function _retrieveSingleObservation(obsId) {
     const g1Res = await vanaFetch(`${g1Base}/observations/${encodeURIComponent(obsId)}`, {
@@ -1344,10 +1345,13 @@ function renderKPIs(data) {
   const kpiReviews = document.getElementById("kpiReviewsRequired");
   if (kpiReviews) kpiReviews.textContent = String(dynCov.totalPersisted || (g1Ok ? 1 : 0));
 
-  // Dynamic Top 5 KPI cards from genuine MasterDB summary
+  // Dynamic Top 5 KPI cards from genuine MasterDB summary (F01, F02, F05 compliant)
   const summary = data.summary || {};
   const kpis = summary.kpis || {};
   const metrics = summary.metrics || {};
+  const freshness = classifyDataFreshness(data);
+  const stationStatus = computeStationStatusBreakdown(data);
+  const verif = summarizeVerificationStates(data);
 
   function localizeKpiValue(raw, fallback) {
     const val = raw || fallback;
@@ -1355,10 +1359,18 @@ function renderKPIs(data) {
     const s = String(val).trim();
     let m;
     if ((m = s.match(/^(\d+)\s+Ingested$/i))) {
-      return tVana("kpi.ingestedValue", { count: m[1] }, `${m[1]} Active`);
+      if (!freshness.isLive) {
+        return freshness.isSynthetic
+          ? `${m[1]} Archive`
+          : (freshness.isStale ? `${m[1]} Stale` : `${m[1]} Historical`);
+      }
+      return `${m[1]} Live`;
     }
     if ((m = s.match(/^(\d+(?:\.\d+)?)%\s+Validated$/i))) {
-      return tVana("kpi.validatedValue", { pct: m[1] }, `${m[1]}% Verified`);
+      if (verif.verified > 0) {
+        return verif.validated > 0 ? `${verif.verified} Verified · ${verif.validated} Validated` : `${m[1]}% Verified`;
+      }
+      return `${m[1]}% Validated`;
     }
     if (/^FAIL_CLOSED_ACTIVE$/i.test(s) || /^ABSTAIN\s+100%$/i.test(s)) {
       return tVana("kpi.abstainPct", null, "On Hold");
@@ -1373,7 +1385,11 @@ function renderKPIs(data) {
       return tVana("kpi.governedValue", { count: m[1] }, "Monitoring Only");
     }
     if (/^100%\s+Sealed$/i.test(s)) {
-      return tVana("kpi.sealedValue", null, "100% Verified");
+      // F02: Distinguish checksum recorded vs full field/device verification
+      if (verif.provenanceChecked && verif.calibrated > 0) {
+        return "Provenance Verified";
+      }
+      return "Checksum Recorded";
     }
     return s;
   }
@@ -1386,20 +1402,55 @@ function renderKPIs(data) {
       return tVana("kpi.governanceSub", null, "Awaiting Field Verification");
     }
     if (/^Controlled Synthetic Batch$/i.test(s)) {
-      return tVana("kpi.sensorSub", null, "Live Regional Data");
+      // F05: Never label synthetic/controlled batches as "Live Regional Data"
+      return freshness.isStale ? "Stale / Archive Batch" : "Archive Dataset (Non-Live)";
     }
     if (/^MasterDB Canonical Ledger$/i.test(s)) {
-      return tVana("kpi.recordsSub", null, "Official Forest Registry");
+      return verif.verified > 0
+        ? tVana("kpi.recordsSub", null, "Verified Forest Registry")
+        : "Schema Checked · Field Pending";
     }
     return s;
   }
 
-  const sensorEventsDisplay = localizeKpiValue((kpis.sensor_events && kpis.sensor_events.display) || metrics.sensor_events_display, tVana("kpi.ingestedValue", { count: 1 }, "1 Active"));
-  const recordsValidatedDisplay = localizeKpiValue((kpis.records_validated && kpis.records_validated.display) || metrics.records_validated_display, tVana("kpi.validatedValue", { pct: 100 }, "100% Verified"));
+  const defaultObsVal = freshness.isLive
+    ? `${stationStatus.connected} Live`
+    : `${Math.max(stationStatus.historical, 1)} Historical`;
+  const sensorEventsDisplay = localizeKpiValue((kpis.sensor_events && kpis.sensor_events.display) || metrics.sensor_events_display, defaultObsVal);
+  const recordsValidatedDisplay = verif.verified > 0
+    ? localizeKpiValue((kpis.records_validated && kpis.records_validated.display) || metrics.records_validated_display, "0% Verified")
+    : (verif.validated > 0 ? `${verif.validated} Validated` : localizeKpiValue((kpis.records_validated && kpis.records_validated.display) || metrics.records_validated_display, "Pending Validation"));
   const govRulingDisplay = localizeKpiValue((kpis.governance_decisions && kpis.governance_decisions.display) || metrics.governance_ruling, tVana("kpi.abstainPct", null, "On Hold"));
   const govRulingDetail = localizeKpiSub((kpis.governance_decisions && kpis.governance_decisions.subtext) || metrics.governance_ruling_detail, tVana("kpi.governanceSub", null, "Awaiting Field Verification"));
   const execOutcomeDisplay = localizeKpiValue((kpis.execution_outcomes && kpis.execution_outcomes.display) || metrics.execution_outcome, tVana("kpi.governedValue", { count: "100%" }, "Monitoring Only"));
-  const dataIntegrityDisplay = localizeKpiValue((kpis.data_integrity && kpis.data_integrity.display) || metrics.data_integrity, tVana("kpi.sealedValue", null, "100% Verified"));
+  const dataIntegrityDisplay = localizeKpiValue((kpis.data_integrity && kpis.data_integrity.display) || metrics.data_integrity, verif.calibrated > 0 ? "Provenance Verified" : "Checksum Recorded");
+
+  const sensorTrendEl = document.getElementById("kpiSensorTrend");
+  if (sensorTrendEl) {
+    sensorTrendEl.className = `kpi-trend ${freshness.isLive ? "green" : "amber"}`;
+    sensorTrendEl.innerHTML = `<span class="status-dot ${freshness.isLive ? "green" : "amber"}"></span> <span>${escapeHtml(stationStatus.summaryCompact)}</span>`;
+  }
+
+  const valTrendEl = document.getElementById("kpiValidatedTrend");
+  if (valTrendEl) {
+    const valTrendText = verif.verified > 0
+      ? `${verif.verified} Verified · ${verif.calibrated} Calibrated`
+      : `${verif.validated} Validated · ${verif.captured} Captured · Field Pending`;
+    valTrendEl.className = `kpi-trend ${verif.verified > 0 ? "green" : "amber"}`;
+    valTrendEl.innerHTML = `<span class="status-dot ${verif.verified > 0 ? "green" : "amber"}"></span> <span>${escapeHtml(valTrendText)}</span>`;
+  }
+
+  const intTrendEl = document.getElementById("kpiIntegrityTrend");
+  if (intTrendEl) {
+    const intOk = Boolean(verif.provenanceChecked && verif.calibrated > 0);
+    const intText = intOk
+      ? "Provenance & Device Calibrated"
+      : (kpis.data_integrity && kpis.data_integrity.sha256 && kpis.data_integrity.sha256 !== "UNAVAILABLE"
+        ? "Checksum Recorded · Field Pending"
+        : "Provenance Check Pending");
+    intTrendEl.className = `kpi-trend ${intOk ? "green" : "amber"}`;
+    intTrendEl.innerHTML = `<span class="status-dot ${intOk ? "green" : "amber"}"></span> <span>${escapeHtml(intText)}</span>`;
+  }
 
   // Subtitle in card
   const kpiRulingSub = document.getElementById("kpiRulingSub");
@@ -1467,18 +1518,57 @@ function renderOverview(data) {
   // 3. Render Overview Governance Notice Card
   renderOverviewGovernanceNotice(data);
 
-  // 4. Update Map Status Badge in Overview (Dynamic from MasterDB zone coverage)
+  // 4. Update Map Status Badge & Freshness Pill in Overview (F01 + F05 compliant)
   const mapBadge = document.getElementById("overviewMapStatusBadge");
+  const mapLiveBadge = document.getElementById("overviewMapLiveBadge");
   const g1 = data.group1 || {};
   const g1Ok = g1 && !g1.failed;
   const covCounts = computeDynamicRegionCoverage(data);
-  if (mapBadge) {
-    if (g1Ok || covCounts.liveZones > 0) {
-      mapBadge.innerHTML = `<span class="status-dot"></span> ${covCounts.liveZones} Active Station${covCounts.liveZones === 1 ? "" : "s"} · ${covCounts.pendingZones} Scheduled Zone${covCounts.pendingZones === 1 ? "" : "s"}`;
-      mapBadge.className = "status-pill active";
+  const stStatus = computeStationStatusBreakdown(data);
+  const ovFreshness = classifyDataFreshness(data);
+
+  if (mapLiveBadge) {
+    mapLiveBadge.className = ovFreshness.isLive ? "badge-status-pill green" : "badge-status-pill";
+    if (!ovFreshness.isLive) {
+      mapLiveBadge.style.background = "rgba(245, 158, 11, 0.14)";
+      mapLiveBadge.style.color = "#f59e0b";
+      mapLiveBadge.style.borderColor = "rgba(245, 158, 11, 0.35)";
     } else {
-      mapBadge.innerHTML = `<span class="status-dot" style="background:var(--color-danger)"></span> 0 Active · ${covCounts.totalZones} Scheduled Zones`;
+      mapLiveBadge.removeAttribute("style");
+    }
+    mapLiveBadge.innerHTML = `<span class="pulse-dot" style="background:${ovFreshness.isLive ? "#22c55e" : "#f59e0b"};"></span> <span>${escapeHtml(ovFreshness.label)}</span>`;
+  }
+
+  if (mapBadge) {
+    if (stStatus.connected > 0 || stStatus.deployed > 0) {
+      mapBadge.innerHTML = `<span class="status-dot"></span> ${escapeHtml(stStatus.summaryPill)}`;
+      mapBadge.className = "status-pill active";
+    } else if (stStatus.historical > 0 || g1Ok) {
+      mapBadge.innerHTML = `<span class="status-dot" style="background:var(--color-warning)"></span> ${escapeHtml(stStatus.summaryPill)}`;
+      mapBadge.className = "status-pill waiting";
+    } else {
+      mapBadge.innerHTML = `<span class="status-dot" style="background:var(--color-danger)"></span> 0 Connected · ${covCounts.totalZones} Scheduled`;
       mapBadge.className = "status-pill error";
+    }
+  }
+
+  // Update Regional Deployment Progress bar labels honestly (F01/F05)
+  const gaugeSubEl = document.getElementById("overviewGaugeSub");
+  const gaugeTextSubEl = document.getElementById("overviewGaugeTextSub");
+  const thaneBarValEl = document.getElementById("overviewThaneBarVal");
+  if (gaugeSubEl) {
+    gaugeSubEl.textContent = stStatus.connected > 0 ? "Connected" : (stStatus.historical > 0 ? "Historical" : "Scheduled");
+  }
+  if (gaugeTextSubEl) {
+    gaugeTextSubEl.textContent = stStatus.summaryCompact;
+  }
+  if (thaneBarValEl) {
+    thaneBarValEl.textContent = ovFreshness.isLive ? "Connected Live" : ovFreshness.label;
+    thaneBarValEl.className = ovFreshness.isLive ? "region-val live" : "region-val standby";
+    if (!ovFreshness.isLive) {
+      thaneBarValEl.style.color = "var(--color-warning)";
+    } else {
+      thaneBarValEl.removeAttribute("style");
     }
   }
 
@@ -1645,7 +1735,256 @@ function computeDynamicRegionCoverage(data) {
   };
 }
 
+// =============================================================================
+// F01 / F02 / F05 / F06 CLASSIFICATION & STATE HELPERS
+// =============================================================================
+function classifyRecordFreshness(rec) {
+  if (!rec) {
+    return { isLive: false, isSynthetic: false, isHistorical: false, isStale: false, label: "Unavailable", badgeClass: "neutral" };
+  }
+  const syn = String(rec.synthetic_state || "").trim().toUpperCase();
+  const dataState = String(rec.data_state || "").trim().toUpperCase();
+  const statusStr = String(rec.status || "").trim().toUpperCase();
+  const badgeStr = String(rec.badge || "").trim();
+  const tsRaw = rec.observation_timestamp || rec.observed_at || rec.timestamp || null;
+
+  const isSynthetic = ["CONTROLLED", "SYNTHETIC", "SIMULATED", "TEST_PROBE"].includes(syn)
+    || /synthetic|controlled|simulated/i.test(badgeStr);
+  const isExplicitStale = Boolean(rec.is_stale) || statusStr === "STALE" || dataState === "STALE";
+  let isTimestampOld = false;
+  if (tsRaw && tsRaw !== "UNAVAILABLE") {
+    const parsedMs = Date.parse(String(tsRaw).replace(" ", "T"));
+    if (Number.isFinite(parsedMs) && (Date.now() - parsedMs) > 24 * 3600 * 1000) {
+      isTimestampOld = true;
+    }
+  }
+  const isHistorical = dataState === "HISTORICAL" || statusStr === "HISTORICAL" || statusStr === "HISTORICAL_ARCHIVE" || isTimestampOld;
+  const isLive = statusStr === "CONFIRMED_LIVE" && !isSynthetic && !isHistorical && !isExplicitStale;
+
+  if (isLive) {
+    return { isLive: true, isSynthetic: false, isHistorical: false, isStale: false, label: "Live", badgeClass: "active" };
+  }
+  if (isSynthetic) {
+    return { isLive: false, isSynthetic: true, isHistorical, isStale: isExplicitStale, label: "Controlled Archive", badgeClass: "waiting" };
+  }
+  if (isExplicitStale) {
+    return { isLive: false, isSynthetic: false, isHistorical, isStale: true, label: "Stale Data", badgeClass: "waiting" };
+  }
+  if (isHistorical) {
+    return { isLive: false, isSynthetic: false, isHistorical: true, isStale: false, label: "Historical Data", badgeClass: "waiting" };
+  }
+  return { isLive: false, isSynthetic: false, isHistorical: false, isStale: false, label: "Recorded", badgeClass: "neutral" };
+}
+
+function classifyDataFreshness(data) {
+  const summary = (data && data.summary) || {};
+  const sensorEvt = (summary.kpis && summary.kpis.sensor_events) || {};
+  const g3 = (data && data.group3) || {};
+  const latest = summary.latest_record || {};
+  const stSummary = summary.station_status || null;
+  const primaryZone = (typeof REGIONAL_ZONES !== "undefined" && REGIONAL_ZONES.thane_creek) || {};
+
+  const mergedRec = {
+    synthetic_state: g3.synthetic_state || latest.synthetic_state || primaryZone.synthetic_state || (sensorEvt.badge && /synthetic/i.test(sensorEvt.badge) ? "CONTROLLED" : ""),
+    data_state: g3.data_state || latest.data_state || sensorEvt.data_state || primaryZone.data_state || "",
+    status: (stSummary && Number(stSummary.connected || 0) > 0) ? "CONFIRMED_LIVE" : (sensorEvt.status || primaryZone.status || ""),
+    badge: sensorEvt.badge || "",
+    is_stale: Boolean(sensorEvt.is_stale || latest.is_stale || g3.is_stale),
+    timestamp: g3.observation_timestamp || latest.observed_at || latest.timestamp || primaryZone.timestamp || null
+  };
+
+  if (data && data.group1 && data.group1.failed && Number(sensorEvt.count || 0) === 0) {
+    return { isLive: false, isSynthetic: false, isHistorical: false, isStale: false, label: "Unavailable", badgeClass: "error" };
+  }
+  return classifyRecordFreshness(mergedRec);
+}
+
+function computeStationStatusBreakdown(data) {
+  const cov = computeDynamicRegionCoverage(data);
+  const summary = (data && data.summary) || {};
+  const backendSt = summary.station_status || null;
+  const calData = data && data.calibrations;
+  const calList = calData && Array.isArray(calData.calibrations) ? calData.calibrations : [];
+  const attestedCount = calList.filter(c => {
+    const s = String(c.status || "").toUpperCase();
+    return s === "VALID" || s === "CALIBRATED" || s === "VERIFIED";
+  }).length;
+  const freshness = classifyDataFreshness(data);
+
+  let historical = 0;
+  let connected = 0;
+  let deployed = 0;
+  const total = Number((backendSt && backendSt.total_monitored) || cov.totalZones || 6);
+
+  if (backendSt && typeof backendSt === "object") {
+    historical = Number(backendSt.historical_available || 0);
+    connected = Number(backendSt.connected || 0);
+    deployed = Number(backendSt.deployed_commissioned || 0);
+  } else {
+    deployed = attestedCount > 0 ? Math.min(cov.liveZones, attestedCount) : 0;
+    connected = freshness.isLive ? cov.liveZones : 0;
+    historical = (!freshness.isLive && cov.liveZones > 0) ? cov.liveZones : 0;
+  }
+
+  const covered = Math.min(total, Math.max(connected, deployed, historical));
+  const pending = Math.max(0, total - covered);
+
+  const summaryPill = connected > 0 || deployed > 0
+    ? `${deployed} Deployed · ${connected} Connected · ${historical} Historical · ${pending} Pending`
+    : (historical > 0
+      ? `${historical} Historical · 0 Connected · ${pending} Scheduled`
+      : `0 Connected · ${total} Scheduled`);
+
+  const summaryCompact = connected > 0
+    ? `${connected} Connected · ${deployed} Deployed`
+    : (historical > 0 ? `0 Connected · ${historical} Historical` : `0 Connected · ${pending} Scheduled`);
+
+  return {
+    total,
+    historical,
+    connected,
+    deployed,
+    pending,
+    summaryPill,
+    summaryCompact
+  };
+}
+
+function normalizeVerificationState(rawQualityState, rawCalState) {
+  const q = String(rawQualityState || "CAPTURED").trim().toUpperCase();
+  const c = String(rawCalState || "").trim().toUpperCase();
+  if (c === "CALIBRATED" || c === "VALID" || q === "CALIBRATED") {
+    return { code: "CALIBRATED", label: "Calibrated", pillClass: "active" };
+  }
+  if (q === "VERIFIED") {
+    return { code: "VERIFIED", label: "Verified", pillClass: "active" };
+  }
+  if (q === "VALIDATED") {
+    return { code: "VALIDATED", label: "Validated", pillClass: "info" };
+  }
+  if (q === "CAPTURED") {
+    return { code: "CAPTURED", label: "Captured", pillClass: "neutral" };
+  }
+  if (q === "ABSTAINED" || q === "PAUSED") {
+    return { code: "ABSTAINED", label: "Paused", pillClass: "paused" };
+  }
+  return { code: "NOT_VERIFIED", label: "Pending Check", pillClass: "waiting" };
+}
+
+function summarizeVerificationStates(data) {
+  const summary = (data && data.summary) || {};
+  const vs = summary.verification_states || null;
+  const calData = data && data.calibrations;
+  const calList = calData && Array.isArray(calData.calibrations) ? calData.calibrations : [];
+  const attestedCal = calList.filter(c => ["VALID", "CALIBRATED", "VERIFIED"].includes(String(c.status || "").toUpperCase())).length;
+
+  if (vs && typeof vs === "object") {
+    return {
+      captured: Number(vs.captured || vs.CAPTURED || 0),
+      validated: Number(vs.validated || vs.VALIDATED || 0),
+      verified: Number(vs.verified || vs.VERIFIED || 0),
+      calibrated: Number(vs.calibrated || vs.CALIBRATED || attestedCal || 0),
+      provenanceChecked: Boolean(vs.provenance_checked)
+    };
+  }
+
+  let captured = 0;
+  let validated = 0;
+  let verified = 0;
+  let calibrated = attestedCal;
+
+  sessionRetrievedObservations.forEach(item => {
+    const st = normalizeVerificationState(item.quality_state, item.calibration_state);
+    if (st.code === "CALIBRATED") calibrated += 1;
+    else if (st.code === "VERIFIED") verified += 1;
+    else if (st.code === "VALIDATED") validated += 1;
+    else if (st.code === "CAPTURED") captured += 1;
+  });
+
+  const kpiValCount = Number((summary.kpis && summary.kpis.records_validated && summary.kpis.records_validated.count) || 0);
+  if (validated === 0 && verified === 0 && kpiValCount > 0) {
+    validated = kpiValCount;
+  }
+
+  const fc = summary.forest_cover || null;
+  const provenanceChecked = Boolean(fc && fc.sha256);
+
+  return { captured, validated, verified, calibrated, provenanceChecked };
+}
+
+function updateFieldReadinessCards(data) {
+  const calData = data && data.calibrations;
+  const list = calData && Array.isArray(calData.calibrations) ? calData.calibrations : [];
+  const totalDevices = list.length;
+  const verifiedDevices = list.filter(c => {
+    const s = String(c.status || "").toUpperCase();
+    return s === "VALID" || s === "CALIBRATED" || s === "VERIFIED";
+  }).length;
+  const summary = (data && data.summary) || {};
+  const liveMissions = Array.isArray(summary.field_missions) ? summary.field_missions : [];
+
+  const missionsVal = document.getElementById("foActiveMissionsVal");
+  const missionsSub = document.getElementById("foActiveMissionsSub");
+  const missionsBadge = document.getElementById("foActiveMissionsBadge");
+  if (missionsVal) missionsVal.textContent = `${liveMissions.length} Active`;
+  if (missionsSub) {
+    missionsSub.textContent = liveMissions.length > 0
+      ? "Verified field patrol units connected"
+      : "4 planned patrol schedules · None live";
+  }
+  if (missionsBadge) {
+    missionsBadge.textContent = liveMissions.length > 0 ? "Active in Field" : "Scheduled Only";
+    missionsBadge.className = `status-pill ${liveMissions.length > 0 ? "active" : "waiting"}`;
+  }
+
+  const nodesVal = document.getElementById("foHardwareNodesVal");
+  const nodesSub = document.getElementById("foHardwareNodesSub");
+  const nodesBadge = document.getElementById("foHardwareNodesBadge");
+  if (nodesVal) {
+    nodesVal.textContent = totalDevices > 0 ? `${verifiedDevices}/${totalDevices} Attested` : "0 Verified";
+  }
+  if (nodesSub) {
+    nodesSub.textContent = totalDevices > 0
+      ? `${totalDevices} Registered Hardware Sensor(s)`
+      : "No verified field sensors connected";
+  }
+  if (nodesBadge) {
+    nodesBadge.textContent = verifiedDevices > 0 ? `${verifiedDevices} Calibrated` : "Pending Check";
+    nodesBadge.className = `status-pill ${verifiedDevices > 0 ? "active" : "waiting"}`;
+  }
+
+  const calVal = document.getElementById("foCalibrationVal");
+  const calSub = document.getElementById("foCalibrationSub");
+  const calBadge = document.getElementById("foCalibrationBadge");
+  if (calVal) {
+    if (totalDevices > 0 && verifiedDevices > 0) {
+      const pct = Math.round((verifiedDevices / totalDevices) * 100);
+      calVal.textContent = `${pct}% Attested`;
+      calVal.style.color = "var(--color-success)";
+    } else {
+      calVal.textContent = "Pending Check";
+      calVal.style.color = "var(--color-warning)";
+    }
+  }
+  if (calSub) {
+    calSub.textContent = totalDevices > 0 && verifiedDevices > 0
+      ? `${verifiedDevices} of ${totalDevices} device certificates valid`
+      : "No attested device calibration · GPS pending";
+  }
+  if (calBadge) {
+    calBadge.textContent = totalDevices > 0 && verifiedDevices > 0 ? "Verified" : "Pending Check";
+    calBadge.className = `status-pill ${totalDevices > 0 && verifiedDevices > 0 ? "active" : "waiting"}`;
+  }
+
+  const gridBadge = document.getElementById("foMissionsGridBadge");
+  if (gridBadge) {
+    gridBadge.textContent = liveMissions.length > 0 ? "Live Grid" : "Scheduled Grid";
+    gridBadge.className = `status-pill ${liveMissions.length > 0 ? "active" : "waiting"}`;
+  }
+}
+
 function renderFieldCalibrationPanel(data) {
+  updateFieldReadinessCards(data);
   const bodyEl = document.getElementById("fieldEquipmentCalibrationBody");
   const pillEl = document.getElementById("fieldCalibrationStatusPill");
   if (!bodyEl) return;
@@ -1684,9 +2023,9 @@ function renderFieldCalibrationPanel(data) {
   bodyEl.innerHTML = list.map(item => {
     const st = String(item.status || "NOT_VERIFIED").toUpperCase();
     const isValid = st === "VALID" || st === "VERIFIED" || st === "CALIBRATED";
-    const statusLabel = isValid ? "Verified" : "Pending Check";
+    const statusLabel = isValid ? "Calibrated" : "Pending Check";
     const rawCert = item.calibration_cert_sha256 || item.cert_sha256;
-    const certLabel = rawCert ? `Certificate: ${String(rawCert).slice(0, 10)}...` : "No certificate on file";
+    const certLabel = rawCert ? "Certificate on file" : "No certificate on file";
     return `
       <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:rgba(0,0,0,0.2);border:1px solid var(--border-light);border-radius:6px;">
         <div>
@@ -1704,6 +2043,7 @@ function renderOverviewLocations(data) {
   if (!listEl) return;
 
   const cov = computeDynamicRegionCoverage(data);
+  const freshness = classifyDataFreshness(data);
   const g1 = (data && data.group1) || {};
   const g1Failed = Boolean(g1 && g1.failed && cov.liveZones === 0);
 
@@ -1711,18 +2051,23 @@ function renderOverviewLocations(data) {
     const z = REGIONAL_ZONES[key];
     const zoneCode = (z.id || "").split("-").slice(0, 2).join("-").toUpperCase();
     const cnt = cov.perKeyCounts[key] || 0;
-    const isLive = cnt > 0;
+    const hasRecords = cnt > 0;
+    const isLiveConnected = hasRecords && freshness.isLive;
     return {
       key,
       zoneId: zoneCode,
       name: z.name,
-      isLive,
-      statusClass: isLive ? "live" : "pending",
-      badgeClass: isLive ? "status-pill active" : (key === "thane_creek" && g1Failed ? "status-pill error" : "status-pill waiting"),
-      statusText: isLive ? `${cnt} Active` : (key === "thane_creek" && g1Failed ? "Unavailable" : "Scheduled"),
-      desc: isLive
-        ? `${cnt} verified reading(s) in ${z.name}`
-        : "Monitoring station scheduled for setup"
+      isLive: isLiveConnected,
+      statusClass: isLiveConnected ? "live" : "pending",
+      badgeClass: isLiveConnected
+        ? "status-pill active"
+        : (key === "thane_creek" && g1Failed ? "status-pill error" : "status-pill waiting"),
+      statusText: isLiveConnected
+        ? `${cnt} Connected`
+        : (hasRecords ? `${cnt} Historical` : (key === "thane_creek" && g1Failed ? "Unavailable" : "Scheduled")),
+      desc: isLiveConnected
+        ? `${cnt} live reading(s) in ${z.name}`
+        : (hasRecords ? `${cnt} historical / archive reading(s) · Field pending` : "Monitoring station scheduled for setup")
     };
   });
 
@@ -1751,11 +2096,12 @@ function renderOverviewLatestObservation(data) {
   const g1 = data.group1 || {};
   const g3 = data.group3 || {};
   const g1Ok = g1 && !g1.failed;
+  const freshness = classifyDataFreshness(data);
 
   if (g1Ok && g3) {
     if (badgeEl) {
-      badgeEl.textContent = "1 Available Reading";
-      badgeEl.className = "status-pill active";
+      badgeEl.textContent = freshness.isLive ? "1 Live Reading" : `1 ${freshness.label}`;
+      badgeEl.className = `status-pill ${freshness.badgeClass}`;
     }
 
     const val = (g3.measurement !== null && g3.measurement !== undefined)
@@ -2058,6 +2404,7 @@ function recordRetrievedObservation(data) {
     quality_state: g3.quality_state || "CAPTURED",
     calibration_state: g3.calibration_state || existing.calibration_state || "NOT_VERIFIED",
     synthetic_state: g3.synthetic_state || existing.synthetic_state || "CONTROLLED",
+    data_state: g3.data_state || existing.data_state || "",
     raw_artifact: g3.raw_artifact || existing.raw_artifact || null,
     checksum_sha256: g3.sha256 || existing.checksum_sha256 || null
   });
@@ -2071,21 +2418,34 @@ function renderMonitoring(data) {
     recordRetrievedObservation(data);
   }
 
-  // 1. Update compact 3-card summary strip dynamically from live MasterDB state
+  // 1. Update compact 3-card summary strip dynamically from live/historical state (F01 + F05)
   const totalEl = document.getElementById("monSummaryTotalLocations");
   const availEl = document.getElementById("monSummaryAvailableData");
+  const availSubEl = document.getElementById("monSummaryAvailableSub");
   const waitEl = document.getElementById("monSummaryAwaitingData");
   const availBadge = document.getElementById("monSummaryAvailableBadge");
   const waitBadge = document.getElementById("monSummaryAwaitingBadge");
 
   const cov = computeDynamicRegionCoverage(data);
+  const stStatus = computeStationStatusBreakdown(data);
   const availCount = cov.liveZones;
   const pendingCount = cov.pendingZones;
 
   if (totalEl) totalEl.textContent = String(cov.totalZones);
   if (availEl) availEl.textContent = String(availCount);
+  if (availSubEl) {
+    availSubEl.textContent = stStatus.connected > 0
+      ? `${stStatus.connected} Connected · ${stStatus.historical} Historical`
+      : (stStatus.historical > 0 ? `${stStatus.historical} Historical · 0 Connected` : "No station readings yet");
+  }
   if (waitEl) waitEl.textContent = String(pendingCount);
-  if (availBadge) availBadge.textContent = `${availCount} Available (${cov.totalPersisted} Records)`;
+  if (availBadge) {
+    const recWord = cov.totalPersisted === 1 ? "Record" : "Records";
+    availBadge.textContent = stStatus.connected > 0
+      ? `${stStatus.connected} Connected (${cov.totalPersisted} ${recWord})`
+      : (stStatus.historical > 0 ? `${stStatus.historical} Historical (${cov.totalPersisted} ${recWord})` : `0 Available`);
+    availBadge.className = `status-pill ${stStatus.connected > 0 ? "active" : (stStatus.historical > 0 ? "waiting" : "neutral")}`;
+  }
   if (waitBadge) waitBadge.textContent = `${pendingCount} Pending`;
 
   // 2. Render Retrieved Observations Directory table
@@ -2127,10 +2487,14 @@ function applyMonitoringFilters() {
     });
   }
 
-  // Update count indicator
+  // Update count indicator (F05: distinguish live vs historical/archive)
   if (countPill) {
     const totalCount = retrievedList.length;
-    countPill.textContent = `${totalCount} Active Reading${totalCount === 1 ? '' : 's'}`;
+    const anyLive = retrievedList.some(r => classifyRecordFreshness(r).isLive);
+    countPill.textContent = anyLive
+      ? `${totalCount} Reading${totalCount === 1 ? '' : 's'}`
+      : `${totalCount} Archive Reading${totalCount === 1 ? '' : 's'}`;
+    countPill.className = `status-pill ${anyLive ? "active" : (totalCount > 0 ? "waiting" : "neutral")}`;
   }
 
   // If no retrieved observations exist or match filter
@@ -2152,12 +2516,15 @@ function applyMonitoringFilters() {
     return;
   }
 
-  // Render actual retrieved observation rows
+  // Render actual retrieved observation rows with distinct F02 verification & F05 freshness semantics
   tbody.innerHTML = retrievedList.map(item => {
+    const verifState = normalizeVerificationState(item.quality_state, item.calibration_state);
+    const recFresh = classifyRecordFreshness(item);
     return `
       <tr>
         <td>
           <div style="font-weight:600;color:var(--color-text);">${escapeHtml(item.location_name)}</div>
+          <div style="font-size:10.5px;color:var(--color-muted);">${escapeHtml(recFresh.label)}</div>
         </td>
         <td>
           <span style="font-size:12px;font-weight:600;color:var(--color-text);">
@@ -2180,9 +2547,9 @@ function applyMonitoringFilters() {
           </span>
         </td>
         <td>
-          <span class="status-pill active" style="font-size:11px;">
+          <span class="status-pill ${escapeHtml(verifState.pillClass)}" style="font-size:11px;">
             <span class="status-dot"></span>
-            Verified
+            ${escapeHtml(verifState.label)}
           </span>
         </td>
         <td style="text-align:right;">
@@ -2632,19 +2999,23 @@ function renderMapLocations(data) {
   const statusBadge = document.getElementById("mapStationStatusBadge");
 
   const cov = computeDynamicRegionCoverage(data);
+  const stStatus = computeStationStatusBreakdown(data);
   const liveCount = cov.liveZones;
   const pendingCount = cov.pendingZones;
 
   if (availVal) availVal.textContent = String(liveCount);
-  if (availBadge) availBadge.textContent = `${liveCount} Active`;
+  if (availBadge) availBadge.textContent = stStatus.connected > 0 ? `${stStatus.connected} Connected` : `${stStatus.historical} Historical`;
   if (awaitVal) awaitVal.textContent = String(pendingCount);
   if (awaitBadge) awaitBadge.textContent = `${pendingCount} Scheduled`;
   if (statusBadge) {
-    if (liveCount > 0) {
-      statusBadge.innerHTML = `<span class="status-dot"></span> ${liveCount} Active Station${liveCount === 1 ? "" : "s"} · ${pendingCount} Scheduled Zone${pendingCount === 1 ? "" : "s"}`;
+    if (stStatus.connected > 0 || stStatus.deployed > 0) {
+      statusBadge.innerHTML = `<span class="status-dot"></span> ${escapeHtml(stStatus.summaryPill)}`;
       statusBadge.className = "status-pill active";
+    } else if (stStatus.historical > 0) {
+      statusBadge.innerHTML = `<span class="status-dot" style="background:var(--color-warning)"></span> ${escapeHtml(stStatus.summaryPill)}`;
+      statusBadge.className = "status-pill waiting";
     } else {
-      statusBadge.innerHTML = `<span class="status-dot" style="background:var(--color-danger)"></span> 0 Active · ${cov.totalZones} Scheduled Zones`;
+      statusBadge.innerHTML = `<span class="status-dot" style="background:var(--color-danger)"></span> 0 Connected · ${cov.totalZones} Scheduled`;
       statusBadge.className = "status-pill error";
     }
   }
@@ -2661,30 +3032,31 @@ function renderMapLocations(data) {
 
 function renderSpatialBottomCards(data) {
   const g1 = (data && data.group1) || {};
-  const isG1Live = !!(g1 && !g1.failed);
+  const isG1Available = !!(g1 && !g1.failed);
+  const stStatus = computeStationStatusBreakdown(data);
+  const freshness = classifyDataFreshness(data);
 
   // 1. Card 1: Monitored Locations Badge
   const monCountBadge = document.getElementById("spMonitoredCountBadge");
   if (monCountBadge) {
-    monCountBadge.textContent = isG1Live
-      ? "6 Zones · 1 Active · Click to Focus"
-      : "6 Zones · 0 Active · Click to Focus";
+    monCountBadge.textContent = `${stStatus.total} Zones · ${stStatus.summaryCompact} · Click to Focus`;
   }
 
-  // 2. Card 2: Environmental Intelligence (Data-backed indicators & insights)
+  // 2. Card 2: Environmental Intelligence (Data-backed indicators & insights — F05 honest freshness)
   const envPrecip = document.getElementById("spEnvPrecipVal");
   const envForest = document.getElementById("spEnvForestHealthVal");
   const envCoverage = document.getElementById("spEnvCoverageVal");
   const envTelemetry = document.getElementById("spEnvTelemetryVal");
   const envBadge = document.getElementById("spEnvStatusBadge");
 
+  const freshnessTag = freshness.isLive ? "Live" : (freshness.isSynthetic ? "Controlled Archive" : "Historical");
   if (envPrecip) {
-    if (isG1Live && g1.data && typeof g1.data.precipitation !== "undefined") {
-      envPrecip.textContent = `${g1.data.precipitation} mm (Live)`;
-      envPrecip.className = "sp-q-val green";
-    } else if (isG1Live) {
-      envPrecip.textContent = "0.1 mm (Live)";
-      envPrecip.className = "sp-q-val green";
+    if (isG1Available && g1.data && typeof g1.data.precipitation !== "undefined") {
+      envPrecip.textContent = `${g1.data.precipitation} mm (${freshnessTag})`;
+      envPrecip.className = `sp-q-val ${freshness.isLive ? "green" : ""}`;
+    } else if (isG1Available) {
+      envPrecip.textContent = `0.1 mm (${freshnessTag})`;
+      envPrecip.className = `sp-q-val ${freshness.isLive ? "green" : ""}`;
     } else {
       envPrecip.textContent = "Temporarily Unavailable";
       envPrecip.className = "sp-q-val red";
@@ -2698,13 +3070,13 @@ function renderSpatialBottomCards(data) {
     envCoverage.textContent = "98.7% Overall (Konkan: 98.9% · Vidarbha: 99.1%)";
   }
   if (envTelemetry) {
-    envTelemetry.textContent = isG1Live
-      ? "Verified Field Monitoring"
-      : "Waiting for Station Connection";
+    envTelemetry.textContent = freshness.isLive
+      ? "Connected Field Monitoring"
+      : (isG1Available ? "Historical / Archive Data · Field Pending" : "Waiting for Station Connection");
   }
   if (envBadge) {
-    envBadge.className = isG1Live ? "status-pill active" : "status-pill waiting";
-    envBadge.textContent = isG1Live ? "Live" : "Scheduled";
+    envBadge.className = `status-pill ${freshness.badgeClass}`;
+    envBadge.textContent = isG1Available ? freshness.label : "Scheduled";
   }
 
   // 3. Card 3: Recent Activity
@@ -2713,13 +3085,13 @@ function renderSpatialBottomCards(data) {
     const timeStr = (window.VanaFormat && window.VanaFormat.formatDate)
       ? window.VanaFormat.formatDate(new Date(), getVanaLocale(), { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
       : new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
-    const g1EventTitle = isG1Live
-      ? "Thane Creek station reading updated"
-      : "Thane Creek station unavailable";
-    const g1EventSub = isG1Live
-      ? "Rainfall measurement: 0.1 mm recorded"
+    const g1EventTitle = freshness.isLive
+      ? "Thane Creek live station connected"
+      : (isG1Available ? "Thane Creek archive reading loaded" : "Thane Creek station unavailable");
+    const g1EventSub = isG1Available
+      ? `Rainfall measurement: 0.1 mm (${freshness.label})`
       : "No recent reading available";
-    const g1Dot = isG1Live ? "green" : "red";
+    const g1Dot = freshness.isLive ? "green" : (isG1Available ? "amber" : "red");
 
     activityBody.innerHTML = `
       <div class="sp-activity-item">
@@ -2758,21 +3130,25 @@ function renderMapLocationsList() {
   const container = document.getElementById("mapLocationList");
   if (!container) return;
 
-  const isG1Live = !!(currentRuntimeData && currentRuntimeData.group1 && !currentRuntimeData.group1.failed);
+  const isG1Available = !!(currentRuntimeData && currentRuntimeData.group1 && !currentRuntimeData.group1.failed);
+  const cov = computeDynamicRegionCoverage(currentRuntimeData);
+  const freshness = classifyDataFreshness(currentRuntimeData);
 
   container.innerHTML = Object.keys(REGIONAL_ZONES).map(key => {
     const z = REGIONAL_ZONES[key];
-    const isThane = (key === "thane_creek");
+    const hasZoneData = (cov.perKeyCounts[key] || 0) > 0 || (key === "thane_creek" && isG1Available);
     const zoneCode = z.id.split("-EXT-")[0];
     const isActive = (key === currentSelectedMapZoneKey);
 
     let statusPillHtml = "";
-    if (isThane) {
-      if (isG1Live) {
-        statusPillHtml = '<span class="status-pill active" style="font-size:10.5px;padding:2px 8px;">Active Station</span>';
+    if (hasZoneData) {
+      if (freshness.isLive) {
+        statusPillHtml = '<span class="status-pill active" style="font-size:10.5px;padding:2px 8px;">Connected Live</span>';
       } else {
-        statusPillHtml = '<span class="status-pill error" style="font-size:10.5px;padding:2px 8px;">Unavailable</span>';
+        statusPillHtml = `<span class="status-pill waiting" style="font-size:10.5px;padding:2px 8px;">${escapeHtml(freshness.label)}</span>`;
       }
+    } else if (key === "thane_creek" && !isG1Available) {
+      statusPillHtml = '<span class="status-pill error" style="font-size:10.5px;padding:2px 8px;">Unavailable</span>';
     } else {
       statusPillHtml = '<span class="status-pill waiting" style="font-size:10.5px;padding:2px 8px;">Scheduled</span>';
     }
@@ -2799,9 +3175,10 @@ function renderMapLocationsList() {
 function renderMapDetailPanel(zoneKey) {
   const z = REGIONAL_ZONES[zoneKey] || REGIONAL_ZONES.thane_creek;
   const isThane = (zoneKey === "thane_creek" || z.id === "TC-Z03-EXT-OPENMETEO-OBS001");
-  const g1 = (currentRuntimeData && currentRuntimeData.group1) || {};
-  const isG1Live = !!(currentRuntimeData && currentRuntimeData.group1 && !currentRuntimeData.group1.failed);
-  const isLive = isG1Live;
+  const isG1Available = !!(currentRuntimeData && currentRuntimeData.group1 && !currentRuntimeData.group1.failed);
+  const cov = computeDynamicRegionCoverage(currentRuntimeData);
+  const hasZoneData = (cov.perKeyCounts[zoneKey] || 0) > 0 || (isThane && isG1Available);
+  const freshness = classifyDataFreshness(currentRuntimeData);
   const zoneCode = z.id.split("-EXT-")[0];
 
   const titleEl = document.getElementById("mapDetailPanelTitle");
@@ -2812,14 +3189,12 @@ function renderMapDetailPanel(zoneKey) {
   if (titleEl) titleEl.textContent = z.name;
   if (subEl) subEl.textContent = `${z.name} Forest Monitoring Zone`;
   if (badgeEl) {
-    if (isThane) {
-      if (isG1Live) {
-        badgeEl.className = "status-pill active";
-        badgeEl.textContent = "Active Station";
-      } else {
-        badgeEl.className = "status-pill error";
-        badgeEl.textContent = "Unavailable";
-      }
+    if (hasZoneData) {
+      badgeEl.className = `status-pill ${freshness.badgeClass}`;
+      badgeEl.textContent = freshness.isLive ? "Connected Live" : freshness.label;
+    } else if (isThane && !isG1Available) {
+      badgeEl.className = "status-pill error";
+      badgeEl.textContent = "Unavailable";
     } else {
       badgeEl.className = "status-pill waiting";
       badgeEl.textContent = "Scheduled";
@@ -2828,7 +3203,7 @@ function renderMapDetailPanel(zoneKey) {
 
   if (!bodyEl) return;
 
-  if (isThane && !isG1Live) {
+  if (isThane && !hasZoneData) {
     bodyEl.innerHTML = `
       <div class="map-detail-hero" style="margin-bottom:12px;background:var(--color-surface-subtle);">
         <div class="map-detail-val-box">
@@ -2884,14 +3259,25 @@ function renderMapDetailPanel(zoneKey) {
     return;
   }
 
-  if (isLive) {
+  if (hasZoneData) {
+    const g3 = (currentRuntimeData && currentRuntimeData.group3) || {};
+    const measDisplay = (g3.measurement !== undefined && g3.measurement !== null)
+      ? `${g3.measurement} ${g3.unit || "mm"}`
+      : "0.1 mm";
+    const stationStatusText = freshness.isLive ? "Connected Live" : `${freshness.label} (Not Live)`;
+    const stationBadgeLabel = freshness.isLive ? "Connected" : freshness.label;
+    const noticeHeading = freshness.isLive ? "Live Reading Connected" : `${freshness.label} Loaded`;
+    const noticeText = freshness.isLive
+      ? "Latest rainfall reading received from an active monitoring station. On-site field verification checks remain pending before team dispatch."
+      : "Displayed reading is from a historical or controlled regional archive, not an active real-time field sensor. Field calibration and GPS checks remain pending.";
+
     bodyEl.innerHTML = `
       <div class="map-detail-hero" style="margin-bottom:12px;">
         <div class="map-detail-val-box">
-          <div class="map-detail-val" style="color:var(--color-primary);">0.1 mm</div>
+          <div class="map-detail-val" style="color:${freshness.isLive ? "var(--color-primary)" : "var(--color-warning)"};">${escapeHtml(measDisplay)}</div>
           <div class="map-detail-param">Rainfall Reading</div>
         </div>
-        <span class="status-pill active" style="font-size:11px;">Active</span>
+        <span class="status-pill ${freshness.badgeClass}" style="font-size:11px;">${escapeHtml(stationBadgeLabel)}</span>
       </div>
 
       <div class="obs-detail-grid" style="margin-bottom:12px;">
@@ -2905,7 +3291,7 @@ function renderMapDetailPanel(zoneKey) {
         </div>
         <div class="obs-detail-cell">
           <div class="obs-detail-k">Station Status</div>
-          <div class="obs-detail-v" style="color:var(--color-success);font-weight:600;">Active Monitoring</div>
+          <div class="obs-detail-v" style="color:${freshness.isLive ? "var(--color-success)" : "var(--color-warning)"};font-weight:600;">${escapeHtml(stationStatusText)}</div>
         </div>
         <div class="obs-detail-cell">
           <div class="obs-detail-k">Data Source</div>
@@ -2923,11 +3309,11 @@ function renderMapDetailPanel(zoneKey) {
 
       <div class="notice-callout" style="margin-bottom:12px;">
         <div class="notice-callout-header">
-          <span class="status-dot" style="background:var(--color-primary);"></span>
-          <strong style="font-size:12px;color:var(--color-text);">Live Reading Connected</strong>
+          <span class="status-dot" style="background:${freshness.isLive ? "var(--color-primary)" : "var(--color-warning)"};"></span>
+          <strong style="font-size:12px;color:var(--color-text);">${escapeHtml(noticeHeading)}</strong>
         </div>
         <div class="notice-callout-body" style="font-size:11.5px;color:var(--color-text-secondary);margin-top:3px;line-height:1.4;">
-          Latest rainfall reading received from regional weather monitoring. On-site field verification checks are still pending before team dispatch.
+          ${escapeHtml(noticeText)}
         </div>
       </div>
 
@@ -3355,10 +3741,12 @@ function renderDecisions(data) {
 // VIEW 5: HISTORY & EVIDENCE RENDERER
 // =============================================================================
 function renderHistoryEvidence(data) {
-  // Populate Evidence Summary Grid
+  // Populate Evidence Summary Grid (F01, F02, F05 semantics)
   const audObsVal = document.getElementById("audSummaryObsVal");
   const audObsSub = document.getElementById("audSummaryObsSub");
+  const audObsBadge = document.getElementById("audSummaryObsBadge");
   const audStagesVal = document.getElementById("audSummaryStagesVal");
+  const audStagesBadge = document.getElementById("audSummaryStagesBadge");
   const audGapsVal = document.getElementById("audSummaryGapsVal");
   const audExecVal = document.getElementById("audSummaryExecVal");
   const audExecSub = document.getElementById("audSummaryExecSub");
@@ -3378,6 +3766,8 @@ function renderHistoryEvidence(data) {
   const g2Evaluated = Boolean(g2 && !g2.failed && (g2.ruling || g2.status));
   const g4Failed = Boolean(g4 && (g4.failed || g4.error));
   const g4Evaluated = Boolean(g4 && !g4.failed && (g4.status || g4.decision_action));
+  const freshness = classifyDataFreshness(data);
+  const verif = summarizeVerificationStates(data);
 
   if (audObsVal) {
     if (g1Failed) {
@@ -3395,8 +3785,16 @@ function renderHistoryEvidence(data) {
       audObsSub.textContent = g1.zone_name ? `${g1.zone_name} Forest Zone` : "Thane Creek Forest Zone";
     }
   }
+  if (audObsBadge) {
+    audObsBadge.textContent = g1Failed ? "Unavailable" : (freshness.isLive ? "Connected" : freshness.label);
+    audObsBadge.className = `status-pill ${g1Failed ? "error" : freshness.badgeClass}`;
+  }
   if (audStagesVal) {
-    audStagesVal.textContent = g1Failed ? "Pending" : "Up to Date";
+    audStagesVal.textContent = g1Failed ? "Pending" : (verif.verified > 0 ? "Verified" : "Recorded");
+  }
+  if (audStagesBadge) {
+    audStagesBadge.textContent = g1Failed ? "Pending" : (verif.verified > 0 ? "Verified" : "Checksum Only");
+    audStagesBadge.className = `status-pill ${g1Failed ? "neutral" : (verif.verified > 0 ? "active" : "waiting")}`;
   }
   if (audGapsVal) {
     audGapsVal.textContent = "2 Checks";
@@ -4927,7 +5325,7 @@ function applyObservationSubmissionRbac() {
           candidates.push(el);
         }
       });
-    } catch (_) {}
+    } catch (_) { }
   }
 
   candidates.forEach(btn => {
@@ -5246,7 +5644,7 @@ async function syncOfflineQueue(options = {}) {
   if (syncedCount > 0 && typeof fetchLive === "function") {
     try {
       await fetchLive();
-    } catch (_) {}
+    } catch (_) { }
   }
 
   if (!autoTriggered && typeof alert === "function") {
@@ -5308,9 +5706,9 @@ const ZONE_COORDINATES = {
   "TAD-Z04": { lat: 20.2500, lng: 79.3333, name: "Tadoba-Andhari Tiger Reserve" },
   "NAV-Z02": { lat: 21.0500, lng: 80.0800, name: "Navegaon-Nagzira Corridor" },
   "CHAN-Z05": { lat: 17.1500, lng: 73.8500, name: "Chandoli National Park" },
-  "KOY-Z06":  { lat: 17.4000, lng: 73.7500, name: "Koyna Wildlife Sanctuary" },
-  "MV-Z01":   { lat: 18.7180, lng: 73.4730, name: "Maval Western Ghats Catchment" },
-  "SMR-Z01":  { lat: 19.2220, lng: 72.9560, name: "Samachar Coastal Estuary" }
+  "KOY-Z06": { lat: 17.4000, lng: 73.7500, name: "Koyna Wildlife Sanctuary" },
+  "MV-Z01": { lat: 18.7180, lng: 73.4730, name: "Maval Western Ghats Catchment" },
+  "SMR-Z01": { lat: 19.2220, lng: 72.9560, name: "Samachar Coastal Estuary" }
 };
 
 function handleZoneChange(zoneId) {
@@ -5927,7 +6325,7 @@ function generateNewIdempotencyKey() {
       try {
         const parsed = JSON.parse(textarea.value);
         if (parsed && parsed.observation_id) obsId = parsed.observation_id;
-      } catch (_) {}
+      } catch (_) { }
     }
     keyInput.value = `IK-${obsId}-${Math.floor(1000 + Math.random() * 9000)}`;
   }
@@ -6010,7 +6408,7 @@ async function submitObservationPayload() {
   if (activeObsPhotoHashPromise) {
     try {
       await activeObsPhotoHashPromise;
-    } catch (_) {}
+    } catch (_) { }
   }
 
   // GAP-03: Validate raw form inputs before syncFormToJson() can mask empty/invalid values
