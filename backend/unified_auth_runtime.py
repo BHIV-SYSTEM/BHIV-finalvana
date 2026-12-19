@@ -25,6 +25,7 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 BACKEND_DIR = Path(__file__).resolve().parent
@@ -37,6 +38,7 @@ import voice_adapter
 from agent_orchestrator import orchestrator as agent_orchestrator
 from dispatch_adapter import dispatch_adapter
 from db_migration_tool import migration_manager
+import intelligence_contracts
 
 # Initialize users, session, and governance audit tables on service start
 auth_service.init_users_table()
@@ -1219,3 +1221,284 @@ def synthesize_voice_audio(
                 "fallback_recommended": exc.fallback_recommended,
             },
         )
+
+
+@app.get("/api/gujarat/manifest")
+def get_gujarat_pilot_manifest():
+    """Returns Gujarat Pilot Dataset & Study-Area Manifest enriched with live MasterDB counts."""
+    conn = None
+    try:
+        conn = auth_service._open_connection()
+    except Exception:
+        conn = None
+    try:
+        return intelligence_contracts.load_live_gujarat_manifest(conn)
+    finally:
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
+
+
+@app.get("/api/intelligence/contracts")
+def get_phase2_intelligence_contracts():
+    """Returns Phase 2+3 intelligence service contracts and honest module readiness."""
+    return intelligence_contracts.get_intelligence_contracts_catalog()
+
+
+# =============================================================================
+# VANA Gujarat Live Activation — Phase 3 (H2-H3 BUILD) Intelligence Endpoints
+# =============================================================================
+import intelligence_services
+
+
+def _phase3_trace_id(prefix: str) -> str:
+    return f"{prefix}-{uuid.uuid4().hex[:12]}"
+
+
+def _phase3_masterdb_conn():
+    """Open the shared MasterDB connection used for official baseline queries."""
+    try:
+        return auth_service._open_connection()
+    except Exception:
+        return None
+
+
+def _close_conn(conn) -> None:
+    if conn is not None:
+        try:
+            conn.close()
+        except Exception:
+            pass
+
+
+def _enforce_intelligence_roles(user: dict, allowed_roles) -> None:
+    role = str(user.get("role") or "").strip().upper()
+    if role not in allowed_roles:
+        raise HTTPException(
+            status_code=403,
+            detail=(
+                f"Forbidden: role '{role}' is not authorized for intelligence workflow execution. "
+                f"Required roles: {list(allowed_roles)}."
+            ),
+        )
+
+
+def _intelligence_error_response(status_code: int, trace_id: str, errors) -> JSONResponse:
+    """Uniform intelligence error contract: trace_id + status + errors list."""
+    if isinstance(errors, str):
+        errors = [errors]
+    return JSONResponse(
+        status_code=status_code,
+        content={
+            "trace_id": trace_id,
+            "status": "REJECTED" if status_code == 400 else "UNAVAILABLE",
+            "errors": list(errors),
+        },
+    )
+
+
+@app.get("/api/gujarat/gis/layers")
+def get_gujarat_gis_layer_catalog():
+    """Phase 3: per-study-area Gujarat GIS layer catalog with honest UNAVAILABLE layer statuses."""
+    conn = _phase3_masterdb_conn()
+    try:
+        return intelligence_services.get_gujarat_gis_layer_catalog(conn)
+    finally:
+        _close_conn(conn)
+
+
+@app.get("/api/intelligence/carbon-mangrove/readiness")
+def get_carbon_mangrove_readiness(study_area_id: Optional[str] = None):
+    """Phase 3 (T08): carbon/mangrove baseline readiness view separating STATE-LEVEL official
+    benchmark values from STUDY-AREA-LEVEL measurement stages (which remain UNAVAILABLE)."""
+    conn = _phase3_masterdb_conn()
+    try:
+        payload = intelligence_services.get_carbon_mangrove_readiness(conn, study_area_id)
+    finally:
+        _close_conn(conn)
+    if "error" in payload:
+        raise HTTPException(status_code=400, detail=payload["error"])
+    return payload
+
+
+@app.post("/api/intelligence/predict")
+def run_intelligence_prediction(payload: dict, authorization: Optional[str] = Header(None)):
+    """Phase 3 (T04): data-backed predictive workflow (Gujarat STATE-LEVEL mangrove trend).
+
+    Advisory-only PREDICTED output with full model manifest. Auth-first RBAC
+    (ADMIN / FOREST_OFFICER / FIELD_AGENT), strict raw-body input validation and
+    fail-closed UNAVAILABLE behaviour when official inputs are missing/inconsistent.
+    """
+    trace_id = _phase3_trace_id("GJ-P3-PRED")
+    user = get_authenticated_user(authorization)
+    _enforce_intelligence_roles(user, intelligence_services.PREDICT_ALLOWED_ROLES)
+
+    errors = intelligence_services.validate_prediction_request(payload if isinstance(payload, dict) else None)
+    if errors:
+        return _intelligence_error_response(400, trace_id, errors)
+
+    conn = _phase3_masterdb_conn()
+    try:
+        result = intelligence_services.run_gujarat_mangrove_trend_prediction(
+            conn, target_year=int(payload.get("target_year") or 2025)
+        )
+    finally:
+        _close_conn(conn)
+
+    result["trace_id"] = trace_id
+    result["authorized_role"] = str(user.get("role") or "").upper()
+    if result.get("error_code") == "INVALID_TARGET_YEAR":
+        return _intelligence_error_response(400, trace_id, result.get("reason"))
+    if result.get("evidence_class") == "UNAVAILABLE":
+        result["status"] = "UNAVAILABLE"
+        return JSONResponse(status_code=503, content=result)
+    result["status"] = "COMPLETED"
+    return result
+
+
+@app.post("/api/intelligence/ttg/simulate")
+def run_intelligence_ttg_simulation(payload: dict, authorization: Optional[str] = Header(None)):
+    """Phase 3 (T06): parameterised TTG intervention simulation anchored to the official
+    Gujarat STATE-LEVEL mangrove baseline. Output is always labelled SIMULATED and is
+    never presented as an observed result."""
+    trace_id = _phase3_trace_id("GJ-P3-TTG")
+    user = get_authenticated_user(authorization)
+    _enforce_intelligence_roles(user, intelligence_services.TTG_ALLOWED_ROLES)
+
+    errors = intelligence_services.validate_ttg_simulation_request(payload if isinstance(payload, dict) else None)
+    if errors:
+        return _intelligence_error_response(400, trace_id, errors)
+
+    conn = _phase3_masterdb_conn()
+    try:
+        result = intelligence_services.run_ttg_mangrove_restoration_simulation(conn, payload)
+    finally:
+        _close_conn(conn)
+
+    result["trace_id"] = trace_id
+    result["authorized_role"] = str(user.get("role") or "").upper()
+    if result.get("evidence_class") == "UNAVAILABLE":
+        result["status"] = "UNAVAILABLE"
+        return JSONResponse(status_code=503, content=result)
+    result["status"] = "COMPLETED"
+    return result
+
+
+
+# =============================================================================
+# VANA Gujarat Phase 4 (H3-H4) — Ask VANA Conversational & Service Status
+# =============================================================================
+import base64
+
+from voice_adapter import VoiceSynthesisError, sanitize_speech_text, synthesize_speech as _va_synthesize
+
+
+@app.get("/api/voice/language-status")
+def get_voice_language_status_route(authorization: Optional[str] = Header(None)):
+    """Phase 4 objective 2: honest STT/TTS language capability view (gu NOT IMPLEMENTED, STT 501)."""
+    get_authenticated_user(authorization)
+    return intelligence_services.get_voice_language_status(health_probe=voice_adapter.check_voice_health)
+
+
+@app.get("/api/intelligence/ttv/status")
+def get_ttv_status_route():
+    """Phase 4 objective 5: TTV availability disclosure. BLOCKED — no genuine service exists."""
+    return intelligence_services.get_ttv_status()
+
+
+@app.post("/api/ask-vana")
+def ask_vana(payload: dict, authorization: Optional[str] = Header(None), accept_language: Optional[str] = Header(None)):
+    """Phase 4: Ask VANA conversational interface over authenticated, permitted MasterDB data.
+
+    Auth-first RBAC for all four roles, deterministic intent routing across the
+    Phase 3 predictive/TTG/readiness/GIS services, governed agent-guide fallback,
+    optional verified-language TTS playback, and uniform trace/status/error
+    contracts. Unsupported capabilities (Gujarati TTS, STT, TTV) are surfaced as
+    NOT IMPLEMENTED / BLOCKED rather than emulated.
+    """
+    trace_id = _phase3_trace_id("GJ-P4-ASK")
+    user = get_authenticated_user(authorization)
+    role = str(user.get("role") or "").strip().upper()
+    if role not in intelligence_services.ASKVANA_ALLOWED_ROLES:
+        return JSONResponse(
+            status_code=403,
+            content={"trace_id": trace_id, "status": "FORBIDDEN", "errors": [f"Role '{role}' is not permitted to use Ask VANA."]},
+        )
+
+    body = payload if isinstance(payload, dict) else {}
+    question = str(body.get("question") or "").strip()
+    if not question:
+        return _intelligence_error_response(400, trace_id, "'question' must be a non-empty string.")
+
+    lang_value = body.get("lang") or accept_language
+    speak_requested = bool(body.get("speak", False))
+
+    request_payload = {
+        "question": question,
+        "lang": lang_value,
+        "speak": speak_requested,
+        "ttg_parameters": body.get("ttg_parameters"),
+        "_trace_id": trace_id,
+    }
+
+    conn = _phase3_masterdb_conn()
+    try:
+        result = intelligence_services.ask_vana(
+            request_payload,
+            user,
+            conn=conn,
+            orchestrator_interact=agent_orchestrator.interact,
+            health_probe=voice_adapter.check_voice_health,
+        )
+    finally:
+        _close_conn(conn)
+
+    result["trace_id"] = trace_id
+
+    # Optional TTS playback of the answer (verified languages only; never a silent fallback).
+    primary_lang = (result.get("user_context") or {}).get("language_primary") or "en"
+    speak_block = result.setdefault("speak", {"requested": speak_requested, "status": "NOT_REQUESTED", "language": primary_lang})
+    if speak_requested:
+        if primary_lang not in intelligence_services.TTS_VERIFIED_LANGUAGES:
+            speak_block.update({
+                "status": "NOT IMPLEMENTED",
+                "blocker": intelligence_services.VOICE_GUJARATI_BLOCKER,
+                "note": (
+                    f"Speech synthesis for '{primary_lang}' is not implemented; no audio was generated and no English "
+                    "fallback was silently substituted (see /api/voice/language-status)."
+                ),
+            })
+        else:
+            try:
+                audio_bytes, _meta = _va_synthesize(
+                    text=sanitize_speech_text((result.get("answer") or {}).get("text") or question),
+                    language=primary_lang,
+                )
+                speak_block.update({
+                    "status": "SYNTHESIZED",
+                    "language": primary_lang,
+                    "media_type": "audio/wav",
+                    "audio_b64": base64.b64encode(audio_bytes).decode("ascii"),
+                    "audio_bytes": len(audio_bytes),
+                })
+            except VoiceSynthesisError as exc:
+                speak_block.update({
+                    "status": "UNAVAILABLE",
+                    "language": primary_lang,
+                    "error_code": exc.code,
+                    "error_detail": exc.detail,
+                })
+            except Exception as exc:  # fail-closed disclosure, never a mocked audio payload
+                speak_block.update({
+                    "status": "UNAVAILABLE",
+                    "language": primary_lang,
+                    "error_code": "TTS_RUNTIME_ERROR",
+                    "error_detail": str(exc),
+                })
+
+    http_status = int(result.pop("http_status", 200) or 200)
+    if http_status != 200:
+        return JSONResponse(status_code=http_status, content=result)
+    return result

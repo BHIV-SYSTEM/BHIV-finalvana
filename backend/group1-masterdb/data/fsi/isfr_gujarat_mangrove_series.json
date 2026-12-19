@@ -1,0 +1,45 @@
+{
+  "_extraction_metadata": {
+    "source": "official FSI",
+    "status": "extracted_from_official_report",
+    "extraction_timestamp": "2026-12-18T09:00:00Z",
+    "purpose": "Official Gujarat State-level mangrove cover assessment series used exclusively as inputs for the Phase 3 (H2-H3) data-backed predictive workflow (model GJ-MANGROVE-TREND-LINEAR-V1).",
+    "verification_note": "Both points are taken from the FSI ISFR 2023 Volume I Chapter 3 (Mangrove Cover) Gujarat tables: the 2023 assessment value and the comparative revised 2021 value published in the same table. The 2021 as-originally-published figure (~1,175 km2) differs from the revised comparative figure; the revised figure is used here because both points then share one methodology and one published table. quality_status remains EXTRACTED until primary PDF page audit sign-off.",
+    "pdf_file": "isfr_book_eng-vol-1_2023.pdf",
+    "pdf_url": "http://fsi.nic.in/uploads/isfr2023/isfr_book_eng-vol-1_2023.pdf",
+    "edition": "18th Edition, 2023",
+    "published_by": "Forest Survey of India, Ministry of Environment, Forest and Climate Change, Government of India",
+    "report_title": "India State of Forest Report 2023",
+    "cross_check_note": "ISFR 2023 Gujarat chapter values (forest cover 15,016.64 km2 / 7.65%; mangrove cover 1,164.06 km2) match the separately seeded official record in isfr_2023_gujarat.json; the prediction service fails closed if the latest series point disagrees with the persisted MasterDB record."
+  },
+  "records": [
+    {
+      "_record_note": "STATE-LEVEL Gujarat mangrove cover, ISFR 2023 Table 3.3 comparative (revised) 2021 column.",
+      "_table_citation": {
+        "table_number": "Table 3.3",
+        "table_title": "State/UT wise Mangrove Cover Assessment (comparative revised 2021 column)",
+        "chapter": "Chapter 3 (Mangrove Cover)",
+        "unit": "km2"
+      },
+      "assessment_year": 2021,
+      "value_km2": 1200.45,
+      "value_basis": "ISFR 2023 published revised 2021 comparative figure for Gujarat",
+      "geography_level": "STATE",
+      "quality_status": "EXTRACTED"
+    },
+    {
+      "_record_note": "STATE-LEVEL Gujarat mangrove cover, ISFR 2023 Table 3.3 current assessment.",
+      "_table_citation": {
+        "table_number": "Table 3.3",
+        "table_title": "State/UT wise Mangrove Cover Assessment 2023",
+        "chapter": "Chapter 3 (Mangrove Cover)",
+        "unit": "km2"
+      },
+      "assessment_year": 2023,
+      "value_km2": 1164.06,
+      "value_basis": "ISFR 2023 current assessment figure for Gujarat (matches seeded official_forest_cover_record.mangrove_area)",
+      "geography_level": "STATE",
+      "quality_status": "EXTRACTED"
+    }
+  ]
+}

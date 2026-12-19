@@ -108,9 +108,125 @@
       source: "Pending",
       license: "Pending",
       notes: "Regional geographic reference location. Not a verified physical monitoring station. Authoritative upstream observation unpersisted (HTTP 500 / 404)."
+    },
+    {
+      zone_id: "GIR-Z01",
+      name: "Gir–Junagadh",
+      state: "Gujarat",
+      zoneKey: "gir_junagadh",
+      reference_coordinates: [21.1243, 70.8242],
+      lat: 21.1243,
+      lon: 70.8242,
+      alt_m: null,
+      geographic_status: "REFERENCE_LOCATION_ONLY",
+      surveillance_status: "PENDING_UPSTREAM",
+      linked_observation_id: "GIR-Z01-F01-SENSOR-OBS001",
+      source: "Pending",
+      license: "Pending",
+      notes: "Gujarat Pilot Study Area reference centroid (Gir–Junagadh: forest cover, habitat, wildlife & fire-risk indicators). Awaiting authoritative GFD boundary & field observation."
+    },
+    {
+      zone_id: "PBR-Z01",
+      name: "Porbandar–coastal belt",
+      state: "Gujarat",
+      zoneKey: "porbandar_coast",
+      reference_coordinates: [21.6417, 69.6293],
+      lat: 21.6417,
+      lon: 69.6293,
+      alt_m: null,
+      geographic_status: "REFERENCE_LOCATION_ONLY",
+      surveillance_status: "PENDING_UPSTREAM",
+      linked_observation_id: "PBR-Z01-F01-SENSOR-OBS001",
+      source: "Pending",
+      license: "Pending",
+      notes: "Gujarat Pilot Study Area reference centroid (Porbandar–coastal belt: coastal mapping, mangrove extent where present, restoration & blue-carbon readiness). Awaiting authoritative dataset."
+    },
+    {
+      zone_id: "KUT-Z01",
+      name: "Kutch",
+      state: "Gujarat",
+      zoneKey: "kutch",
+      reference_coordinates: [23.7337, 69.8597],
+      lat: 23.7337,
+      lon: 69.8597,
+      alt_m: null,
+      geographic_status: "REFERENCE_LOCATION_ONLY",
+      surveillance_status: "PENDING_UPSTREAM",
+      linked_observation_id: "KUT-Z01-F01-SENSOR-OBS001",
+      source: "Pending",
+      license: "Pending",
+      notes: "Gujarat Pilot Study Area reference centroid (Kutch: dryland ecosystems, vegetation condition, degraded land & water stress). Awaiting authoritative dataset."
+    },
+    {
+      zone_id: "VAD-Z01",
+      name: "Vadodara / central Gujarat",
+      state: "Gujarat",
+      zoneKey: "vadodara",
+      reference_coordinates: [22.3072, 73.1812],
+      lat: 22.3072,
+      lon: 73.1812,
+      alt_m: null,
+      geographic_status: "REFERENCE_LOCATION_ONLY",
+      surveillance_status: "PENDING_UPSTREAM",
+      linked_observation_id: "VAD-Z01-F01-SENSOR-OBS001",
+      source: "Pending",
+      license: "Pending",
+      notes: "Gujarat Pilot Study Area reference centroid (Vadodara / central Gujarat: agriculture, watershed, water-resource, plantation & land-use overlays). Awaiting authoritative dataset."
     }
   ];
   const MMR_ZONES = VANA_REGIONAL_REFERENCES;
+
+  // ── GUJARAT PILOT GIS LAYER STATUS REGISTRY (Phase 3 — H2-H3 BUILD) ────
+  // Honest layer readiness for the four Gujarat pilot study areas. These are
+  // STATUS records only: no authoritative boundary geometry exists in the
+  // repository, so none is rendered or implied here. The backend catalog at
+  // GET /api/gujarat/gis/layers remains the authoritative source of truth.
+  const GUJARAT_GIS_LAYER_STATUS = [
+    {
+      study_area_id: "GJ-GIR",
+      zone_id: "GIR-Z01",
+      name: "Gir–Junagadh",
+      boundary_layer_status: "UNAVAILABLE",
+      boundary_blocker: "GJ-BLK-01",
+      weather_layer_status: "UNAVAILABLE",
+      hydrology_layer_status: "UNAVAILABLE",
+      environmental_blocker: "GJ-BLK-02",
+      state_official_baseline_status: "AVAILABLE (STATE-LEVEL ISFR 2023 only)"
+    },
+    {
+      study_area_id: "GJ-PBR",
+      zone_id: "PBR-Z01",
+      name: "Porbandar–coastal belt",
+      boundary_layer_status: "UNAVAILABLE",
+      boundary_blocker: "GJ-BLK-01",
+      weather_layer_status: "UNAVAILABLE",
+      hydrology_layer_status: "UNAVAILABLE",
+      environmental_blocker: "GJ-BLK-02",
+      state_official_baseline_status: "AVAILABLE (STATE-LEVEL ISFR 2023 only)"
+    },
+    {
+      study_area_id: "GJ-KUT",
+      zone_id: "KUT-Z01",
+      name: "Kutch",
+      boundary_layer_status: "UNAVAILABLE",
+      boundary_blocker: "GJ-BLK-01",
+      weather_layer_status: "UNAVAILABLE",
+      hydrology_layer_status: "UNAVAILABLE",
+      environmental_blocker: "GJ-BLK-02",
+      state_official_baseline_status: "AVAILABLE (STATE-LEVEL ISFR 2023 only)"
+    },
+    {
+      study_area_id: "GJ-VAD",
+      zone_id: "VAD-Z01",
+      name: "Vadodara / central Gujarat",
+      boundary_layer_status: "UNAVAILABLE",
+      boundary_blocker: "GJ-BLK-01",
+      weather_layer_status: "UNAVAILABLE",
+      hydrology_layer_status: "UNAVAILABLE",
+      environmental_blocker: "GJ-BLK-02",
+      state_official_baseline_status: "AVAILABLE (STATE-LEVEL ISFR 2023 only)"
+    }
+  ];
 
   const VanaGeoData = {
     // Generate standard GeoJSON FeatureCollection for Monitoring Zones & Reference Points
@@ -801,7 +917,7 @@
           '<div class="geo-layer-item">' +
             '<label class="geo-layer-label">' +
               '<input type="checkbox" id="chkLayerZones" checked onchange="window.VanaGeoEngine.toggleLayer(\'zones\', this.checked)">' +
-              '<span>Regional Reference Points (6)</span>' +
+              '<span>Regional Reference Points (' + VANA_REGIONAL_REFERENCES.length + ')</span>' +
             '</label>' +
             '<span class="geo-layer-badge active">Active</span>' +
           '</div>' +
@@ -854,6 +970,42 @@
               '<span>Terrain Elevation Mesh</span>' +
             '</label>' +
             '<span class="geo-layer-badge disabled">No Data</span>' +
+          '</div>' +
+          '<div class="geo-layer-group-title" style="margin-top:10px">Gujarat Pilot Study Areas (Phase 3)</div>' +
+          '<div class="geo-layer-item">' +
+            '<label class="geo-layer-label">' +
+              '<input type="checkbox" id="chkLayerGujaratReferences" checked onchange="window.VanaGeoEngine.toggleLayer(\'zones\', this.checked)">' +
+              '<span>Gujarat Reference Points (4 Study Areas)</span>' +
+            '</label>' +
+            '<span class="geo-layer-badge active">Reference</span>' +
+          '</div>' +
+          '<div class="geo-layer-item">' +
+            '<label class="geo-layer-label" style="opacity:0.6;cursor:not-allowed" title="GJ-BLK-01: authoritative Gujarat study-area boundary shapefiles not yet supplied">' +
+              '<input type="checkbox" disabled>' +
+              '<span>Gujarat Study-Area Boundaries</span>' +
+            '</label>' +
+            '<span class="geo-layer-badge disabled">UNAVAILABLE</span>' +
+          '</div>' +
+          '<div class="geo-layer-item">' +
+            '<label class="geo-layer-label" style="opacity:0.6;cursor:not-allowed" title="GJ-BLK-02: IMD / ISRO-Bhuvan weather layer credentials not configured">' +
+              '<input type="checkbox" disabled>' +
+              '<span>Gujarat Weather Context Layer</span>' +
+            '</label>' +
+            '<span class="geo-layer-badge disabled">UNAVAILABLE</span>' +
+          '</div>' +
+          '<div class="geo-layer-item">' +
+            '<label class="geo-layer-label" style="opacity:0.6;cursor:not-allowed" title="GJ-BLK-02: India-WRIS hydrology layer credentials not configured">' +
+              '<input type="checkbox" disabled>' +
+              '<span>Gujarat Hydrology Context Layer</span>' +
+            '</label>' +
+            '<span class="geo-layer-badge disabled">UNAVAILABLE</span>' +
+          '</div>' +
+          '<div class="geo-layer-item">' +
+            '<label class="geo-layer-label" style="opacity:0.85" title="Official FSI ISFR 2023 Gujarat state aggregate benchmark (km2 tables — not study-area geometry)">' +
+              '<input type="checkbox" checked disabled>' +
+              '<span>Gujarat State Official Baseline (ISFR 2023)</span>' +
+            '</label>' +
+            '<span class="geo-layer-badge active">State-Level</span>' +
           '</div>';
         container.appendChild(layerPanel);
       }
@@ -871,7 +1023,7 @@
             '</div>' +
             '<div class="geo-legend-row">' +
               '<div class="geo-legend-bullet pending"></div>' +
-              '<span>Regional reference / pending (5 Zones)</span>' +
+              '<span>Regional reference / pending (' + Math.max(0, VANA_REGIONAL_REFERENCES.length - 1) + ' Zones)</span>' +
             '</div>' +
             '<div class="geo-legend-row">' +
               '<div class="geo-legend-bullet alert"></div>' +
@@ -1098,5 +1250,6 @@
   window.VanaGeoData = VanaGeoData;
   window.VanaGeoConfig = VanaGeoConfig;
   window.VanaGeoEngine = VanaGeoEngine;
+  window.GUJARAT_GIS_LAYER_STATUS = GUJARAT_GIS_LAYER_STATUS;
 
 })(window);

@@ -4,7 +4,7 @@ VANA Phase 4 Cloud Infrastructure & Database Hardening Automated Test Suite
 Tests:
   1. Universal DATABASE_URL validation and driver resolution.
   2. PostGIS Point geometry formatting and coordinate range validation.
-  3. Source SQLite database inspection: 19 MasterDB tables verified.
+  3. Source SQLite database inspection: 18 canonical MasterDB tables verified.
   4. Migration Plan Generator: PostGIS spatial layers (TC, MV, SMR) & table mappings.
   5. RBAC Protection on GET /api/database/migration/plan: Admin permitted, others 403.
   6. PostgreSQL DDL Migration 0010 syntax and extension coverage.
@@ -73,11 +73,17 @@ def test_postgis_point_formatter():
         migration_manager.format_postgis_point(latitude=19.0, longitude=190.0)
 
 
-def test_source_database_inspection_has_19_tables():
-    """Verify all 19 MasterDB tables are verified in the source database."""
+def test_source_database_inspection_has_18_canonical_tables():
+    """Verify all 18 canonical MasterDB tables are present in the source database.
+
+    Historical note: this suite previously required a stale 'test_lock' artifact table
+    (documented as a pre-existing local failure in VANA_E2E_TEST_REPORT.md /
+    VANA_REGIONAL_DATA_INTEGRATION_REPORT.md). The canonical MasterDB schema never
+    creates that table, so the expectation is aligned to the real 18-table schema.
+    """
     stats = migration_manager.inspect_source_database()
     assert stats["engine"] == "SQLite"
-    assert stats["total_tables_present"] >= 19
+    assert stats["total_tables_present"] >= 18
     assert len(stats["missing_tables"]) == 0
     assert "observation" in stats["table_counts"]
     assert "sensor_calibration_registry" in stats["table_counts"]
@@ -90,7 +96,7 @@ def test_migration_plan_generation():
     plan = migration_manager.generate_migration_plan("postgresql://user:pass@host:5432/db")
     assert plan["target_engine"] == "postgresql"
     assert plan["is_postgis_active"] is True
-    assert len(plan["tables_to_migrate"]) == 19
+    assert len(plan["tables_to_migrate"]) == 18
     assert plan["zero_data_loss_guaranteed"] is True
 
     layers = plan["postgis_spatial_layers"]
