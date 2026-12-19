@@ -46,7 +46,7 @@ def get_vaani_timeout_seconds() -> float:
 
 
 def normalize_voice_language(lang: Optional[str]) -> str:
-    """Normalize explicit code or Accept-Language value to 'en', 'hi', or 'mr'."""
+    """Normalize explicit code or Accept-Language value to 'en', 'hi', 'mr', or 'gu'."""
     if not isinstance(lang, str):
         return "en"
     raw = lang.strip().lower()
@@ -54,7 +54,7 @@ def normalize_voice_language(lang: Optional[str]) -> str:
         return "en"
     for part in raw.split(","):
         primary = part.split(";")[0].strip().replace("_", "-").split("-")[0]
-        if primary in ("en", "hi", "mr"):
+        if primary in ("en", "hi", "mr", "gu"):
             return primary
     return "en"
 
@@ -117,6 +117,7 @@ def check_voice_health() -> Dict[str, Any]:
     try:
         with urllib.request.urlopen(req, timeout=min(5.0, get_vaani_timeout_seconds())) as resp:
             payload = json.loads(resp.read().decode("utf-8") or "{}")
+            langs = payload.get("available_languages", [])
             return {
                 "enabled": True,
                 "available": bool(payload.get("operational", payload.get("status") == "healthy")),
@@ -124,7 +125,9 @@ def check_voice_health() -> Dict[str, Any]:
                 "device": payload.get("device", "unknown"),
                 "model_loaded": bool(payload.get("model_loaded", False)),
                 "engines": payload.get("engines", {}),
-                "available_languages": payload.get("available_languages", []),
+                "available_languages": langs,
+                "gujarati_tts_supported": "gu" in [str(l).lower() for l in langs],
+                "stt_status": "NOT_IMPLEMENTED",
                 "service_url": base_url,
             }
     except urllib.error.HTTPError as exc:
@@ -254,3 +257,79 @@ def synthesize_speech(
         raise VoiceSynthesisError(504, "VAANI_TIMEOUT", f"Vanni-TTS synthesis timed out: {exc}", fallback_recommended=True)
     except Exception as exc:
         raise VoiceSynthesisError(503, "VAANI_UNREACHABLE", f"Vanni-TTS service unreachable: {exc}", fallback_recommended=True)
+
+
+def check_stt_health() -> Dict[str, Any]:
+    """
+    Honest Speech-to-Text (STT) readiness probe.
+    Vanni-TTS V1 returns HTTP 501 for /v1/stt/transcribe; no ASR/Whisper engine is deployed yet.
+    """
+    base_url = (os.getenv("VAANI_STT_URL") or get_vaani_base_url()).strip().rstrip("/")
+    stt_enabled = _env_bool("VAANI_STT_ENABLED", False)
+    if not stt_enabled:
+        return {
+            "enabled": False,
+            "available": False,
+            "status": "NOT_IMPLEMENTED",
+            "supported_languages_target": ["en", "hi", "mr", "gu"],
+            "service_url": base_url,
+            "blocker_reason": (
+                "STT transcription is drafted in backend/vanni_tts/sentinel/main.py "
+                "but returns HTTP 501 Not Implemented (no Whisper/ASR engine configured)."
+            ),
+        }
+    return {
+        "enabled": True,
+        "available": False,
+        "status": "PENDING_LIVE_PROBE",
+        "supported_languages_target": ["en", "hi", "mr", "gu"],
+        "service_url": base_url,
+        "blocker_reason": "External STT endpoint configured; live verification required.",
+    }
+
+
+def transcribe_speech(
+    audio_bytes: bytes,
+    language: str = "en",
+    content_type: str = "audio/wav",
+    traceparent: Optional[str] = None,
+) -> Dict[str, Any]:
+    """
+    STT bridge calling configured VAANI_STT_URL or Vanni-TTS /v1/stt/transcribe.
+    Strictly fail-closed: raises VoiceSynthesisError(501/503) rather than fabricating transcripts.
+    """
+    resolved_lang = normalize_voice_language(language)
+    if not audio_bytes:
+        raise VoiceSynthesisError(400, "EMPTY_AUDIO_INPUT", "Audio payload cannot be empty.", fallback_recommended=False)
+
+    base_url = (os.getenv("VAANI_STT_URL") or get_vaani_base_url()).strip().rstrip("/")
+    extra_headers = {"Content-Type": content_type or "audio/wav", "Accept": "application/json"}
+    if isinstance(traceparent, str) and traceparent.strip():
+        extra_headers["traceparent"] = traceparent.strip()
+
+    req = urllib.request.Request(
+        f"{base_url}/v1/stt/transcribe?language={resolved_lang}",
+        data=audio_bytes,
+        headers=_build_auth_headers(extra_headers),
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=get_vaani_timeout_seconds()) as resp:
+            return json.loads(resp.read().decode("utf-8") or "{}")
+    except urllib.error.HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="ignore")
+        if exc.code == 501:
+            raise VoiceSynthesisError(
+                501,
+                "STT_NOT_IMPLEMENTED",
+                body or "Speech-to-Text endpoint is not implemented yet in Vaani V1.",
+                fallback_recommended=True,
+            )
+        raise VoiceSynthesisError(exc.code, "STT_UPSTREAM_ERROR", body or f"STT returned HTTP {exc.code}", fallback_recommended=True)
+    except Exception as exc:
+        raise VoiceSynthesisError(
+            501 if not _env_bool("VAANI_STT_ENABLED", False) else 503,
+            "STT_NOT_IMPLEMENTED" if not _env_bool("VAANI_STT_ENABLED", False) else "STT_UNREACHABLE",
+            f"STT engine unavailable/not implemented ({base_url}/v1/stt/transcribe): {exc}",
+            fallback_recommended=True,
+        )
