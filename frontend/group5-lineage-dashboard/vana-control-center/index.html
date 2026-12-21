@@ -864,7 +864,7 @@
                 </div>
               </div>
 
-              <!-- Card 2b: Gujarat Phase 3 — Intelligence & Readiness (H2-H3 BUILD) -->
+              <!-- Card 3: Gujarat Intelligence & Readiness -->
               <div class="command-panel phase3-intelligence-panel" id="phase3IntelligencePanel">
                 <div class="panel-header-bar">
                   <div class="panel-header-left">
@@ -875,139 +875,101 @@
                         <circle cx="12" cy="12" r="4" />
                       </svg>
                     </span>
-                    <span class="panel-title-text">Gujarat Phase 3 — Intelligence &amp; Readiness (H2–H3
-                      BUILD)</span>
+                    <span class="panel-title-text">Gujarat Intelligence &amp; Readiness</span>
                   </div>
                   <div class="panel-header-right">
-                    <a class="panel-link-action" title="Official state-level benchmark separated from study-area-level readiness">State vs Study-Area Separation &rarr;</a>
+                    <div class="filter-pill-group" role="tablist" aria-label="Gujarat Intelligence views">
+                      <button type="button" class="filter-pill-btn active" id="p3TabBtnStatus"
+                        onclick="switchPhase3CardTab('status', this)">Status</button>
+                      <button type="button" class="filter-pill-btn" id="p3TabBtnPredict"
+                        onclick="switchPhase3CardTab('predict', this)">Predict</button>
+                      <button type="button" class="filter-pill-btn" id="p3TabBtnSim"
+                        onclick="switchPhase3CardTab('sim', this)">Simulate</button>
+                    </div>
                   </div>
                 </div>
 
-                <div style="padding:12px 14px;display:flex;flex-direction:column;gap:14px;">
-
-                  <!-- GIS layer catalog (per study area) -->
-                  <div>
-                    <div style="font-size:11px;font-weight:700;color:var(--color-text);margin-bottom:6px;">
-                      Gujarat GIS Layer Status (Gir–Junagadh · Porbandar · Kutch · Vadodara)
+                <div class="phase3-card-body">
+                  <!-- Tab 1: Readiness & GIS Layer Status -->
+                  <div id="p3PaneStatus" class="phase3-pane active">
+                    <div class="phase3-section-block">
+                      <div class="phase3-section-title">
+                        <span>Study-Area GIS Layers</span>
+                        <span class="phase3-section-badge">4 Regions</span>
+                      </div>
+                      <div id="phase3GisLayerList" class="phase3-list-scroll">
+                        <div class="phase3-loading-text">Loading Gujarat GIS layer catalog…</div>
+                      </div>
                     </div>
-                    <div id="phase3GisLayerList" style="display:flex;flex-direction:column;gap:6px;">
-                      <div style="font-size:11px;color:var(--color-muted);">Loading Gujarat GIS layer catalog…</div>
+
+                    <div class="phase3-section-block">
+                      <div class="phase3-section-title">
+                        <span>Carbon &amp; Mangrove Readiness</span>
+                        <span class="phase3-section-badge">Baseline</span>
+                      </div>
+                      <div id="phase3ReadinessList" class="phase3-list-scroll">
+                        <div class="phase3-loading-text">Loading carbon/mangrove readiness view…</div>
+                      </div>
                     </div>
                   </div>
 
-                  <!-- Carbon / mangrove baseline readiness (T08) -->
-                  <div>
-                    <div style="font-size:11px;font-weight:700;color:var(--color-text);margin-bottom:6px;">
-                      Carbon / Mangrove Baseline Readiness (T08)
+                  <!-- Tab 2 & 3: Predictive Workflow & TTG Simulation -->
+                  <div id="p3PaneActions" class="phase3-pane" style="display:none;">
+                    <div id="p3SubPredict" class="phase3-action-box">
+                      <div class="phase3-section-title">
+                        <span>State Mangrove Trend Prediction</span>
+                        <span class="phase3-section-badge">Advisory</span>
+                      </div>
+                      <div class="phase3-controls-row">
+                        <label class="phase3-field">
+                          <span>Target Year</span>
+                          <select id="phase3PredictTargetYear" class="phase3-input">
+                            <option value="2025" selected>2025</option>
+                            <option value="2027">2027</option>
+                            <option value="2029">2029</option>
+                          </select>
+                        </label>
+                        <button type="button" class="btn-header primary phase3-run-btn" id="btnPhase3RunPrediction"
+                          onclick="window.runPhase3Prediction()">
+                          Run Prediction
+                        </button>
+                      </div>
                     </div>
-                    <div id="phase3ReadinessList" style="display:flex;flex-direction:column;gap:6px;">
-                      <div style="font-size:11px;color:var(--color-muted);">Loading carbon/mangrove readiness view…</div>
-                    </div>
-                  </div>
 
-                  <!-- Predictive workflow (T04) -->
-                  <div>
-                    <div style="font-size:11px;font-weight:700;color:var(--color-text);margin-bottom:6px;">
-                      Predictive Workflow (T04) — Gujarat State Mangrove Trend
+                    <div id="p3SubSim" class="phase3-action-box" style="display:none;">
+                      <div class="phase3-section-title">
+                        <span>TTG Restoration Simulation</span>
+                        <span class="phase3-section-badge">Scenario</span>
+                      </div>
+                      <div class="phase3-controls-row">
+                        <label class="phase3-field">
+                          <span>Area (km²)</span>
+                          <input type="number" id="phase3TtgArea" class="phase3-input" min="0.1" max="1000" step="0.1" value="10">
+                        </label>
+                        <label class="phase3-field">
+                          <span>Survival</span>
+                          <input type="number" id="phase3TtgSurvival" class="phase3-input" min="0.01" max="1" step="0.01" value="0.8">
+                        </label>
+                        <label class="phase3-field">
+                          <span>Cycles</span>
+                          <input type="number" id="phase3TtgCycles" class="phase3-input" min="1" max="3" step="1" value="2">
+                        </label>
+                        <button type="button" class="btn-header primary phase3-run-btn" id="btnPhase3RunTtg"
+                          onclick="window.runPhase3TtgSimulation()">
+                          Run Simulation
+                        </button>
+                      </div>
                     </div>
-                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                      <label style="font-size:11px;color:var(--color-muted);" for="phase3PredictTargetYear">Target assessment year</label>
-                      <select id="phase3PredictTargetYear" style="font-size:11px;padding:4px 6px;">
-                        <option value="2025" selected>2025</option>
-                        <option value="2027">2027</option>
-                        <option value="2029">2029</option>
-                      </select>
-                      <button type="button" class="btn-header primary" id="btnPhase3RunPrediction"
-                        onclick="window.runPhase3Prediction()" style="font-size:11px;padding:5px 10px;">
-                        Run Prediction (PREDICTED — Advisory Only)
-                      </button>
-                    </div>
-                  </div>
 
-                  <!-- TTG intervention simulation (T06) -->
-                  <div>
-                    <div style="font-size:11px;font-weight:700;color:var(--color-text);margin-bottom:6px;">
-                      TTG Intervention Simulation (T06) — Mangrove Restoration Scenario
+                    <div class="phase3-section-block" style="margin-top:auto;">
+                      <div class="phase3-section-title">
+                        <span>Intelligence Output</span>
+                        <span class="phase3-section-badge">Non-Observed</span>
+                      </div>
+                      <div id="phase3IntelligenceOutput" class="phase3-output-box">
+                        No prediction or simulation run yet.
+                      </div>
                     </div>
-                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                      <label style="font-size:11px;color:var(--color-muted);" for="phase3TtgArea">Restoration area (km²)</label>
-                      <input type="number" id="phase3TtgArea" min="0.1" max="1000" step="0.1" value="10"
-                        style="font-size:11px;padding:4px 6px;width:90px;">
-                      <label style="font-size:11px;color:var(--color-muted);" for="phase3TtgSurvival">Survival rate (0–1)</label>
-                      <input type="number" id="phase3TtgSurvival" min="0.01" max="1" step="0.01" value="0.8"
-                        style="font-size:11px;padding:4px 6px;width:80px;">
-                      <label style="font-size:11px;color:var(--color-muted);" for="phase3TtgCycles">Assessment cycles (1–3)</label>
-                      <input type="number" id="phase3TtgCycles" min="1" max="3" step="1" value="2"
-                        style="font-size:11px;padding:4px 6px;width:60px;">
-                      <button type="button" class="btn-header" id="btnPhase3RunTtg"
-                        onclick="window.runPhase3TtgSimulation()" style="font-size:11px;padding:5px 10px;">
-                        Run Simulation (SIMULATED — Not an Observed Result)
-                      </button>
-                    </div>
-                  </div>
-
-                  <!-- Output area -->
-                  <div>
-                    <div style="font-size:11px;font-weight:700;color:var(--color-text);margin-bottom:6px;">
-                      Intelligence Output (evidence-class labelled)
-                    </div>
-                    <div id="phase3IntelligenceOutput"
-                      style="font-size:11px;color:var(--color-text-secondary);border:1px solid var(--color-border);border-radius:8px;padding:10px;min-height:44px;">
-                      No prediction or simulation has been run yet. Outputs will be labelled PREDICTED or SIMULATED and are never observed results.
-                    </div>
-                  </div>
-
-                </div>
-              </div>
-
-              <!-- Card 3: Latest Summary -->
-              <div class="command-panel audit-panel">
-                <div class="panel-header-bar">
-                  <div class="panel-header-left">
-                    <span class="header-icon-dot green">
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="2">
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                        <polyline points="14 2 14 8 20 8" />
-                        <line x1="16" y1="13" x2="8" y2="13" />
-                        <line x1="16" y1="17" x2="8" y2="17" />
-                      </svg>
-                    </span>
-                    <span class="panel-title-text" data-i18n="overview.evidenceAudit">Latest Summary</span>
-                  </div>
-                  <div class="panel-header-right">
-                    <a class="panel-link-action" data-i18n="common.viewAll"
-                      onclick="switchMainTab('historyView', document.getElementById('navItemMasterDB'))"
-                      title="Open Records &amp; Reports">View All &rarr;</a>
-                  </div>
-                </div>
-
-                <div class="audit-panel-body">
-                  <div class="audit-rows-list">
-                    <div class="audit-row clickable"
-                      onclick="switchMainTab('historyView', document.getElementById('navItemMasterDB'))"
-                      title="View latest forest monitoring record">
-                      <span class="audit-row-label" data-i18n="overview.latestRecord">Latest Update</span>
-                      <span class="audit-row-code" id="auditLatestRecordCode">Thane Creek Station</span>
-                      <span class="status-badge verified" data-i18n="common.verified">Verified</span>
-                    </div>
-                    <div class="audit-row clickable"
-                      onclick="switchMainTab('historyView', document.getElementById('navItemMasterDB')); if(window.switchHistorySubTab) switchHistorySubTab('forestCover');"
-                      title="View official forest cover benchmark">
-                      <span class="audit-row-label" data-i18n="overview.benchmark">Baseline Report</span>
-                      <span class="audit-row-code" id="auditLastReplayText">FSI ISFR 2023 (50,858 km²)</span>
-                      <span class="status-badge success" data-i18n="common.statutory">Official</span>
-                    </div>
-                    <div class="audit-row" style="display:none;">
-                      <span class="audit-row-label" data-i18n="overview.auditHash">Audit Hash</span>
-                      <span class="audit-row-code mono" id="auditHashDisplay">9068c282...1142</span>
-                    </div>
-                  </div>
-
-                  <div class="audit-system-status-banner clickable" onclick="verifyAllAuditSystems(this)"
-                    title="All forest records are verified and up to date">
-                    <span class="status-check-circle">✔</span>
-                    <span id="auditBannerText" data-i18n="overview.ledgerVerified">Checking Record Verification Status</span>
                   </div>
                 </div>
               </div>
@@ -1015,6 +977,10 @@
 
             <!-- Hidden legacy elements for JS backward compatibility -->
             <div style="display:none;" id="legacyJsHooks">
+              <span id="auditLatestRecordCode">Thane Creek Station</span>
+              <span id="auditLastReplayText">FSI ISFR 2023 (50,858 km²)</span>
+              <span id="auditHashDisplay">9068c282...1142</span>
+              <span id="auditBannerText">Checking Record Verification Status</span>
               <span id="kpiLocationsMonitored">6</span>
               <span id="kpiObsVal">1</span>
               <span id="kpiAwaitingInfo">5</span>

@@ -2344,13 +2344,14 @@ function renderOverviewGovernanceNotice(data) {
 function focusOverviewLocation(zoneKey) {
   const z = REGIONAL_ZONES[zoneKey];
   if (!z) return;
+  currentSelectedMapZoneKey = zoneKey;
+  focusMapLocation(z.lat, z.lon, 12);
   if (window.VanaGeoEngine && window.VanaGeoEngine.map) {
-    window.VanaGeoEngine.map.setView([z.lat, z.lon], 12, { animate: true });
-    if (window.VanaGeoEngine.zoneMarkers && window.VanaGeoEngine.zoneMarkers[zoneKey]) {
-      window.VanaGeoEngine.zoneMarkers[zoneKey].openPopup();
+    const marker = (window.VanaGeoEngine.markers && window.VanaGeoEngine.markers[zoneKey]) ||
+      (window.VanaGeoEngine.zoneMarkers && window.VanaGeoEngine.zoneMarkers[zoneKey]);
+    if (marker) {
+      setTimeout(() => marker.openPopup(), 180);
     }
-  } else if (leafletMap) {
-    leafletMap.setView([z.lat, z.lon], 12, { animate: true });
   }
 }
 
@@ -3275,7 +3276,7 @@ function renderMapDetailPanel(zoneKey) {
           <div class="obs-detail-k">Zone Code</div>
           <div class="obs-detail-v mono" style="font-weight:600;">${zoneCode}</div>
         </div>
-        <div class="obs-detail-cell">
+        <div class="obs-detail-cell" style="cursor:pointer;" onclick="selectMapLocation('${escapeHtml(zoneKey)}', true)" title="Center map on these coordinates">
           <div class="obs-detail-k">Coordinates</div>
           <div class="obs-detail-v mono">${z.lat}° N, ${z.lon}° E (${z.alt_m ? `${z.alt_m}m` : '4.0m'})</div>
         </div>
@@ -3342,7 +3343,7 @@ function renderMapDetailPanel(zoneKey) {
           <div class="obs-detail-k">Zone Code</div>
           <div class="obs-detail-v mono" style="font-weight:600;">${zoneCode}</div>
         </div>
-        <div class="obs-detail-cell">
+        <div class="obs-detail-cell" style="cursor:pointer;" onclick="selectMapLocation('${escapeHtml(zoneKey)}', true)" title="Center map on these coordinates">
           <div class="obs-detail-k">Coordinates</div>
           <div class="obs-detail-v mono">${z.lat}° N, ${z.lon}° E (${z.alt_m ? `${z.alt_m}m` : '4.0m'})</div>
         </div>
@@ -3395,7 +3396,7 @@ function renderMapDetailPanel(zoneKey) {
           <div class="obs-detail-k">Zone Code</div>
           <div class="obs-detail-v mono" style="font-weight:600;">${zoneCode}</div>
         </div>
-        <div class="obs-detail-cell">
+        <div class="obs-detail-cell" style="cursor:pointer;" onclick="selectMapLocation('${escapeHtml(zoneKey)}', true)" title="Center map on these coordinates">
           <div class="obs-detail-k">Coordinates</div>
           <div class="obs-detail-v mono">${z.lat}° N, ${z.lon}° E</div>
         </div>
@@ -3486,19 +3487,30 @@ function selectMapLocation(zoneKey, panMap) {
   // Render Details Panel
   renderMapDetailPanel(zoneKey);
 
-  // Pan Map if requested
+  // Pan/fly Map cleanly if requested (after layout/reparent settles)
   const z = REGIONAL_ZONES[zoneKey];
   if (panMap && z) {
-    if (window.VanaGeoEngine && window.VanaGeoEngine.map) {
-      window.VanaGeoEngine.map.setView([z.lat, z.lon], 12, { animate: true });
-      const marker = (window.VanaGeoEngine.markers && window.VanaGeoEngine.markers[zoneKey]) ||
-        (window.VanaGeoEngine.zoneMarkers && window.VanaGeoEngine.zoneMarkers[zoneKey]);
-      if (marker) {
-        marker.openPopup();
+    const moveMap = () => {
+      const targetZoom = 12;
+      if (window.VanaGeoEngine && window.VanaGeoEngine.map) {
+        const m = window.VanaGeoEngine.map;
+        m.invalidateSize({ animate: false });
+        if (typeof m.flyTo === "function") {
+          m.flyTo([z.lat, z.lon], targetZoom, { animate: true, duration: 0.6 });
+        } else {
+          m.setView([z.lat, z.lon], targetZoom, { animate: true });
+        }
+        const marker = (window.VanaGeoEngine.markers && window.VanaGeoEngine.markers[zoneKey]) ||
+          (window.VanaGeoEngine.zoneMarkers && window.VanaGeoEngine.zoneMarkers[zoneKey]);
+        if (marker) {
+          setTimeout(() => marker.openPopup(), 220);
+        }
+      } else if (leafletMap) {
+        leafletMap.invalidateSize({ animate: false });
+        leafletMap.setView([z.lat, z.lon], targetZoom, { animate: true });
       }
-    } else if (leafletMap) {
-      leafletMap.setView([z.lat, z.lon], 12, { animate: true });
-    }
+    };
+    setTimeout(moveMap, 60);
   }
 }
 
@@ -4591,12 +4603,23 @@ function updateLeafletMap(data) {
 }
 
 function focusMapLocation(lat, lon, zoom) {
-  if (window.VanaGeoEngine && window.VanaGeoEngine.map) {
-    window.VanaGeoEngine.map.setView([lat, lon], zoom || 11, { animate: true });
-  } else if (leafletMap) {
-    leafletMap.setView([lat, lon], zoom || 11, { animate: true });
-  }
+  const latNum = Number(lat);
+  const lonNum = Number(lon);
+  if (!Number.isFinite(latNum) || !Number.isFinite(lonNum)) return;
+  const targetZoom = zoom || 12;
+  const runFocus = () => {
+    const mapObj = (window.VanaGeoEngine && window.VanaGeoEngine.map) || leafletMap;
+    if (!mapObj) return;
+    mapObj.invalidateSize({ animate: false });
+    if (typeof mapObj.flyTo === "function") {
+      mapObj.flyTo([latNum, lonNum], targetZoom, { animate: true, duration: 0.6 });
+    } else {
+      mapObj.setView([latNum, lonNum], targetZoom, { animate: true });
+    }
+  };
+  setTimeout(runFocus, 50);
 }
+window.focusMapLocation = focusMapLocation;
 
 function setMapDisplayMode(mode) {
   const tileWrapper = document.getElementById("leafletMapWrapper");
@@ -4814,7 +4837,7 @@ function switchMainTab(viewKey, navItem) {
   } else if (targetViewId === "viewMap") {
     reparentMap("fullMapContainer");
     if (typeof selectMapLocation === "function") {
-      selectMapLocation(currentSelectedMapZoneKey, false);
+      selectMapLocation(currentSelectedMapZoneKey, true);
     }
     if (typeof renderSpatialBottomCards === "function") {
       renderSpatialBottomCards(currentRuntimeData);
@@ -4822,7 +4845,7 @@ function switchMainTab(viewKey, navItem) {
     if (window.VanaGeoEngine && window.VanaGeoEngine.map) {
       setTimeout(() => {
         window.VanaGeoEngine.map.invalidateSize();
-      }, 50);
+      }, 60);
     }
   } else if (targetViewId === "viewMonitoring") {
     if (typeof renderMonitoring === "function") {
@@ -7308,27 +7331,50 @@ window.showTrendPointTooltip = function (val, date) {
 };
 
 window.filterRegionFromCoverage = function (regionName) {
+  const zoneMap = {
+    "Thane Creek": "thane_creek",
+    "Mumbai": "mumbai",
+    "Navi Mumbai": "navi_mumbai",
+    "Vasai": "vasai",
+    "Thane": "thane",
+    "Maval": "maval"
+  };
   const regionCoords = {
-    "Konkan": { lat: 18.9220, lon: 72.8347, zoom: 10, note: "Konkan Mangrove Zone (Coverage: 98.9%)" },
-    "Western Ghats": { lat: 18.7500, lon: 73.4000, zoom: 10, note: "Western Ghats High Canopy (Coverage: 98.4%)" },
-    "Marathwada": { lat: 19.1383, lon: 76.7766, zoom: 9, note: "Marathwada Scrub Basin (Coverage: 97.6%)" },
-    "Vidarbha": { lat: 21.1458, lon: 79.0882, zoom: 9, note: "Vidarbha Teak Corridor (Coverage: 99.1%)" },
-    "Desh": { lat: 18.5204, lon: 73.8567, zoom: 10, note: "Western Maharashtra / Desh (Coverage: 98.3%)" },
-    "All": { lat: 19.4919, lon: 74.5000, zoom: 7, note: "Maharashtra State Overview (Coverage: 98.7%)" }
+    "Thane Creek": { lat: 19.1288, lon: 72.9421, zoom: 12 },
+    "Mumbai": { lat: 19.0760, lon: 72.8777, zoom: 12 },
+    "Navi Mumbai": { lat: 19.0330, lon: 73.0297, zoom: 12 },
+    "Vasai": { lat: 19.4919, lon: 72.8054, zoom: 12 },
+    "Thane": { lat: 19.2183, lon: 72.9781, zoom: 12 },
+    "Maval": { lat: 18.7500, lon: 73.5000, zoom: 12 },
+    "Pune": { lat: 18.5204, lon: 73.8567, zoom: 11 },
+    "Nagpur": { lat: 21.1458, lon: 79.0882, zoom: 11 },
+    "Nashik": { lat: 19.9975, lon: 73.7898, zoom: 11 },
+    "Konkan": { lat: 18.9220, lon: 72.8347, zoom: 10 },
+    "Western Ghats": { lat: 18.7500, lon: 73.4000, zoom: 10 },
+    "Marathwada": { lat: 19.1383, lon: 76.7766, zoom: 9 },
+    "Vidarbha": { lat: 21.1458, lon: 79.0882, zoom: 9 },
+    "Desh": { lat: 18.5204, lon: 73.8567, zoom: 10 },
+    "All": { lat: 19.4919, lon: 74.5000, zoom: 7 }
   };
 
+  const zKey = zoneMap[regionName];
+  if (zKey) {
+    currentSelectedMapZoneKey = zKey;
+  }
   const reg = regionCoords[regionName] || regionCoords["All"];
 
   switchMainTab("mapView", document.getElementById("navItemMap"));
 
   setTimeout(() => {
-    if (window.focusMapLocation) {
+    if (zKey && typeof selectMapLocation === "function") {
+      selectMapLocation(zKey, true);
+    } else if (window.focusMapLocation) {
       window.focusMapLocation(reg.lat, reg.lon, reg.zoom);
     }
-  }, 220);
+  }, 180);
 
   if (window.showVanaToast) {
-    window.showVanaToast(`Focused Spatial Intelligence on ${regionName}`, "success");
+    window.showVanaToast(`Focused map on ${regionName}`, "success");
   }
 };
 
@@ -8043,6 +8089,24 @@ function applyForestScheme(schemeName) {
       renderIntelligenceOutput('<div style="color:var(--color-danger);">TTG simulation request failed: ' + escapeHtml(err && err.message ? err.message : "network error") + '</div>');
     }
   }
+
+  window.switchPhase3CardTab = function (tabKey, btnEl) {
+    const paneStatus = document.getElementById("p3PaneStatus");
+    const paneActions = document.getElementById("p3PaneActions");
+    const subPredict = document.getElementById("p3SubPredict");
+    const subSim = document.getElementById("p3SubSim");
+    document.querySelectorAll("#phase3IntelligencePanel .filter-pill-btn").forEach(b => b.classList.remove("active"));
+    if (btnEl) btnEl.classList.add("active");
+    if (tabKey === "status") {
+      if (paneStatus) paneStatus.style.display = "flex";
+      if (paneActions) paneActions.style.display = "none";
+    } else {
+      if (paneStatus) paneStatus.style.display = "none";
+      if (paneActions) paneActions.style.display = "flex";
+      if (subPredict) subPredict.style.display = tabKey === "predict" ? "flex" : "none";
+      if (subSim) subSim.style.display = tabKey === "sim" ? "flex" : "none";
+    }
+  };
 
   window.loadGujaratPhase3Panels = loadGujaratPhase3Panels;
   window.runPhase3Prediction = runPhase3Prediction;
