@@ -24,6 +24,7 @@ from api.persistence import (
 from api.validation import validate_observation
 from api.models import OfficialForestCoverRequest
 from api.official_forest_cover import (
+    _reconcile_forest_cover_components,
     list_official_forest_cover,
     persist_official_forest_cover,
     retrieve_official_forest_cover,
@@ -200,6 +201,42 @@ SURVEY_PREFIX_TO_REGION = {
 }
 
 
+_TEST_PROBE_MARKERS = ("TEST-", "PROBE-", "MOCK-", "DUMMY-", "TEST FIXTURE")
+_SYNTHETIC_STATES = {"CONTROLLED", "SYNTHETIC", "SIMULATED", "TEST_PROBE"}
+_LIVE_REAL_STATES = {"NONE", "REAL", "LIVE", "PRODUCTION"}
+
+
+def _is_excluded_official_obs(
+    observation_id: Optional[str],
+    quality_status: Optional[str],
+    provenance_reference: Optional[str] = None,
+) -> bool:
+    """Return True if an observation is UNVERIFIED/REJECTED or a test/probe record."""
+    if str(quality_status or "").strip().upper() in ("UNVERIFIED", "REJECTED"):
+        return True
+    for val in (observation_id, provenance_reference):
+        upper = str(val or "").strip().upper()
+        if any(marker in upper for marker in _TEST_PROBE_MARKERS):
+            return True
+    return False
+
+
+def _classify_batch_status(
+    total_count: int,
+    live_confirmed_count: int,
+    synthetic_states: set[str],
+    empty_status: str = "UNAVAILABLE",
+) -> str:
+    """Classify sensor batch/region status without ever labeling synthetic batches as CONFIRMED_LIVE."""
+    if total_count <= 0:
+        return empty_status
+    if live_confirmed_count > 0:
+        return "CONFIRMED_LIVE"
+    if any(s.upper() in _SYNTHETIC_STATES for s in synthetic_states):
+        return "CONTROLLED_SYNTHETIC"
+    return "HISTORICAL_ARCHIVE"
+
+
 def _resolve_region_and_zone(
     observation_id: Optional[str],
     place_name: Optional[str],
@@ -260,16 +297,91 @@ def get_dashboard_summary():
 
         total_obs = 0
         validated_obs = 0
+        excluded_obs_count = 0
+        live_confirmed_obs = 0
         total_meas = 0
         geo_count = 0
+        distinct_geo_count = 0
+        distinct_device_count = 0
+        quality_breakdown: dict[str, int] = {}
+        synthetic_breakdown: dict[str, int] = {}
+        calibration_breakdown: dict[str, int] = {}
         latest_obs = None
         fc_data = None
         audit_events = []
 
+        has_meta_table = False
+        try:
+            has_meta_table = cur.execute(
+                "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='field_observation_meta'"
+                if not conn.is_postgres else
+                "SELECT count(*) FROM information_schema.tables WHERE table_name = 'field_observation_meta'"
+            ).fetchone()[0] > 0
+        except Exception:
+            if getattr(conn, "is_postgres", False):
+                conn.rollback()
+
         if obs_table_exists:
-            total_obs = cur.execute("SELECT count(*) FROM observation").fetchone()[0]
-            validated_obs = cur.execute("SELECT count(*) FROM observation WHERE quality_status = 'VALIDATED'").fetchone()[0]
-            
+            meta_join = "LEFT JOIN field_observation_meta f ON o.observation_id = f.observation_id" if has_meta_table else ""
+            cal_select = "f.device_id, f.calibration_status" if has_meta_table else "NULL AS device_id, NULL AS calibration_status"
+            lat_lon_expr = "ST_Y(g.geom) AS lat, ST_X(g.geom) AS lon" if conn.is_postgres else "g.lat, g.lon"
+            all_obs_rows = cur.execute(f"""
+                SELECT o.observation_id, o.canonical_record_id, o.quality_status, o.observed_at,
+                       o.observation_type, o.species, o.provenance_reference, o.synthetic_state,
+                       g.place_name, {lat_lon_expr}, {cal_select}
+                FROM observation o
+                LEFT JOIN geo_location g ON o.geo_id = g.geo_id
+                {meta_join}
+                ORDER BY o.observed_at DESC
+            """).fetchall()
+
+            distinct_coords: set[tuple[Any, Any, Any]] = set()
+            distinct_devices: set[str] = set()
+            for r in all_obs_rows:
+                q_state = str(r[2] or "UNVERIFIED").strip().upper()
+                s_state = str(r[7] or "UNKNOWN").strip().upper()
+                c_state = str(r[12] or "NOT_VERIFIED").strip().upper()
+                quality_breakdown[q_state] = quality_breakdown.get(q_state, 0) + 1
+                synthetic_breakdown[s_state] = synthetic_breakdown.get(s_state, 0) + 1
+                calibration_breakdown[c_state] = calibration_breakdown.get(c_state, 0) + 1
+
+                if _is_excluded_official_obs(r[0], q_state, r[6]):
+                    excluded_obs_count += 1
+                    continue
+
+                total_obs += 1
+                if q_state == "VALIDATED":
+                    validated_obs += 1
+                if q_state == "VALIDATED" and s_state in _LIVE_REAL_STATES and c_state == "CALIBRATED":
+                    live_confirmed_obs += 1
+
+                if r[9] is not None and r[10] is not None:
+                    distinct_coords.add((round(float(r[9]), 5), round(float(r[10]), 5), r[8] or ""))
+                elif r[8]:
+                    distinct_coords.add((None, None, r[8]))
+
+                if r[11]:
+                    distinct_devices.add(str(r[11]))
+
+                if latest_obs is None:
+                    latest_obs = {
+                        "observation_id": r[0],
+                        "canonical_record_id": r[1],
+                        "quality_status": q_state,
+                        "synthetic_state": s_state,
+                        "calibration_status": c_state,
+                        "observed_at": r[3],
+                        "observation_type": r[4],
+                        "species": r[5],
+                        "provenance_reference": r[6],
+                        "location_name": r[8] or "Thane Creek",
+                        "lat": r[9],
+                        "lon": r[10],
+                    }
+
+            distinct_geo_count = len(distinct_coords)
+            distinct_device_count = len(distinct_devices)
+
             try:
                 total_meas = cur.execute("SELECT count(*) FROM measurement").fetchone()[0]
             except Exception:
@@ -283,48 +395,28 @@ def get_dashboard_summary():
                 if getattr(conn, "is_postgres", False):
                     conn.rollback()
                 geo_count = 0
-            
-            # 2. Latest active observation record
-            try:
-                lat_lon_expr = "ST_Y(g.geom) AS lat, ST_X(g.geom) AS lon" if conn.is_postgres else "g.lat, g.lon"
-                obs_rows = cur.execute(f"""
-                    SELECT o.observation_id, o.canonical_record_id, o.quality_status, o.observed_at,
-                           o.observation_type, o.species, o.provenance_reference,
-                           g.place_name, {lat_lon_expr}
-                    FROM observation o
-                    LEFT JOIN geo_location g ON o.geo_id = g.geo_id
-                    ORDER BY o.observed_at DESC LIMIT 1
-                """).fetchall()
-                if obs_rows:
-                    r = obs_rows[0]
-                    latest_obs = {
-                        "observation_id": r[0],
-                        "canonical_record_id": r[1],
-                        "quality_status": r[2],
-                        "observed_at": r[3],
-                        "observation_type": r[4],
-                        "species": r[5],
-                        "provenance_reference": r[6],
-                        "location_name": r[7] or "Thane Creek",
-                        "lat": r[8],
-                        "lon": r[9],
-                    }
-            except Exception:
-                if getattr(conn, "is_postgres", False):
-                    conn.rollback()
-                latest_obs = None
 
-        # 3. Official FSI ISFR statutory forest cover record
+        # 3. Official FSI ISFR statutory forest cover record (exclude UNVERIFIED/REJECTED and test/probe records)
         fc_rows = []
         try:
-            fc_rows = cur.execute("""
+            all_fc_rows = cur.execute("""
                 SELECT record_id, assessment_year, state, boundary_reference,
                        forest_cover_area, forest_cover_percentage, very_dense_forest_area,
                        moderately_dense_forest_area, open_forest_area, mangrove_area,
                        unit, methodology, quality_status, provenance_reference,
-                       request_fingerprint, idempotency_key
-                FROM official_forest_cover_record LIMIT 1
+                       request_fingerprint, idempotency_key, source_record_id
+                FROM official_forest_cover_record
+                WHERE COALESCE(quality_status, 'UNVERIFIED') NOT IN ('UNVERIFIED', 'REJECTED')
+                ORDER BY CASE WHEN quality_status = 'VALIDATED' THEN 0 ELSE 1 END, assessment_year DESC
             """).fetchall()
+            fc_rows = [
+                fr for fr in all_fc_rows
+                if not any(
+                    marker in str(val or "").upper()
+                    for val in (fr[0], fr[13], fr[16])
+                    for marker in _TEST_PROBE_MARKERS
+                )
+            ]
         except Exception:
             if getattr(conn, "is_postgres", False):
                 conn.rollback()
@@ -332,6 +424,7 @@ def get_dashboard_summary():
 
         if fc_rows:
             f = fc_rows[0]
+            reconciliation = _reconcile_forest_cover_components(f[4], f[6], f[7], f[8])
             fc_data = {
                 "record_id": f[0],
                 "assessment_year": f[1],
@@ -349,6 +442,7 @@ def get_dashboard_summary():
                 "citation": f[13],
                 "sha256": f[14],
                 "idempotency_key": f[15],
+                **reconciliation,
             }
         else:
             fc_data = None
@@ -430,11 +524,14 @@ def get_dashboard_summary():
         if obs_table_exists:
             try:
                 obs_audit = cur.execute("""
-                    SELECT observation_id, quality_status, observed_at, observation_type, canonical_record_id
+                    SELECT observation_id, quality_status, observed_at, observation_type, canonical_record_id, provenance_reference
                     FROM observation
-                    ORDER BY observed_at DESC LIMIT 3
+                    ORDER BY observed_at DESC LIMIT 15
                 """).fetchall()
+                added_obs_audit = 0
                 for oa in obs_audit:
+                    if _is_excluded_official_obs(oa[0], oa[1], oa[5]):
+                        continue
                     audit_events.append({
                         "id": f"OBS-{oa[0]}",
                         "type": "OBSERVATION_INGESTED",
@@ -444,6 +541,9 @@ def get_dashboard_summary():
                         "severity": "INFO",
                         "timestamp": oa[2]
                     })
+                    added_obs_audit += 1
+                    if added_obs_audit >= 3:
+                        break
             except Exception:
                 if getattr(conn, "is_postgres", False):
                     conn.rollback()
@@ -463,24 +563,39 @@ def get_dashboard_summary():
 
         fc_sha = fc_data["sha256"] if fc_data and "sha256" in fc_data else "UNAVAILABLE"
 
-        # 6. Dynamic regional coverage & per-zone observation counts from MasterDB
+        # 6. Dynamic regional coverage & per-zone observation counts from MasterDB (excluding UNVERIFIED/test/probe)
         region_counts = {name: 0 for name in AUTHORITATIVE_REGION_ORDER}
+        region_live_counts = {name: 0 for name in AUTHORITATIVE_REGION_ORDER}
+        region_calibrated_counts = {name: 0 for name in AUTHORITATIVE_REGION_ORDER}
         region_synthetic_states: dict[str, set[str]] = {name: set() for name in AUTHORITATIVE_REGION_ORDER}
         zone_counts: dict[str, int] = {}
 
         if obs_table_exists:
             try:
                 lat_lon_expr = "ST_Y(g.geom) AS lat, ST_X(g.geom) AS lon" if conn.is_postgres else "g.lat, g.lon"
+                meta_join = "LEFT JOIN field_observation_meta f ON o.observation_id = f.observation_id" if has_meta_table else ""
+                cal_col = "f.calibration_status" if has_meta_table else "NULL AS calibration_status"
                 reg_rows = cur.execute(f"""
-                    SELECT o.observation_id, o.synthetic_state, g.place_name, {lat_lon_expr}
+                    SELECT o.observation_id, o.synthetic_state, g.place_name, {lat_lon_expr},
+                           o.quality_status, o.provenance_reference, {cal_col}
                     FROM observation o
                     LEFT JOIN geo_location g ON o.geo_id = g.geo_id
+                    {meta_join}
                 """).fetchall()
                 for rr in reg_rows:
+                    q_st = str(rr[5] or "").strip().upper()
+                    if _is_excluded_official_obs(rr[0], q_st, rr[6]):
+                        continue
                     reg_name, zone_code = _resolve_region_and_zone(rr[0], rr[2], rr[3], rr[4])
                     region_counts[reg_name] = region_counts.get(reg_name, 0) + 1
+                    s_st = str(rr[1] or "UNKNOWN").strip().upper()
+                    c_st = str(rr[7] or "NOT_VERIFIED").strip().upper()
+                    if c_st == "CALIBRATED":
+                        region_calibrated_counts[reg_name] = region_calibrated_counts.get(reg_name, 0) + 1
+                    if q_st == "VALIDATED" and s_st in _LIVE_REAL_STATES and c_st == "CALIBRATED":
+                        region_live_counts[reg_name] = region_live_counts.get(reg_name, 0) + 1
                     if rr[1]:
-                        region_synthetic_states.setdefault(reg_name, set()).add(str(rr[1]))
+                        region_synthetic_states.setdefault(reg_name, set()).add(s_st)
                     if zone_code:
                         zone_counts[zone_code] = zone_counts.get(zone_code, 0) + 1
             except Exception:
@@ -490,12 +605,13 @@ def get_dashboard_summary():
         regions_payload = []
         for rname in AUTHORITATIVE_REGION_ORDER:
             cnt = region_counts.get(rname, 0)
+            live_cnt = region_live_counts.get(rname, 0)
             pct = round(cnt / total_obs * 100, 1) if (total_obs > 0 and cnt > 0) else 0
             states = sorted(region_synthetic_states.get(rname) or [])
             if cnt > 0:
                 state_desc = ", ".join(states) if states else "CAPTURED"
                 note = f"{cnt} persisted record(s) in MasterDB ({state_desc})"
-                rstatus = "CONFIRMED_LIVE"
+                rstatus = _classify_batch_status(cnt, live_cnt, set(states), empty_status="UNAVAILABLE / STANDBY")
             else:
                 note = "Awaiting field edge deployment (Zero-Fabrication doctrine)"
                 rstatus = "UNAVAILABLE / STANDBY"
@@ -503,26 +619,75 @@ def get_dashboard_summary():
                 "name": rname,
                 "status": rstatus,
                 "count": cnt,
+                "live_confirmed_count": live_cnt,
+                "calibrated_count": region_calibrated_counts.get(rname, 0),
                 "percentage": pct,
                 "note": note,
             })
 
+        overall_synthetic_states = set(synthetic_breakdown.keys())
+        overall_sensor_status = _classify_batch_status(
+            total_obs, live_confirmed_obs, overall_synthetic_states, empty_status="UNAVAILABLE"
+        )
+        if live_confirmed_obs > 0:
+            sensor_badge = "Confirmed Live Sensors"
+        elif overall_sensor_status == "CONTROLLED_SYNTHETIC":
+            sensor_badge = "Controlled Synthetic Batch"
+        elif total_obs > 0:
+            sensor_badge = "Historical / Uncalibrated"
+        else:
+            sensor_badge = "Awaiting Field Sensors"
+
+        regions_with_live = sum(1 for v in region_live_counts.values() if v > 0)
+        regions_with_calibrated = sum(1 for v in region_calibrated_counts.values() if v > 0)
+        regions_with_records = sum(1 for v in region_counts.values() if v > 0)
+        regions_historical_only = sum(
+            1 for rname in AUTHORITATIVE_REGION_ORDER
+            if region_counts.get(rname, 0) > 0 and region_live_counts.get(rname, 0) == 0
+        )
+
         return {
             "status": "healthy",
             "service": "VANA MasterDB Dashboard Aggregator",
+            "station_status": {
+                "total_monitored": len(AUTHORITATIVE_REGION_ORDER),
+                "connected": regions_with_live,
+                "deployed_commissioned": regions_with_calibrated,
+                "historical_available": regions_historical_only,
+                "pending": max(0, len(AUTHORITATIVE_REGION_ORDER) - regions_with_records),
+                "distinct_stations": distinct_geo_count,
+                "distinct_devices": distinct_device_count,
+            },
+            "station_counts": {
+                "total_monitored_regions": len(AUTHORITATIVE_REGION_ORDER),
+                "regions_with_records": regions_with_records,
+                "distinct_locations": distinct_geo_count,
+                "distinct_devices": distinct_device_count,
+                "raw_geo_rows": geo_count,
+                "total_observations": total_obs,
+            },
+            "verification_states": {
+                "quality_status": quality_breakdown,
+                "synthetic_state": synthetic_breakdown,
+                "calibration_status": calibration_breakdown,
+                "excluded_unverified_or_test_count": excluded_obs_count,
+            },
             "kpis": {
                 "sensor_events": {
                     "count": total_obs,
+                    "live_confirmed_count": live_confirmed_obs,
                     "display": f"{total_obs} Ingested",
-                    "badge": "Controlled Synthetic Batch" if total_obs > 0 else "Awaiting Field Sensors",
-                    "status": "CONFIRMED_LIVE" if total_obs > 0 else "UNAVAILABLE"
+                    "badge": sensor_badge,
+                    "status": overall_sensor_status,
                 },
                 "records_validated": {
                     "count": validated_obs,
                     "total": total_obs,
                     "percentage": validation_rate,
                     "display": f"{validation_rate:.0f}% Validated" if total_obs > 0 else "0% Validated",
-                    "subtext": "MasterDB Canonical Ledger"
+                    "subtext": "MasterDB Canonical Ledger",
+                    "breakdown": quality_breakdown,
+                    "calibration_verified_count": calibration_breakdown.get("CALIBRATED", 0),
                 },
                 "governance_decisions": {
                     "ruling": "ABSTAIN" if total_gov == 0 or abstain_count > 0 else "ALLOW",
@@ -546,7 +711,7 @@ def get_dashboard_summary():
             },
             "metrics": {
                 "sensor_events_display": f"{total_obs} Ingested",
-                "sensor_events_detail": "Controlled Synthetic Batch" if total_obs > 0 else "Awaiting Intake",
+                "sensor_events_detail": sensor_badge if total_obs > 0 else "Awaiting Intake",
                 "records_validated_display": f"{validation_rate:.0f}% Validated" if total_obs > 0 else "0% Validated",
                 "records_validated_detail": "MasterDB Canonical Ledger",
                 "governance_ruling": gov_display,
@@ -642,8 +807,18 @@ def list_datasets():
             return {"trace_id": trace_id, "count": 0, "datasets": []}
         has_obs = _table_exists(conn, "observation")
         has_fc = _table_exists(conn, "official_forest_cover_record")
-        obs_sub = "(SELECT COUNT(*) FROM observation o WHERE o.dataset_id = d.dataset_id)" if has_obs else "0"
-        fc_sub = "(SELECT COUNT(*) FROM official_forest_cover_record f WHERE f.dataset_id = d.dataset_id)" if has_fc else "0"
+        obs_sub = (
+            "(SELECT COUNT(*) FROM observation o WHERE o.dataset_id = d.dataset_id "
+            "AND COALESCE(o.quality_status, 'UNVERIFIED') NOT IN ('UNVERIFIED', 'REJECTED') "
+            "AND UPPER(COALESCE(o.observation_id, '')) NOT LIKE '%TEST-%' "
+            "AND UPPER(COALESCE(o.observation_id, '')) NOT LIKE '%PROBE-%')"
+        ) if has_obs else "0"
+        fc_sub = (
+            "(SELECT COUNT(*) FROM official_forest_cover_record f WHERE f.dataset_id = d.dataset_id "
+            "AND COALESCE(f.quality_status, 'UNVERIFIED') NOT IN ('UNVERIFIED', 'REJECTED') "
+            "AND UPPER(COALESCE(f.source_record_id, '')) NOT LIKE '%TEST-%' "
+            "AND UPPER(COALESCE(f.source_record_id, '')) NOT LIKE '%PROBE-%')"
+        ) if has_fc else "0"
         rows = conn.execute(
             f"""
             SELECT
@@ -915,7 +1090,12 @@ def retrieve_observation(observation_id: str):
 
 @app.get("/observations")
 @app.get("/api/v1/observations")
-def list_observations(zone_id: Optional[str] = None, region: Optional[str] = None, limit: int = 50):
+def list_observations(
+    zone_id: Optional[str] = None,
+    region: Optional[str] = None,
+    limit: int = 50,
+    include_unverified: bool = False,
+):
     """Read-only collection query returning persisted MasterDB observations ordered most-recent first."""
     safe_limit = max(1, min(int(limit), 200))
     trace_id = _trace_id()
@@ -956,6 +1136,8 @@ def list_observations(zone_id: Optional[str] = None, region: Optional[str] = Non
         region_filter = region.strip().lower() if region and region.strip() else None
         items = []
         for r in rows:
+            if not include_unverified and _is_excluded_official_obs(r[0], r[3], r[7]):
+                continue
             reg_name, resolved_zone = _resolve_region_and_zone(r[0], r[8], r[9], r[10])
             if zone_filter and (resolved_zone or "").upper() != zone_filter:
                 continue

@@ -581,6 +581,21 @@ def format_citizen_ux_card(
             "assistance_note": copy_by_lang["assistance_note"],
             "ai_guidance": copy_by_lang["ai_guidance"],
             "language_options": language_options,
+            "status": "VERIFIED_PROTECTED_ZONE",
+            "source": {
+                "source_id": "SRC-VANA-NAGARPRANALI-CTX",
+                "source_name": "VANA Nagarpranali Environmental Context Adapter",
+                "authority": "MasterDB & Authoritative Ecological Zone Envelope",
+                "retrieved_at": env_ctx.get("timestamp"),
+            },
+            "provenance": {
+                "trace_id": env_ctx.get("trace_id"),
+                "canonical_record_id": env_ctx.get("canonical_record_id"),
+                "zone_id": env_ctx.get("zone_id"),
+                "governance_status": env_ctx.get("governance_status") or "verified_protected_zone",
+                "verification_basis": "MasterDB official forest cover / verified zone envelope",
+                "timestamp": env_ctx.get("timestamp"),
+            },
         }
 
     unmapped_copy = {
@@ -658,6 +673,21 @@ def format_citizen_ux_card(
         "assistance_note": unmapped_copy["assistance_note"],
         "ai_guidance": unmapped_copy["ai_guidance"],
         "language_options": language_options,
+        "status": "UNMAPPED_ABSTAIN",
+        "source": {
+            "source_id": "SRC-VANA-NAGARPRANALI-CTX",
+            "source_name": "VANA Nagarpranali Environmental Context Adapter",
+            "authority": "Fail-Closed Zone Boundary Policy",
+            "retrieved_at": env_ctx.get("timestamp"),
+        },
+        "provenance": {
+            "trace_id": env_ctx.get("trace_id"),
+            "abstention_id": env_ctx.get("abstention_id"),
+            "governance_status": env_ctx.get("governance_status", "governed_abstention"),
+            "statutory_action": env_ctx.get("statutory_action", "noop"),
+            "verification_basis": "Location outside verified forest/mangrove envelope; fail-closed ABSTAIN",
+            "timestamp": env_ctx.get("timestamp"),
+        },
     }
 
 

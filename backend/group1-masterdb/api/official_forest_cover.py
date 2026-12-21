@@ -50,6 +50,15 @@ def validate_official_record(payload: dict[str, Any]) -> list[str]:
     percentage = payload.get("forest_cover_percentage")
     if percentage is not None and not 0 <= percentage <= 100:
         errors.append("forest_cover_percentage must be between 0 and 100")
+    total_fc = payload.get("forest_cover_area")
+    vdf = payload.get("very_dense_forest_area")
+    mdf = payload.get("moderately_dense_forest_area")
+    of = payload.get("open_forest_area")
+    if total_fc is not None and vdf is not None and mdf is not None and of is not None:
+        if (vdf + mdf + of) > (total_fc + 0.05):
+            errors.append(
+                "sum of very_dense_forest_area, moderately_dense_forest_area, and open_forest_area cannot exceed forest_cover_area"
+            )
     return errors
 
 
@@ -186,7 +195,26 @@ def retrieve_official_forest_cover(record_id: str):
         conn.close()
 
 
-def list_official_forest_cover(dataset_id: str | None = None):
+def _is_test_or_probe_official_row(row_dict: dict[str, Any]) -> bool:
+    """Return True when an official record is UNVERIFIED/REJECTED or a test/probe fixture."""
+    qstatus = str(row_dict.get("quality_status") or "").strip().upper()
+    if qstatus in ("UNVERIFIED", "REJECTED"):
+        return True
+    markers = ("TEST-", "PROBE-", "MOCK-", "DUMMY-", "TEST FIXTURE")
+    fields = (
+        row_dict.get("record_id"),
+        row_dict.get("source_record_id"),
+        row_dict.get("provenance_reference"),
+        (row_dict.get("source") or {}).get("source_id"),
+    )
+    for val in fields:
+        text = str(val or "").strip().upper()
+        if any(m in text for m in markers):
+            return True
+    return False
+
+
+def list_official_forest_cover(dataset_id: str | None = None, include_unverified: bool = False):
     conn = get_connection()
     try:
         if not _table_exists(conn, "official_forest_cover_record"):
@@ -220,12 +248,47 @@ def list_official_forest_cover(dataset_id: str | None = None):
                 ORDER BY r.assessment_year DESC, r.geography_level, r.state, r.district
                 """
             ).fetchall()
-        return [_row_to_dict(row) for row in rows]
+        items = [_row_to_dict(row) for row in rows]
+        if not include_unverified:
+            items = [item for item in items if not _is_test_or_probe_official_row(item)]
+        return items
     finally:
         conn.close()
 
 
+def _reconcile_forest_cover_components(
+    forest_cover_area: float | None,
+    vdf: float | None,
+    mdf: float | None,
+    of: float | None,
+) -> dict[str, Any]:
+    """Reconcile total forest cover against canopy-density components (VDF + MDF + OF)."""
+    if vdf is not None and mdf is not None and of is not None:
+        component_sum = round(float(vdf) + float(mdf) + float(of), 2)
+    else:
+        component_sum = None
+
+    if forest_cover_area is not None and component_sum is not None:
+        delta = round(float(forest_cover_area) - component_sum, 2)
+        if delta < -0.05:
+            status = "COMPONENT_EXCEEDS_TOTAL"
+        elif abs(delta) <= 0.05:
+            status = "RECONCILED"
+        else:
+            status = "PARTIAL_COMPONENTS_OUTSIDE_RFA"
+    else:
+        delta = None
+        status = "UNAVAILABLE"
+
+    return {
+        "component_sum_km2": component_sum,
+        "reconciliation_delta_km2": delta,
+        "reconciliation_status": status,
+    }
+
+
 def _row_to_dict(row):
+    reconciliation = _reconcile_forest_cover_components(row[14], row[16], row[17], row[18])
     return {
         "record_id": row[0], "dataset_id": row[1], "dataset_name": row[2],
         "source": {"source_id": row[3], "source_name": row[4], "publisher": row[5], "source_url": row[6], "retrieved_at": row[7]},
@@ -235,4 +298,5 @@ def _row_to_dict(row):
         "very_dense_forest_area": row[16], "moderately_dense_forest_area": row[17],
         "open_forest_area": row[18], "mangrove_area": row[19], "unit": row[20],
         "methodology": row[21], "quality_status": row[22], "provenance_reference": row[23],
+        **reconciliation,
     }

@@ -926,7 +926,13 @@ def vana_execute(payload: Dict[str, Any], authorization: Optional[str] = Header(
 
     caller_ruling = str(payload.get("ruling", "ABSTAIN")).strip().upper()
     context_id = payload.get("context_id")
-    obs_id = payload.get("observation_id") or "TC-Z03-EXT-OPENMETEO-OBS001"
+    raw_obs_id = payload.get("observation_id")
+    if not isinstance(raw_obs_id, str) or not raw_obs_id.strip():
+        raise HTTPException(
+            status_code=400,
+            detail="Explicit 'observation_id' is required for /vana/execute (silent fallback is disabled).",
+        )
+    obs_id = raw_obs_id.strip()
     canonical_id = payload.get("canonical_record_id")
 
     # Optional automated context resolution via Pravah
