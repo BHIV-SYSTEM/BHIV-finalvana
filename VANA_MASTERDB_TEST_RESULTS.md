@@ -9,7 +9,7 @@
 ## 1. Files Inspected & Modified
 - **Inspected:** `start_local.py`, `backend/group1-masterdb/api/db.py`, `backend/group1-masterdb/api/main.py`, `backend/group1-masterdb/api/validation.py`, `backend/group1-masterdb/validate_semantic_v22.py`, `backend/group1-masterdb/api/persistence.py`, `backend/auth_service.py`, `frontend/group5-lineage-dashboard/vana-control-center/app.js`, `frontend/group5-lineage-dashboard/vana-control-center/index.html`.
 - **Modified:** `backend/group1-masterdb/api/db.py`, `backend/group1-masterdb/api/main.py`, `start_local.py`, `frontend/group5-lineage-dashboard/vana-control-center/index.html`, `frontend/group5-lineage-dashboard/vana-control-center/app.js`.
-- **Test File Added:** `tests/test_phase3a_masterdb_schema.py`.
+- **Test File Added:** `tests/test_masterdb_schema.py`.
 
 ---
 
@@ -22,8 +22,8 @@
 
 ## 3. Automated Test Results
 
-### Suite A: Phase 3A MasterDB & Canonical Schema Suite (`tests/test_phase3a_masterdb_schema.py`)
-**Command:** `python -m pytest tests/test_phase3a_masterdb_schema.py -v`  
+### Suite A: Phase 3A MasterDB & Canonical Schema Suite (`tests/test_masterdb_schema.py`)
+**Command:** `python -m pytest tests/test_masterdb_schema.py -v`  
 **Result:** **7 passed, 0 failed** (`18.94s`)
 
 | Test Case | Coverage | Result |
@@ -40,8 +40,8 @@
 **Command:** `python -m pytest tests/ -q` (inside `backend/group1-masterdb`)  
 **Result:** **43 passed, 0 failed** (`28.12s`)
 
-### Suite C: Existing Phase 1 Product Workflows Suite (`tests/test_phase1_product_workflows.py`)
-**Command:** `python -m pytest tests/test_phase1_product_workflows.py -v` (isolated temp `VANA_DATABASE_URL`)  
+### Suite C: Existing Phase 1 Product Workflows Suite (`tests/test_product_workflows.py`)
+**Command:** `python -m pytest tests/test_product_workflows.py -v` (isolated temp `VANA_DATABASE_URL`)  
 **Result:** **11 passed, 0 failed** (`11.82s`)
 
 **Total Automated Tests Executed:** **61 passed, 0 failed**

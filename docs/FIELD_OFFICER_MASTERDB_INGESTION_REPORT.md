@@ -34,8 +34,8 @@ Phase 3 (**Phase 3A** + **Phase 3B**) is complete for the **Field Officer → Ba
 ### Modified & Added Test Suites / Reports
 - [backend/group1-masterdb/tests/test_api.py](file:///c:/Users/Lenovo/Documents/BHIV/Vana/finalvana/backend/group1-masterdb/tests/test_api.py) — Updated fixture to authenticate requests via `user_sessions` Bearer token after removing dev bypass.
 - [backend/group1-masterdb/tests/test_official_forest_cover.py](file:///c:/Users/Lenovo/Documents/BHIV/Vana/finalvana/backend/group1-masterdb/tests/test_official_forest_cover.py) — Updated fixture to authenticate requests via `user_sessions` Bearer token.
-- [tests/test_phase3a_masterdb_schema.py](file:///c:/Users/Lenovo/Documents/BHIV/Vana/finalvana/tests/test_phase3a_masterdb_schema.py) — Phase 3A MasterDB + schema v2.2 integration suite (updated `test_06`/`test_07` & harness mock for fail-closed auth).
-- [tests/test_phase3b_ingestion_validation_rbac_offline.py](file:///c:/Users/Lenovo/Documents/BHIV/Vana/finalvana/tests/test_phase3b_ingestion_validation_rbac_offline.py) — New 12-scenario Phase 3B isolated automated suite covering backend RBAC/fail-closed behavior, client validation rules, UI role gating, offline queue lifecycle, reconnect sync, error handling, and idempotency.
+- [tests/test_masterdb_schema.py](file:///c:/Users/Lenovo/Documents/BHIV/Vana/finalvana/tests/test_masterdb_schema.py) — Phase 3A MasterDB + schema v2.2 integration suite (updated `test_06`/`test_07` & harness mock for fail-closed auth).
+- [tests/test_ingestion_validation_rbac_offline.py](file:///c:/Users/Lenovo/Documents/BHIV/Vana/finalvana/tests/test_ingestion_validation_rbac_offline.py) — New 12-scenario Phase 3B isolated automated suite covering backend RBAC/fail-closed behavior, client validation rules, UI role gating, offline queue lifecycle, reconnect sync, error handling, and idempotency.
 - [docs/FIELD_OFFICER_MASTERDB_INGESTION_REPORT.md](file:///c:/Users/Lenovo/Documents/BHIV/Vana/finalvana/docs/FIELD_OFFICER_MASTERDB_INGESTION_REPORT.md) — This implementation & verification report.
 
 ---
@@ -92,10 +92,10 @@ All 5 suites ran after the final edit with **0 failures**:
 
 | Suite | Command | Result | Scope |
 | --- | --- | --- | --- |
-| **Phase 3B Suite** | `pytest tests/test_phase3b_ingestion_validation_rbac_offline.py -v` | **12 passed, 0 failed** | All 12 scenarios (`GAP-03`, `GAP-04`, `GAP-05`, real `app.js` in Node VM + isolated FastAPI `TestClient`) |
-| **Phase 3A Suite** | `pytest tests/test_phase3a_masterdb_schema.py -v` | **7 passed, 0 failed** | DB init, shared Auth/MasterDB DB, canonical schema v2.2, zero values, idempotency |
+| **Phase 3B Suite** | `pytest tests/test_ingestion_validation_rbac_offline.py -v` | **12 passed, 0 failed** | All 12 scenarios (`GAP-03`, `GAP-04`, `GAP-05`, real `app.js` in Node VM + isolated FastAPI `TestClient`) |
+| **Phase 3A Suite** | `pytest tests/test_masterdb_schema.py -v` | **7 passed, 0 failed** | DB init, shared Auth/MasterDB DB, canonical schema v2.2, zero values, idempotency |
 | **Group 1 MasterDB** | `pytest tests/ -q` (in `backend/group1-masterdb`) | **43 passed, 0 failed** | Core MasterDB persistence, validation v2.2, idempotency, official forest cover API |
-| **Phase 1 Workflows** | `pytest tests/test_phase1_product_workflows.py -v` | **11 passed, 0 failed** | Auth roles, RBAC execution boundaries, SANSKAR abstention invariant, audit logs |
+| **Phase 1 Workflows** | `pytest tests/test_product_workflows.py -v` | **11 passed, 0 failed** | Auth roles, RBAC execution boundaries, SANSKAR abstention invariant, audit logs |
 | **Frontend Auth & RBAC** | `node test_auth_integration.js` | **32 passed, 0 failed** | `admin-auth.js` login, session restoration, RBAC guards, regression assertions |
 
 **Total Automated Pass Count:** **105 passed, 0 failed**.

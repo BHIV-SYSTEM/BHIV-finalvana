@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from fastapi import FastAPI, Header, HTTPException, Request, Response
+from fastapi import Body, FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -35,6 +35,8 @@ import auth_service
 import pravah_service
 import nagarpranali_adapter
 import voice_adapter
+import intelligence_service
+import biqos_adapter
 from agent_orchestrator import orchestrator as agent_orchestrator
 from dispatch_adapter import dispatch_adapter
 from db_migration_tool import migration_manager
@@ -1241,16 +1243,12 @@ def get_gujarat_pilot_manifest():
                 pass
 
 
-@app.get("/api/intelligence/contracts")
-def get_phase2_intelligence_contracts():
-    """Returns Phase 2+3 intelligence service contracts and honest module readiness."""
-    return intelligence_contracts.get_intelligence_contracts_catalog()
-
-
 # =============================================================================
 # VANA Gujarat Live Activation — Phase 3 (H2-H3 BUILD) Intelligence Endpoints
 # =============================================================================
+import base64
 import intelligence_services
+from voice_adapter import VoiceSynthesisError, sanitize_speech_text, synthesize_speech as _va_synthesize
 
 
 def _phase3_trace_id(prefix: str) -> str:
@@ -1323,41 +1321,6 @@ def get_carbon_mangrove_readiness(study_area_id: Optional[str] = None):
     return payload
 
 
-@app.post("/api/intelligence/predict")
-def run_intelligence_prediction(payload: dict, authorization: Optional[str] = Header(None)):
-    """Phase 3 (T04): data-backed predictive workflow (Gujarat STATE-LEVEL mangrove trend).
-
-    Advisory-only PREDICTED output with full model manifest. Auth-first RBAC
-    (ADMIN / FOREST_OFFICER / FIELD_AGENT), strict raw-body input validation and
-    fail-closed UNAVAILABLE behaviour when official inputs are missing/inconsistent.
-    """
-    trace_id = _phase3_trace_id("GJ-P3-PRED")
-    user = get_authenticated_user(authorization)
-    _enforce_intelligence_roles(user, intelligence_services.PREDICT_ALLOWED_ROLES)
-
-    errors = intelligence_services.validate_prediction_request(payload if isinstance(payload, dict) else None)
-    if errors:
-        return _intelligence_error_response(400, trace_id, errors)
-
-    conn = _phase3_masterdb_conn()
-    try:
-        result = intelligence_services.run_gujarat_mangrove_trend_prediction(
-            conn, target_year=int(payload.get("target_year") or 2025)
-        )
-    finally:
-        _close_conn(conn)
-
-    result["trace_id"] = trace_id
-    result["authorized_role"] = str(user.get("role") or "").upper()
-    if result.get("error_code") == "INVALID_TARGET_YEAR":
-        return _intelligence_error_response(400, trace_id, result.get("reason"))
-    if result.get("evidence_class") == "UNAVAILABLE":
-        result["status"] = "UNAVAILABLE"
-        return JSONResponse(status_code=503, content=result)
-    result["status"] = "COMPLETED"
-    return result
-
-
 @app.post("/api/intelligence/ttg/simulate")
 def run_intelligence_ttg_simulation(payload: dict, authorization: Optional[str] = Header(None)):
     """Phase 3 (T06): parameterised TTG intervention simulation anchored to the official
@@ -1386,15 +1349,9 @@ def run_intelligence_ttg_simulation(payload: dict, authorization: Optional[str] 
     return result
 
 
-
 # =============================================================================
 # VANA Gujarat Phase 4 (H3-H4) — Ask VANA Conversational & Service Status
 # =============================================================================
-import base64
-
-from voice_adapter import VoiceSynthesisError, sanitize_speech_text, synthesize_speech as _va_synthesize
-
-
 @app.get("/api/voice/language-status")
 def get_voice_language_status_route(authorization: Optional[str] = Header(None)):
     """Phase 4 objective 2: honest STT/TTS language capability view (gu NOT IMPLEMENTED, STT 501)."""
@@ -1410,14 +1367,7 @@ def get_ttv_status_route():
 
 @app.post("/api/ask-vana")
 def ask_vana(payload: dict, authorization: Optional[str] = Header(None), accept_language: Optional[str] = Header(None)):
-    """Phase 4: Ask VANA conversational interface over authenticated, permitted MasterDB data.
-
-    Auth-first RBAC for all four roles, deterministic intent routing across the
-    Phase 3 predictive/TTG/readiness/GIS services, governed agent-guide fallback,
-    optional verified-language TTS playback, and uniform trace/status/error
-    contracts. Unsupported capabilities (Gujarati TTS, STT, TTV) are surfaced as
-    NOT IMPLEMENTED / BLOCKED rather than emulated.
-    """
+    """Phase 4: Ask VANA conversational interface over authenticated, permitted MasterDB data."""
     trace_id = _phase3_trace_id("GJ-P4-ASK")
     user = get_authenticated_user(authorization)
     role = str(user.get("role") or "").strip().upper()
@@ -1457,7 +1407,6 @@ def ask_vana(payload: dict, authorization: Optional[str] = Header(None), accept_
 
     result["trace_id"] = trace_id
 
-    # Optional TTS playback of the answer (verified languages only; never a silent fallback).
     primary_lang = (result.get("user_context") or {}).get("language_primary") or "en"
     speak_block = result.setdefault("speak", {"requested": speak_requested, "status": "NOT_REQUESTED", "language": primary_lang})
     if speak_requested:
@@ -1490,7 +1439,7 @@ def ask_vana(payload: dict, authorization: Optional[str] = Header(None), accept_
                     "error_code": exc.code,
                     "error_detail": exc.detail,
                 })
-            except Exception as exc:  # fail-closed disclosure, never a mocked audio payload
+            except Exception as exc:
                 speak_block.update({
                     "status": "UNAVAILABLE",
                     "language": primary_lang,
@@ -1502,3 +1451,368 @@ def ask_vana(payload: dict, authorization: Optional[str] = Header(None), accept_
     if http_status != 200:
         return JSONResponse(status_code=http_status, content=result)
     return result
+
+
+# -----------------------------------------------------------------------------
+# AMAN PAL: INTELLIGENCE, PREDICTION, CONVERSATIONAL AI (en/hi/mr/gu),
+# STT/TTS, TTG/TTV, SERVICE CONTRACTS, PROVENANCE & BIQOS CONTRACT ADAPTER
+# -----------------------------------------------------------------------------
+
+class IntelligencePredictRequest(BaseModel):
+    prediction_type: str
+    inputs: Dict[str, Any]
+    study_area_id: Optional[str] = None
+    horizon_days: Optional[int] = None
+    data_window: Optional[str] = None
+
+
+class IntelligenceSimulateRequest(BaseModel):
+    scenario_type: str
+    baseline: Dict[str, Any]
+    intervention: Dict[str, Any]
+    study_area_id: Optional[str] = None
+
+
+class IntelligenceChatRequest(BaseModel):
+    query: str
+    language: Optional[str] = None
+    study_area_id: Optional[str] = None
+
+
+class IntelligenceVoiceQueryRequest(BaseModel):
+    query: Optional[str] = None
+    language: Optional[str] = None
+    study_area_id: Optional[str] = None
+    include_audio: bool = False
+
+
+class IntelligenceTTVRequest(BaseModel):
+    prompt: str
+    study_area_id: Optional[str] = None
+    scenario_run_id: Optional[str] = None
+    duration_seconds: int = 10
+
+
+class STTTranscribeRequest(BaseModel):
+    audio_base64: Optional[str] = None
+    language: Optional[str] = None
+    content_type: str = "audio/wav"
+
+
+class BiqosAlignmentRequest(BaseModel):
+    provider_meta: Dict[str, Any]
+    consumer_meta: Dict[str, Any]
+
+
+@app.get("/api/intelligence/inventory")
+def get_intelligence_inventory():
+    """Honest capability & module status inventory across Task 2 & Gujarat sprint."""
+    return intelligence_service.get_capability_inventory()
+
+
+@app.get("/api/intelligence/contracts")
+def get_intelligence_contracts():
+    """Combined machine-readable API, event, routing, safety & provenance contracts."""
+    service_contracts = dict(intelligence_service.get_service_contracts())
+    gujarat_catalog = intelligence_contracts.get_intelligence_contracts_catalog()
+    merged = dict(gujarat_catalog)
+    merged.update(service_contracts)
+    return merged
+
+
+@app.get("/api/intelligence/models")
+def get_intelligence_models():
+    """Model manifest registry with assumptions, uncertainty & validation status."""
+    return intelligence_service.get_model_manifest()
+
+
+@app.get("/api/intelligence/study-areas")
+def get_intelligence_study_areas(state: Optional[str] = None):
+    """4 Gujarat pilot study areas + 3 Maharashtra reference zones."""
+    return intelligence_service.get_study_areas(state=state)
+
+
+@app.get("/api/intelligence/datasets")
+def get_intelligence_datasets(data_class: Optional[str] = None):
+    """Dataset manifest & source register recording publisher, licence, CRS & provenance."""
+    return intelligence_service.get_dataset_manifest(data_class=data_class)
+
+
+@app.get("/api/intelligence/carbon-mangrove")
+def get_intelligence_carbon_mangrove(study_area_id: Optional[str] = None):
+    """Carbon stock vs sequestration & mangrove workflow baseline readiness."""
+    try:
+        return intelligence_service.get_carbon_mangrove_readiness(study_area_id=study_area_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/intelligence/predict")
+def run_intelligence_prediction(
+    payload: Dict[str, Any] = Body(default={}),
+    authorization: Optional[str] = Header(None),
+):
+    """Unified predictive endpoint supporting both Aman Pal's IntelligencePredictRequest
+    and the Gujarat Phase 3 state-level mangrove trend contract."""
+    auth_arg = authorization if isinstance(authorization, str) else None
+    user = get_authenticated_user(auth_arg)
+
+    if isinstance(payload, IntelligencePredictRequest) or (
+        isinstance(payload, dict) and "prediction_type" in payload
+    ):
+        req = payload if isinstance(payload, IntelligencePredictRequest) else IntelligencePredictRequest(**payload)
+        try:
+            return intelligence_service.run_prediction(
+                prediction_type=req.prediction_type,
+                inputs=req.inputs,
+                study_area_id=req.study_area_id,
+                horizon_days=req.horizon_days,
+                user_role=user.get("role", "FIELD_AGENT"),
+                data_window=req.data_window,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
+    trace_id = _phase3_trace_id("GJ-P3-PRED")
+    _enforce_intelligence_roles(user, intelligence_services.PREDICT_ALLOWED_ROLES)
+
+    errors = intelligence_services.validate_prediction_request(payload if isinstance(payload, dict) else None)
+    if errors:
+        return _intelligence_error_response(400, trace_id, errors)
+
+    conn = _phase3_masterdb_conn()
+    try:
+        result = intelligence_services.run_gujarat_mangrove_trend_prediction(
+            conn, target_year=int(payload.get("target_year") or 2025)
+        )
+    finally:
+        _close_conn(conn)
+
+    result["trace_id"] = trace_id
+    result["authorized_role"] = str(user.get("role") or "").upper()
+    if result.get("error_code") == "INVALID_TARGET_YEAR":
+        return _intelligence_error_response(400, trace_id, result.get("reason"))
+    if result.get("evidence_class") == "UNAVAILABLE":
+        result["status"] = "UNAVAILABLE"
+        return JSONResponse(status_code=503, content=result)
+    result["status"] = "COMPLETED"
+    return result
+
+
+@app.post("/api/intelligence/simulate")
+def run_intelligence_simulation(
+    req: IntelligenceSimulateRequest,
+    authorization: Optional[str] = Header(None),
+):
+    """Authenticated TTG baseline-vs-scenario simulation."""
+    auth_arg = authorization if isinstance(authorization, str) else None
+    user = get_authenticated_user(auth_arg)
+    try:
+        return intelligence_service.run_ttg_simulation(
+            scenario_type=req.scenario_type,
+            baseline=req.baseline,
+            intervention=req.intervention,
+            study_area_id=req.study_area_id,
+            user_role=user.get("role", "FOREST_OFFICER"),
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/intelligence/chat")
+def run_intelligence_chat(
+    req: IntelligenceChatRequest,
+    authorization: Optional[str] = Header(None),
+    accept_language: Optional[str] = Header(None),
+):
+    """Authenticated grounded Ask VANA conversational AI (en / hi / mr / gu)."""
+    auth_arg = authorization if isinstance(authorization, str) else None
+    user = get_authenticated_user(auth_arg)
+    raw_lang = req.language if isinstance(req.language, str) and req.language.strip() else (
+        accept_language if isinstance(accept_language, str) else "en"
+    )
+    try:
+        return intelligence_service.handle_conversation(
+            query=req.query,
+            user=user,
+            language=raw_lang,
+            study_area_id=req.study_area_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/intelligence/voice-query")
+def run_intelligence_voice_query(
+    req: IntelligenceVoiceQueryRequest,
+    authorization: Optional[str] = Header(None),
+    accept_language: Optional[str] = Header(None),
+    traceparent: Optional[str] = Header(None),
+):
+    """
+    Conversational voice query trace (STT status -> Grounded Query -> Optional TTS).
+    Never fabricates audio transcription or Gujarati audio when engines are absent.
+    """
+    auth_arg = authorization if isinstance(authorization, str) else None
+    user = get_authenticated_user(auth_arg)
+    raw_lang = req.language if isinstance(req.language, str) and req.language.strip() else (
+        accept_language if isinstance(accept_language, str) else "en"
+    )
+    resolved_lang = intelligence_service.normalize_intelligence_language(raw_lang)
+    stt_status = voice_adapter.check_stt_health()
+
+    if not req.query or not req.query.strip():
+        raise HTTPException(
+            status_code=501,
+            detail={
+                "error": "STT_NOT_IMPLEMENTED",
+                "message": "Provide text 'query' until an ASR/STT engine is deployed.",
+                "stt": stt_status,
+            },
+        )
+
+    chat_res = intelligence_service.handle_conversation(
+        query=req.query,
+        user=user,
+        language=resolved_lang,
+        study_area_id=req.study_area_id,
+    )
+
+    tts_trace: Dict[str, Any] = {"requested": bool(req.include_audio), "status": "SKIPPED"}
+    if req.include_audio:
+        try:
+            audio_bytes, meta = voice_adapter.synthesize_speech(
+                text=chat_res["answer"],
+                language=resolved_lang,
+                traceparent=traceparent if isinstance(traceparent, str) else None,
+            )
+            tts_trace = {
+                "requested": True,
+                "status": "SYNTHESIZED",
+                "byte_length": len(audio_bytes),
+                "meta": meta,
+            }
+        except voice_adapter.VoiceSynthesisError as exc:
+            tts_trace = {
+                "requested": True,
+                "status": "UNAVAILABLE",
+                "error_code": exc.code,
+                "http_status": exc.status_code,
+                "detail": exc.detail,
+            }
+
+    return {
+        "trace_id": chat_res["trace_id"],
+        "language": resolved_lang,
+        "stt_trace": stt_status,
+        "conversation": chat_res,
+        "tts_trace": tts_trace,
+    }
+
+
+@app.post("/api/intelligence/ttv/generate")
+def generate_intelligence_ttv(
+    req: IntelligenceTTVRequest,
+    authorization: Optional[str] = Header(None),
+):
+    """TTV visual/video generation contract (returns honest 503 BLOCKED when unconfigured)."""
+    auth_arg = authorization if isinstance(authorization, str) else None
+    get_authenticated_user(auth_arg)
+    res = intelligence_service.request_ttv_generation(
+        prompt=req.prompt,
+        study_area_id=req.study_area_id,
+        scenario_run_id=req.scenario_run_id,
+        duration_seconds=req.duration_seconds,
+    )
+    if not res.get("available"):
+        raise HTTPException(status_code=res.get("http_status", 503), detail=res)
+    return res
+
+
+@app.get("/api/voice/stt/health")
+def get_voice_stt_health():
+    """Honest Speech-to-Text (STT) readiness probe."""
+    return voice_adapter.check_stt_health()
+
+
+@app.post("/api/voice/stt/transcribe")
+def transcribe_voice_audio(
+    req: STTTranscribeRequest,
+    authorization: Optional[str] = Header(None),
+    accept_language: Optional[str] = Header(None),
+    traceparent: Optional[str] = Header(None),
+):
+    """Authenticated STT transcription endpoint (honest 501 until ASR engine deployed)."""
+    auth_arg = authorization if isinstance(authorization, str) else None
+    get_authenticated_user(auth_arg)
+    raw_lang = req.language if isinstance(req.language, str) and req.language.strip() else (
+        accept_language if isinstance(accept_language, str) else "en"
+    )
+    try:
+        audio_bytes = base64.b64decode(req.audio_base64) if req.audio_base64 else b""
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid base64 audio payload: {exc}")
+
+    try:
+        return voice_adapter.transcribe_speech(
+            audio_bytes=audio_bytes,
+            language=raw_lang,
+            content_type=req.content_type,
+            traceparent=traceparent if isinstance(traceparent, str) else None,
+        )
+    except voice_adapter.VoiceSynthesisError as exc:
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail={
+                "error": exc.code,
+                "message": exc.detail,
+                "language": voice_adapter.normalize_voice_language(raw_lang),
+                "fallback_recommended": exc.fallback_recommended,
+            },
+        )
+
+
+@app.get("/api/biqos/manifest")
+def get_biqos_manifest():
+    """BIQOS capability discovery manifest for VANA."""
+    return biqos_adapter.get_biqos_capability_manifest()
+
+
+@app.post("/api/biqos/validate")
+def validate_biqos_mdu_envelope(payload: Dict[str, Any]):
+    """Validates MDU schema, semantics, data-class honesty and safety invariants."""
+    return biqos_adapter.validate_mdu_envelope(payload)
+
+
+@app.post("/api/biqos/alignment/check")
+def check_biqos_alignment(req: BiqosAlignmentRequest):
+    """Checks CRS, temporal overlap, licence & provenance for cross-product exchange."""
+    return biqos_adapter.validate_cross_product_alignment(
+        provider_meta=req.provider_meta,
+        consumer_meta=req.consumer_meta,
+    )
+
+
+@app.get("/api/biqos/consumer-output/{area_id}")
+def get_biqos_consumer_output(
+    area_id: str,
+    consumer_id: str = "bharatmala-nicai",
+    authorization: Optional[str] = Header(None),
+):
+    """Versioned ecological output export for BharatMala / NICAI consumers."""
+    auth_arg = authorization if isinstance(authorization, str) else None
+    user = get_authenticated_user(auth_arg)
+    try:
+        return biqos_adapter.export_consumer_environmental_output(
+            area_id=area_id,
+            consumer_id=consumer_id,
+            user_role=user.get("role", "APPROVED_CONSUMER"),
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@app.get("/api/biqos/hydrology-context-contract")
+def get_biqos_hydrology_context_contract():
+    """Versioned inbound contract for river/waterway/coastal/infra context."""
+    return biqos_adapter.get_hydrology_context_contract()

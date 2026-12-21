@@ -139,7 +139,7 @@ def test_sanskar_positive_governed_execution_with_calibrated_sensor():
     field_token = field_sess["access_token"]
 
     # 1. Ingest valid observation via standard generator
-    from test_phase2_multi_zone import build_zone_observation
+    from test_multi_zone import build_zone_observation
     payload = build_zone_observation("TC", "Z03", "F02", "LIDAR", 19.1288, 72.9421, 74.5, "%")
     obs_id = payload["observation_id"]
     ik = payload["idempotency_key"]

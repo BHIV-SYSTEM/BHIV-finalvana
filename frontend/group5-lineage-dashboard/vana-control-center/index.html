@@ -397,10 +397,10 @@
                 </div>
                 <div class="kpi-middle-line">
                   <div class="kpi-data-block">
-                    <span class="kpi-value" id="kpiSensorEvents">1 Active</span>
-                    <div class="kpi-trend green" id="kpiSensorTrend">
-                      <span class="status-dot green"></span>
-                      <span data-i18n="kpi.sensorSub">Ingested / Synthetic Data</span>
+                    <span class="kpi-value" id="kpiSensorEvents">1 Historical</span>
+                    <div class="kpi-trend amber" id="kpiSensorTrend">
+                      <span class="status-dot amber"></span>
+                      <span data-i18n="kpi.sensorSub">Archive Dataset (Non-Live)</span>
                     </div>
                   </div>
                   <svg class="kpi-sparkline" viewBox="0 0 100 32" preserveAspectRatio="none">
@@ -427,9 +427,9 @@
                 <div class="kpi-middle-line">
                   <div class="kpi-data-block">
                     <span class="kpi-value" id="kpiRecordsValidated">Awaiting Data</span>
-                    <div class="kpi-trend green" id="kpiValidatedTrend">
-                      <span class="status-dot green"></span>
-                      <span data-i18n="kpi.recordsSub">Official Forest Registry</span>
+                    <div class="kpi-trend amber" id="kpiValidatedTrend">
+                      <span class="status-dot amber"></span>
+                      <span data-i18n="kpi.recordsSub">Schema Checked · Field Pending</span>
                     </div>
                   </div>
                   <svg class="kpi-sparkline" viewBox="0 0 100 32" preserveAspectRatio="none">
@@ -514,10 +514,10 @@
                 </div>
                 <div class="kpi-middle-line">
                   <div class="kpi-data-block">
-                    <span class="kpi-value" id="kpiDataIntegrity" data-i18n="kpi.sealedValue">Pending Check</span>
-                    <div class="kpi-trend green" id="kpiIntegrityTrend">
-                      <span class="status-dot green"></span>
-                      <span data-i18n="kpi.dataIntegritySub">Protected &amp; Authenticated</span>
+                    <span class="kpi-value" id="kpiDataIntegrity" data-i18n="kpi.sealedValue">Checksum Recorded</span>
+                    <div class="kpi-trend amber" id="kpiIntegrityTrend">
+                      <span class="status-dot amber"></span>
+                      <span data-i18n="kpi.dataIntegritySub">Provenance Check Pending</span>
                     </div>
                   </div>
                   <svg class="kpi-sparkline" viewBox="0 0 100 32" preserveAspectRatio="none">
@@ -547,8 +547,8 @@
                       Map</span>
                   </div>
                   <div class="panel-header-right">
-                    <span class="badge-status-pill green">
-                      <span class="pulse-dot"></span> <span data-i18n="common.live">Live</span>
+                    <span class="badge-status-pill" id="overviewMapLiveBadge" style="background:rgba(245,158,11,0.14);color:#f59e0b;border-color:rgba(245,158,11,0.35);">
+                      <span class="pulse-dot" style="background:#f59e0b;"></span> <span>Historical Data</span>
                     </span>
                   </div>
                 </div>
@@ -804,26 +804,25 @@
                       </svg>
                       <div class="gauge-center-text">
                         <span class="gauge-num">1/6</span>
-                        <span class="gauge-sub" data-i18n="common.active">Active</span>
+                        <span class="gauge-sub" id="overviewGaugeSub" data-i18n="common.historical">Historical</span>
                       </div>
                     </div>
                     <div class="gauge-label-wrap">
                       <div class="gauge-label-main" data-i18n="overview.monitoredZones">Monitored Zones</div>
-                      <div class="gauge-label-sub" data-i18n="overview.monitoredZonesSub"
-                        data-i18n-vars='{"active":1,"standby":5}'>1 Active · 5 Standby</div>
+                      <div class="gauge-label-sub" id="overviewGaugeTextSub">0 Connected · 1 Historical</div>
                     </div>
                   </div>
 
                   <!-- Right side: Region Progress Bars -->
                   <div class="regional-bars-list">
                     <div class="region-bar-item" onclick="filterRegionFromCoverage('Thane Creek')"
-                      title="Thane Creek: 100% Ingested (Controlled Synthetic Benchmark)">
-                      <span class="region-name"><span class="reg-dot" style="background:#22c55e;"></span> Thane
+                      title="Thane Creek: Historical / Archive Data">
+                      <span class="region-name"><span class="reg-dot" style="background:#f59e0b;"></span> Thane
                         Creek</span>
                       <div class="region-progress-bar">
-                        <div class="reg-fill" style="width: 100%; background:#22c55e;"></div>
+                        <div class="reg-fill" style="width: 100%; background:#f59e0b;"></div>
                       </div>
-                      <span class="region-val live" data-i18n="overview.livePct">Benchmark / Synthetic</span>
+                      <span class="region-val standby" id="overviewThaneBarVal" style="color:var(--color-warning);" data-i18n="overview.livePct">Archive</span>
                     </div>
                     <div class="region-bar-item" onclick="filterRegionFromCoverage('Pune')"
                       title="Pune: Phase 2 Planned Deployment (Standby)">
@@ -1085,9 +1084,9 @@
                 <div class="mon-stat-info">
                   <div class="mon-stat-val" style="color:var(--color-success);" id="monSummaryAvailableData">1</div>
                   <div class="mon-stat-label">Locations With Available Data</div>
-                  <div class="mon-stat-sub">Active station readings available</div>
+                  <div class="mon-stat-sub" id="monSummaryAvailableSub">1 Historical · 0 Connected</div>
                 </div>
-                <span class="status-pill active" id="monSummaryAvailableBadge" style="font-size:11px;">1 Available</span>
+                <span class="status-pill waiting" id="monSummaryAvailableBadge" style="font-size:11px;">1 Historical</span>
               </div>
 
               <!-- Card 3: Locations Awaiting Data -->
@@ -1144,10 +1143,10 @@
                 <div>
                   <div class="panel-title">Environmental Observations</div>
                   <div style="font-size:11.5px;color:var(--color-muted);margin-top:2px;">
-                    Latest verified environmental readings from active monitoring stations.
+                    Recorded environmental readings from monitoring zones and weather archives.
                   </div>
                 </div>
-                <span class="status-pill active" id="monTableCountPill">1 Active Reading</span>
+                <span class="status-pill waiting" id="monTableCountPill">1 Archive Reading</span>
               </div>
 
               <div class="table-responsive">
@@ -1252,9 +1251,9 @@
                 <div class="map-viewport-header">
                   <div style="display:flex;align-items:center;gap:8px;">
                     <span class="panel-title" style="font-size:13px;font-weight:700;">Regional Surveillance Map</span>
-                    <span class="status-pill active" id="mapStationStatusBadge"
+                    <span class="status-pill waiting" id="mapStationStatusBadge"
                       style="font-size:10.5px;padding:2px 8px;">
-                      <span class="status-dot"></span> 1 Connected Station · 5 Pending
+                      <span class="status-dot"></span> 1 Historical · 0 Connected · 5 Scheduled
                     </span>
                   </div>
                   <div class="map-header-quickselect" style="display:flex;align-items:center;gap:6px;">
@@ -1289,16 +1288,16 @@
                 <div class="map-legend-bar">
                   <div class="map-legend-item">
                     <span class="map-legend-dot live"></span>
-                    <span style="font-weight:600;color:var(--color-text);">Active Station</span>
-                    <span style="color:var(--color-muted);font-size:10.5px;">(1 Station)</span>
+                    <span style="font-weight:600;color:var(--color-text);">Station With Data</span>
+                    <span style="color:var(--color-muted);font-size:10.5px;">(Historical / Connected)</span>
                   </div>
                   <div class="map-legend-item">
                     <span class="map-legend-dot pending"></span>
                     <span style="font-weight:600;color:var(--color-text);">Scheduled Zone</span>
-                    <span style="color:var(--color-muted);font-size:10.5px;">(5 Zones)</span>
+                    <span style="color:var(--color-muted);font-size:10.5px;">(Awaiting Deployment)</span>
                   </div>
                   <div style="font-size:10.5px;color:var(--color-muted);margin-left:auto;">
-                    Live readings shown only where active field stations are reporting.
+                    Historical archives are labelled separately from live connected field sensors.
                   </div>
                 </div>
               </div>
@@ -1366,13 +1365,13 @@
                     </span>
                     <span class="spatial-card-title">Environmental Intelligence</span>
                   </div>
-                  <span class="status-pill active" id="spEnvStatusBadge">Telemetry Active</span>
+                  <span class="status-pill waiting" id="spEnvStatusBadge">Historical Data</span>
                 </div>
                 <div class="spatial-card-body">
                   <div class="sp-quality-rows">
                     <div class="sp-q-row">
                       <span class="sp-q-label">Latest Rainfall</span>
-                      <span class="sp-q-val" id="spEnvPrecipVal">Pending Data</span>
+                      <span class="sp-q-val" id="spEnvPrecipVal">0.1 mm (Historical)</span>
                     </div>
                     <div class="sp-q-row">
                       <span class="sp-q-label">Forest Cover Baseline</span>
@@ -1385,7 +1384,7 @@
                     </div>
                     <div class="sp-q-row">
                       <span class="sp-q-label">Data Collection</span>
-                      <span class="sp-q-val" id="spEnvTelemetryVal">Pending Verification</span>
+                      <span class="sp-q-val" id="spEnvTelemetryVal">Historical / Archive Data · Field Pending</span>
                     </div>
                   </div>
                   <div class="spatial-card-footer-note">
@@ -1460,26 +1459,26 @@
               </div>
             </div>
 
-            <!-- 4 Top KPI Cards for Field Operations -->
+            <!-- 4 Top KPI Cards for Field Operations (F06: no unsupported 100% / live claims) -->
             <div class="evidence-summary-grid">
               <!-- Card 1: Active Surveillance Missions -->
               <div class="decision-stat-card">
                 <div class="mon-stat-info">
-                  <div class="mon-stat-val" style="color:var(--brand);" id="foActiveMissionsVal">4 Units</div>
+                  <div class="mon-stat-val" style="color:var(--brand);" id="foActiveMissionsVal">0 Active</div>
                   <div class="mon-stat-label">Active Patrol Units</div>
-                  <div class="mon-stat-sub">3 Aerial Drones · 1 Ground Squad</div>
+                  <div class="mon-stat-sub" id="foActiveMissionsSub">4 planned patrol schedules · None live</div>
                 </div>
-                <span class="status-pill active" style="font-size:11px;">Active in Field</span>
+                <span class="status-pill waiting" id="foActiveMissionsBadge" style="font-size:11px;">Scheduled Only</span>
               </div>
 
               <!-- Card 2: Hardware Telemetry Nodes -->
               <div class="decision-stat-card">
                 <div class="mon-stat-info">
-                  <div class="mon-stat-val" style="color:#06b6d4;" id="foHardwareNodesVal">6 Nodes</div>
+                  <div class="mon-stat-val" style="color:#06b6d4;" id="foHardwareNodesVal">0 Verified</div>
                   <div class="mon-stat-label">Hardware Sensor Pods</div>
-                  <div class="mon-stat-sub">IoT Weather · Soil Hydro · Optical</div>
+                  <div class="mon-stat-sub" id="foHardwareNodesSub">No verified field sensors connected</div>
                 </div>
-                <span class="status-pill active" style="font-size:11px;">Calibrated</span>
+                <span class="status-pill waiting" id="foHardwareNodesBadge" style="font-size:11px;">Pending Check</span>
               </div>
 
               <!-- Card 3: Offline Sync Buffer -->
@@ -1492,20 +1491,20 @@
                 <span class="status-pill neutral" style="font-size:11px;">Auto-Sync Ready</span>
               </div>
 
-              <!-- Card 4: Hardware Calibration Accuracy -->
+              <!-- Card 4: Hardware Calibration & GPS Readiness -->
               <div class="decision-stat-card">
                 <div class="mon-stat-info">
-                  <div class="mon-stat-val" style="color:var(--color-muted);" id="foCalibrationVal">Not Verified</div>
-                  <div class="mon-stat-label">GPS &amp; Sensor Accuracy</div>
-                  <div class="mon-stat-sub">Pending Verified Device Evidence</div>
+                  <div class="mon-stat-val" style="color:var(--color-warning);" id="foCalibrationVal">Not Verified</div>
+                  <div class="mon-stat-label">Device Calibration &amp; GPS</div>
+                  <div class="mon-stat-sub" id="foCalibrationSub">No attested device calibration · GPS pending</div>
                 </div>
-                <span class="status-pill waiting" style="font-size:11px;">Pending Check</span>
+                <span class="status-pill waiting" id="foCalibrationBadge" style="font-size:11px;">Pending Check</span>
               </div>
             </div>
 
             <!-- Two Column Layout: Active Drone Missions & Hardware Status -->
             <div class="map-layout-grid">
-              <!-- Left Main Panel: Active Patrol & Drone Surveillance Missions -->
+              <!-- Left Main Panel: Patrol & Surveillance Schedules -->
               <div class="content-panel" style="margin:0;">
                 <div class="panel-header">
                   <div class="panel-title" style="display:flex;align-items:center;gap:8px;">
@@ -1513,8 +1512,8 @@
                       style="color:var(--brand);">
                       <polygon points="12 2 19 21 12 17 5 21 12 2" />
                     </svg>
-                    <span>Active Drone &amp; Ground Surveillance Missions</span>
-                    <span class="status-pill active" style="font-size:10.5px;padding:2px 8px;">Live Grid</span>
+                    <span>Drone &amp; Ground Surveillance Schedules</span>
+                    <span class="status-pill waiting" id="foMissionsGridBadge" style="font-size:10.5px;padding:2px 8px;">Scheduled Grid</span>
                   </div>
                   <button type="button" class="btn-header" onclick="updateOfflineUI()"
                     style="font-size:11px;padding:3px 8px;">Refresh Missions</button>
@@ -1553,8 +1552,8 @@
                             </span>
                           </td>
                           <td style="padding:12px 14px;">Multispectral Canopy NDVI</td>
-                          <td style="padding:12px 14px;"><span class="status-pill active"
-                              style="font-size:10.5px;">Patrol In Flight</span></td>
+                          <td style="padding:12px 14px;"><span class="status-pill waiting"
+                              style="font-size:10.5px;">Scheduled Patrol</span></td>
                           <td style="padding:12px 14px;">
                             <button class="btn-header" onclick="openObservationSubmitModal()"
                               style="font-size:11px;padding:3px 8px;">Log Intake</button>
@@ -1580,8 +1579,8 @@
                             </span>
                           </td>
                           <td style="padding:12px 14px;">Forest Density 3D Mesh</td>
-                          <td style="padding:12px 14px;"><span class="status-pill active"
-                              style="font-size:10.5px;">Scanning Grid</span></td>
+                          <td style="padding:12px 14px;"><span class="status-pill waiting"
+                              style="font-size:10.5px;">Scheduled Scan</span></td>
                           <td style="padding:12px 14px;">
                             <button class="btn-header" onclick="openObservationSubmitModal()"
                               style="font-size:11px;padding:3px 8px;">Log Intake</button>
@@ -1607,8 +1606,8 @@
                             </span>
                           </td>
                           <td style="padding:12px 14px;">Salinity &amp; Dissolved O2</td>
-                          <td style="padding:12px 14px;"><span class="status-pill active"
-                              style="font-size:10.5px;">Continuous Feed</span></td>
+                          <td style="padding:12px 14px;"><span class="status-pill waiting"
+                              style="font-size:10.5px;">Deployment Pending</span></td>
                           <td style="padding:12px 14px;">
                             <button class="btn-header"
                               onclick="switchMainTab('monitoringView', document.getElementById('navItemMonitoring'))"
@@ -1723,48 +1722,8 @@
               </div>
             </div>
 
-            <!-- Forest Officer Review Queue -->
-            <div class="content-panel" id="foReviewQueuePanel" style="margin-bottom:16px;">
-              <div class="panel-header">
-                <div>
-                  <div class="panel-title" style="display:flex;align-items:center;gap:8px;">
-                    <span>Observation Review Queue</span>
-                    <span class="status-pill active" id="foReviewCountBadge" style="font-size:11px;">1 Record</span>
-                  </div>
-                  <div style="font-size:11.5px;color:var(--text-secondary);margin-top:2px;">
-                    Review recent observations, check sensor readiness, and view field decision status.
-                  </div>
-                </div>
-                <div style="display:flex;align-items:center;gap:8px;">
-                  <button type="button" class="btn-header" onclick="fetchLive()" style="padding:4px 10px;font-size:11.5px;" title="Refresh live observation queue">
-                    <span>Refresh Queue</span>
-                  </button>
-                </div>
-              </div>
-              <div class="panel-body" style="padding:0;">
-                <div class="table-responsive" style="border:none;border-radius:0;">
-                  <table class="plain-table" style="min-width:780px;">
-                    <thead>
-                      <tr style="border-bottom:1px solid var(--border-light);background:rgba(0,0,0,0.15);color:var(--text-secondary);font-size:11px;text-transform:uppercase;letter-spacing:0.04em;">
-                        <th style="padding:10px 14px;">Zone Name</th>
-                        <th style="padding:10px 14px;">Zone Code</th>
-                        <th style="padding:10px 14px;">Measurement</th>
-                        <th style="padding:10px 14px;">Last Updated</th>
-                        <th style="padding:10px 14px;">Sensor Check</th>
-                        <th style="padding:10px 14px;">Status</th>
-                        <th style="padding:10px 14px;text-align:right;">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody id="foReviewTableBody">
-                      <!-- Populated dynamically by renderReviewQueue() in app.js -->
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-
             <!-- Compact Decision Summary Grid (4 Cards) -->
-            <div class="decision-summary-grid">
+            <div class="decision-summary-grid" style="margin-bottom:var(--space-md);">
               <!-- Card 1: Active Observation Evaluated -->
               <div class="decision-stat-card">
                 <div class="mon-stat-info">
@@ -1803,6 +1762,46 @@
                   <div class="mon-stat-sub">Field sensor confirmation needed</div>
                 </div>
                 <span class="status-pill waiting" id="decSummaryGapsBadge" style="font-size:11px;">Awaiting Field Data</span>
+              </div>
+            </div>
+
+            <!-- Forest Officer Review Queue -->
+            <div class="content-panel" id="foReviewQueuePanel" style="margin-bottom:var(--space-md);">
+              <div class="panel-header">
+                <div>
+                  <div class="panel-title" style="display:flex;align-items:center;gap:8px;">
+                    <span>Observation Review Queue</span>
+                    <span class="status-pill active" id="foReviewCountBadge" style="font-size:11px;">1 Record</span>
+                  </div>
+                  <div style="font-size:11.5px;color:var(--text-secondary);margin-top:2px;">
+                    Review recent observations, check sensor readiness, and view field decision status.
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <button type="button" class="btn-header" onclick="fetchLive()" style="padding:4px 10px;font-size:11.5px;" title="Refresh live observation queue">
+                    <span>Refresh Queue</span>
+                  </button>
+                </div>
+              </div>
+              <div class="panel-body" style="padding:0;">
+                <div class="table-responsive" style="border:none;border-radius:0;">
+                  <table class="plain-table" style="min-width:780px;">
+                    <thead>
+                      <tr style="border-bottom:1px solid var(--border-light);background:rgba(0,0,0,0.15);color:var(--text-secondary);font-size:11px;text-transform:uppercase;letter-spacing:0.04em;">
+                        <th style="padding:10px 14px;">Zone Name</th>
+                        <th style="padding:10px 14px;">Zone Code</th>
+                        <th style="padding:10px 14px;">Measurement</th>
+                        <th style="padding:10px 14px;">Last Updated</th>
+                        <th style="padding:10px 14px;">Sensor Check</th>
+                        <th style="padding:10px 14px;">Status</th>
+                        <th style="padding:10px 14px;text-align:right;">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody id="foReviewTableBody">
+                      <!-- Populated dynamically by renderReviewQueue() in app.js -->
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
 
@@ -2049,24 +2048,24 @@
 
             <!-- Compact Records Summary Grid -->
             <div class="evidence-summary-grid">
-              <!-- Card 1: Active Observation Trace -->
+              <!-- Card 1: Observation Zone -->
               <div class="decision-stat-card">
                 <div class="mon-stat-info">
                   <div class="mon-stat-val" id="audSummaryObsVal">Thane Creek</div>
-                  <div class="mon-stat-label">Active Station</div>
+                  <div class="mon-stat-label">Selected Zone</div>
                   <div class="mon-stat-sub" id="audSummaryObsSub">Thane Creek Forest Zone</div>
                 </div>
-                <span class="status-pill active" id="audSummaryObsBadge" style="font-size:11px;">Active</span>
+                <span class="status-pill waiting" id="audSummaryObsBadge" style="font-size:11px;">Historical Data</span>
               </div>
 
               <!-- Card 2: Reporting Status -->
               <div class="decision-stat-card">
                 <div class="mon-stat-info">
-                  <div class="mon-stat-val" style="color:var(--brand);" id="audSummaryStagesVal">Up to Date</div>
+                  <div class="mon-stat-val" style="color:var(--brand);" id="audSummaryStagesVal">Recorded</div>
                   <div class="mon-stat-label">Record Status</div>
-                  <div class="mon-stat-sub">Verified monitoring chain</div>
+                  <div class="mon-stat-sub">Checksum recorded · Field pending</div>
                 </div>
-                <span class="status-pill active" id="audSummaryStagesBadge" style="font-size:11px;">Verified</span>
+                <span class="status-pill waiting" id="audSummaryStagesBadge" style="font-size:11px;">Checksum Only</span>
               </div>
 
               <!-- Card 3: Verification Checks -->
@@ -2202,7 +2201,7 @@
                         <tr>
                           <td>
                             <strong style="color:var(--text-main);">Regional Rainfall Reading</strong>
-                            <div style="font-size:11px;color:var(--text-muted);">Live monitoring measurement</div>
+                            <div style="font-size:11px;color:var(--text-muted);">Regional weather archive reading</div>
                           </td>
                           <td>
                             <span class="status-pill active" style="font-size:11px;">Recorded</span>

@@ -18,7 +18,7 @@ Phase 2 implementation, multi-zone surveillance intake, SQLite MasterDB durabili
 - **Frontend Command Center:** HTML5/CSS3/Vanilla JS (`frontend/group5-lineage-dashboard/vana-control-center/index.html`) with 0 VS Code diagnostics across 2,017 lines.
 - **Automated Test Results:**
   - `pytest tests/ -v`: **22/22 PASS (100%)**
-  - `python tests/audit_phase2.py`: **PASS (Exit 0, 100% verified)**
+  - `python tests/audit_e2e_governance.py`: **PASS (Exit 0, 100% verified)**
   - `node test_auth_integration.js`: **32/32 PASS (100%)**
 
 ---

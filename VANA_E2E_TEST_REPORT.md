@@ -8,14 +8,14 @@
 
 ## 1. Execution Environment
 
-- **E2E Harness:** [tests/test_phase5_e2e_complete_workflow.py](file:///c:/Users/Lenovo/Documents/BHIV/Vana/finalvana/tests/test_phase5_e2e_complete_workflow.py) executing real `frontend/.../app.js` in Node.js VM (`v22.14.0`, with Node `crypto.webcrypto`) making real `fetch()` HTTP loopback requests (`127.0.0.1:<port>`) to live Starlette/FastAPI ASGI apps (`api.main` Group 1 MasterDB + `unified_auth_runtime` Auth/SANSKAR) backed by isolated temporary SQLite databases (`tmp_path`).
+- **E2E Harness:** [tests/test_e2e_complete_workflow.py](file:///c:/Users/Lenovo/Documents/BHIV/Vana/finalvana/tests/test_e2e_complete_workflow.py) executing real `frontend/.../app.js` in Node.js VM (`v22.14.0`, with Node `crypto.webcrypto`) making real `fetch()` HTTP loopback requests (`127.0.0.1:<port>`) to live Starlette/FastAPI ASGI apps (`api.main` Group 1 MasterDB + `unified_auth_runtime` Auth/SANSKAR) backed by isolated temporary SQLite databases (`tmp_path`).
 - **Live Local Stack Health:** `G1 :8013`, `AUTH :8000`, `VAANI :8016`, `FE :8080`, and `/proxy/g1/api/v1/dashboard/summary` verified returning HTTP `200`.
 
 ---
 
 ## 2. All 14 Required E2E Test Cases — Execution Matrix (`task-785`)
 
-| # | Test Case | Test Function (`test_phase5_e2e_complete_workflow.py`) | Evidence Observed | Status |
+| # | Test Case | Test Function (`test_e2e_complete_workflow.py`) | Evidence Observed | Status |
 | --- | --- | --- | --- | --- |
 | **1** | Submit a valid field observation | `test_e2e_01_and_12_valid_submission_and_masterdb_sql_persistence` | Real `app.js` form (`SGNP-Z01`, `14.2 m`) posted over HTTP → `201 ACCEPTED`, UI rendered canonical ID & `Observation Accepted & Persisted!` | **PASS** |
 | **2** | Submit with missing required fields | `test_e2e_02_to_05_and_14_invalid_inputs_rejected_without_false_success` | Blank zone/value blocked pre-submit (`Client Validation Failed`, `calls=0`); backend direct POST rejected `400` | **PASS** |
@@ -38,18 +38,18 @@
 
 | Suite | Result | Duration |
 | --- | --- | --- |
-| `tests/test_phase5_e2e_complete_workflow.py` | **7 passed, 0 failed** (covers all 14 E2E scenarios) | 36.20s |
-| `tests/test_phase4_regional_calibration_evidence_batch.py` | **5 passed, 0 failed** | 20.00s |
-| `tests/test_phase4_nagarpranali_ux.py` | **5 passed, 0 failed** | 1.06s |
-| `tests/test_phase3b_ingestion_validation_rbac_offline.py` | **12 passed, 0 failed** | 28.80s |
-| `tests/test_phase3a_masterdb_schema.py` | **7 passed, 0 failed** | 17.04s |
+| `tests/test_e2e_complete_workflow.py` | **7 passed, 0 failed** (covers all 14 E2E scenarios) | 36.20s |
+| `tests/test_regional_calibration_evidence_batch.py` | **5 passed, 0 failed** | 20.00s |
+| `tests/test_nagarpranali_ux.py` | **5 passed, 0 failed** | 1.06s |
+| `tests/test_ingestion_validation_rbac_offline.py` | **12 passed, 0 failed** | 28.80s |
+| `tests/test_masterdb_schema.py` | **7 passed, 0 failed** | 17.04s |
 | `backend/group1-masterdb/tests/` (`test_api.py` + `test_official_forest_cover.py`) | **43 passed, 0 failed** | 10.72s |
-| `tests/test_phase2_multi_zone.py` | **11 passed, 0 failed** | 8.84s |
-| `tests/test_phase1_product_workflows.py` | **11 passed, 0 failed** | 8.27s |
+| `tests/test_multi_zone.py` | **11 passed, 0 failed** | 8.84s |
+| `tests/test_product_workflows.py` | **11 passed, 0 failed** | 8.27s |
 | `frontend/.../test_auth_integration.js` | **32 passed, 0 failed** | 0.11s |
 | **Total Verified Automated Tests** | **133 passed, 0 failed** | — |
 
-*(Note: Pre-existing `tests/test_phase4_cloud_db_hardening.py` was not re-run in `task-785`; in earlier `task-709` it reported 10 passed, 1 failed on `test_source_database_inspection_has_19_tables` due to `missing_tables: ['test_lock']` in `db_migration_tool.py` on local SQLite.)*
+*(Note: Pre-existing `tests/test_cloud_db_hardening.py` was not re-run in `task-785`; in earlier `task-709` it reported 10 passed, 1 failed on `test_source_database_inspection_has_19_tables` due to `missing_tables: ['test_lock']` in `db_migration_tool.py` on local SQLite.)*
 
 ---
 

@@ -30,7 +30,7 @@ All three test suites were executed independently and verified with zero failure
 | Test Suite / Command | Scope & Coverage | Terminal Exit Code | Result | Details |
 | :--- | :--- | :--- | :--- | :--- |
 | `pytest tests/ -v` | Phase 1 & 2 workflows, RBAC, multi-zone intake, 8 negative cases | **0** | **22/22 PASS (100%)** | Duration: 5.38s |
-| `python tests/audit_phase2.py` | Standalone multi-zone lifecycle execution & SQLite audit | **0** | **PASS (100%)** | All 5 steps verified |
+| `python tests/audit_e2e_governance.py` | Standalone multi-zone lifecycle execution & SQLite audit | **0** | **PASS (100%)** | All 5 steps verified |
 | `node frontend/.../test_auth_integration.js` | Production RBAC, session restore, token security, error recovery | **0** | **32/32 PASS (100%)** | Duration: 19.09ms |
 
 ---

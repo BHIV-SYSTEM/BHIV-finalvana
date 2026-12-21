@@ -1,0 +1,12 @@
+{
+  "exit_code": 0,
+  "success": true,
+  "elapsed_seconds": 1.374,
+  "test_modules": [
+    "C:\\Pratik_Bhuwad\\VANA\\finalvana-main\\tests\\test_nagarpranali_alignment.py",
+    "C:\\Pratik_Bhuwad\\VANA\\finalvana-main\\tests\\test_nagarpranali_build.py",
+    "C:\\Pratik_Bhuwad\\VANA\\finalvana-main\\tests\\test_nagarpranali_integration.py",
+    "C:\\Pratik_Bhuwad\\VANA\\finalvana-main\\tests\\test_nagarpranali_ux.py",
+    "C:\\Pratik_Bhuwad\\VANA\\finalvana-main\\tests\\test_bucket_integration.py"
+  ]
+}

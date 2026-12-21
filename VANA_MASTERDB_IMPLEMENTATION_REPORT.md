@@ -27,7 +27,7 @@
 2. `backend/group1-masterdb/api/main.py`
 3. `start_local.py`
 
-*(Plus isolated test suite `tests/test_phase3a_masterdb_schema.py` created for Task 4 verification.)*
+*(Plus isolated test suite `tests/test_masterdb_schema.py` created for Task 4 verification.)*
 
 ---
 
@@ -82,11 +82,11 @@ Live SQLite inspection of `vana_api.db` (`204,800` bytes) confirmed all 18 table
 ---
 
 ## 7. Test Results Summary
-- `tests/test_phase3a_masterdb_schema.py`: **7/7 PASSED**
+- `tests/test_masterdb_schema.py`: **7/7 PASSED**
 - `backend/group1-masterdb/tests/`: **43/43 PASSED**
-- `tests/test_phase1_product_workflows.py` (isolated DB): **11/11 PASSED**
+- `tests/test_product_workflows.py` (isolated DB): **11/11 PASSED**
 
-*(Full per-case breakdown in `VANA_PHASE_3A_TEST_RESULTS.md`.)*
+*(Full per-case breakdown in `VANA_MASTERDB_TEST_RESULTS.md`.)*
 
 ---
 

@@ -70,5 +70,5 @@ graph TD
 ## 4. Phase 3 Exit Evidence Checklist
 - [x] Component status disclosure endpoint exposed at `/api/nagarpranali/components/status`.
 - [x] End-to-end replay schema aligned with Nagarpranali React `ReplaySessions.jsx`.
-- [x] All 6 integration & negative hardening tests in `tests/test_phase3_nagarpranali_integration.py` passing (0.59s).
+- [x] All 6 integration & negative hardening tests in `tests/test_nagarpranali_integration.py` passing (0.59s).
 - [x] All work strictly contained in `finalvana/` (`bhiv-Nagar-Pranali` untouched).

@@ -8,11 +8,11 @@ FINALVANA_DIR = Path(__file__).resolve().parent
 TESTS_DIR = FINALVANA_DIR / "tests"
 
 test_files = [
-    str(TESTS_DIR / "test_phase1_nagarpranali_alignment.py"),
-    str(TESTS_DIR / "test_phase2_nagarpranali_build.py"),
-    str(TESTS_DIR / "test_phase3_nagarpranali_integration.py"),
-    str(TESTS_DIR / "test_phase4_nagarpranali_ux.py"),
-    str(TESTS_DIR / "test_phase2_bucket_integration.py"),
+    str(TESTS_DIR / "test_nagarpranali_alignment.py"),
+    str(TESTS_DIR / "test_nagarpranali_build.py"),
+    str(TESTS_DIR / "test_nagarpranali_integration.py"),
+    str(TESTS_DIR / "test_nagarpranali_ux.py"),
+    str(TESTS_DIR / "test_bucket_integration.py"),
 ]
 
 print(f"Starting Phase 4 Test Suite execution on {len(test_files)} test modules...")
@@ -27,7 +27,7 @@ results = {
     "test_modules": test_files,
 }
 
-report_path = FINALVANA_DIR / "phase4_verification_report.json"
+report_path = FINALVANA_DIR / "nagarpranali_verification_report.json"
 with open(report_path, "w", encoding="utf-8") as f:
     json.dump(results, f, indent=2)
 
