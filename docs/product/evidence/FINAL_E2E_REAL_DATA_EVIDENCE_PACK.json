@@ -1,0 +1,176 @@
+{
+  "audit_metadata": {
+    "task_id": "FIN-VANA-FT-01",
+    "assignee": "Ganesh",
+    "role": "Testing / Intelligence Validation Lead",
+    "execution_mode": "AI-Augmented / Evidence-Driven",
+    "audit_timestamp_utc": "2026-11-30T11:45:00Z",
+    "live_target_url": "https://vana.blackholeinfiverse.com",
+    "core_doctrine": "Truth State > Feature Count"
+  },
+  "live_production_auth_evidence": {
+    "admin": {
+      "email": "admin@vana.gov.in",
+      "role": "ADMIN",
+      "login_http_status": 200,
+      "token_prefix": "vana_sec_ea7d68d...",
+      "permissions_count": 20,
+      "user_id": "usr-admin-001"
+    },
+    "field_agent": {
+      "email": "field@vana.gov.in",
+      "role": "FIELD_AGENT",
+      "login_http_status": 200,
+      "token_prefix": "vana_sec_5425d8e...",
+      "permissions_count": 8,
+      "user_id": "usr-field-002"
+    },
+    "forest_officer": {
+      "email": "forest@vana.gov.in",
+      "role": "FOREST_OFFICER",
+      "login_http_status": 200,
+      "token_prefix": "vana_sec_1280b20...",
+      "permissions_count": 10,
+      "user_id": "usr-forest-003"
+    },
+    "forest_dweller": {
+      "email": "dweller@vana.gov.in",
+      "role": "FOREST_DWELLER",
+      "login_http_status": 401,
+      "note": "Container deployed Nov 19; awaiting rolling update with commits 35abaff/24c88fd."
+    },
+    "security_defenses": {
+      "public_registration_status": 403,
+      "brute_force_rate_limit_status": 429,
+      "lockout_window_seconds": 60
+    }
+  },
+  "live_masterdb_persisted_zones": [
+    {
+      "observation_id": "TC-Z03-EXT-OPENMETEO-OBS001",
+      "canonical_record_id": "CR-b4615a27-7ab1-4bde-a078-a56fa0f2414c",
+      "zone_name": "Thane Creek",
+      "coordinates": [19.1288, 72.9421],
+      "http_status": 200,
+      "synthetic_state": "CONTROLLED"
+    },
+    {
+      "observation_id": "TC-Z03-F02-LIDAR-OBS001",
+      "canonical_record_id": "CR-8d4af61c-4638-4e78-8931-206e49843615",
+      "zone_name": "Thane Creek LiDAR",
+      "coordinates": [19.1288, 72.9421],
+      "http_status": 200,
+      "synthetic_state": "CONTROLLED"
+    },
+    {
+      "observation_id": "MV-Z01-EXT-OPENMETEO-OBS001",
+      "canonical_record_id": "CR-f9782ddc-3a77-4df7-ba52-81a365ac165d",
+      "zone_name": "Maval Catchment",
+      "coordinates": [18.718, 73.473],
+      "http_status": 200,
+      "synthetic_state": "CONTROLLED"
+    },
+    {
+      "observation_id": "SMR-Z01-EXT-SAMACHAR-OBS001",
+      "canonical_record_id": "CR-c3d2e7cc-3ddc-41d6-a85c-b782cf43801d",
+      "zone_name": "Samachar Estuary",
+      "coordinates": [19.222, 72.956],
+      "http_status": 200,
+      "synthetic_state": "CONTROLLED"
+    },
+    {
+      "observation_id": "MU-Z01-EXT-OPENMETEO-OBS001",
+      "canonical_record_id": "CR-d13c51cb-c9c7-42fc-b303-1dabc3e52b7b",
+      "zone_name": "Mumbai",
+      "coordinates": [19.076, 72.8777],
+      "http_status": 200,
+      "synthetic_state": "CONTROLLED"
+    },
+    {
+      "observation_id": "NM-Z01-EXT-OPENMETEO-OBS001",
+      "canonical_record_id": "CR-331d3f3d-ec51-45e0-b632-45d6c91fd50c",
+      "zone_name": "Navi Mumbai",
+      "coordinates": [19.033, 73.0297],
+      "http_status": 200,
+      "synthetic_state": "CONTROLLED"
+    }
+  ],
+  "live_governance_pipeline_evidence": {
+    "group2_context_resolution": {
+      "endpoint": "/proxy/g2/api/group2/context/resolve",
+      "http_status": 200,
+      "status": "ABSTAIN",
+      "reason": "GAP_IN_CANONICAL_RECORD",
+      "trace_id": "ctx_1796036681694"
+    },
+    "group4_sanskar_governed_execution": {
+      "endpoint": "/proxy/g4/vana/execute",
+      "http_status": 200,
+      "status": "governed_abstention",
+      "ruling": "ABSTAIN",
+      "abstention_record_id": "ABS-835B1693384A",
+      "event_id": "evt_1796036580775_afd",
+      "decision_action": "noop"
+    }
+  },
+  "screenshots_evidence_pack": [
+    {
+      "name": "Live Sign In Page",
+      "file_path": "docs/product/evidence/screenshots/live_login_page.png",
+      "file_size_bytes": 200853,
+      "description": "Clean live landing view of VANA Environmental Intelligence Command Center showing 4 role selector cards."
+    },
+    {
+      "name": "Live Admin Pre-selected View",
+      "file_path": "docs/product/evidence/screenshots/live_login_admin.png",
+      "file_size_bytes": 985565,
+      "description": "Pre-selected Platform Admin role card with input placeholders and brand styling."
+    },
+    {
+      "name": "Live Forest Officer Pre-selected View",
+      "file_path": "docs/product/evidence/screenshots/live_login_officer.png",
+      "file_size_bytes": 985580,
+      "description": "Pre-selected Forest Review Officer role card for statutory cover workflows."
+    },
+    {
+      "name": "Live Unauthenticated Control Center Guard",
+      "file_path": "docs/product/evidence/screenshots/live_control_center_index.png",
+      "file_size_bytes": 985591,
+      "description": "Demonstrates fail-closed session guarding: unauthenticated access to index.html redirects immediately to login.html."
+    },
+    {
+      "name": "Live Unauthenticated Admin Guard",
+      "file_path": "docs/product/evidence/screenshots/live_admin_plane.png",
+      "file_size_bytes": 985582,
+      "description": "Demonstrates administrative RBAC fail-closed defense: direct URL access to admin.html redirects to login.html."
+    }
+  ],
+  "local_regression_and_e2e_summary": {
+    "test_e2e_real_data_pipeline": {
+      "file": "tests/test_e2e_real_data_pipeline.py",
+      "tests_run": 8,
+      "passed": 8,
+      "failed": 0,
+      "pass_rate_pct": 100.0
+    },
+    "masterdb_api_unit_tests": {
+      "file": "backend/group1-masterdb/tests/test_api.py",
+      "tests_run": 33,
+      "passed": 33,
+      "failed": 0,
+      "pass_rate_pct": 100.0
+    },
+    "official_forest_cover_tests": {
+      "file": "backend/group1-masterdb/tests/test_official_forest_cover.py",
+      "tests_run": 10,
+      "passed": 10,
+      "failed": 0,
+      "pass_rate_pct": 100.0
+    },
+    "phase2_multi_zone_audit": {
+      "file": "tests/audit_phase2.py",
+      "status": "100% INVARIANTS VERIFIED",
+      "exit_code": 0
+    }
+  }
+}

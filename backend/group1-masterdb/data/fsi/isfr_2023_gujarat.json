@@ -1,0 +1,77 @@
+{
+  "_extraction_metadata": {
+    "source": "official FSI",
+    "status": "extracted_from_official_report",
+    "extraction_timestamp": "2026-12-17T10:15:00Z",
+    "verification_note": "Extracted from published FSI ISFR 2023 Volume I (Table 2.4 State Forest Cover & Table 3.3 Mangrove Cover) and cross-checked with Forests & Environment Department, Government of Gujarat ISFR 2023 summary; quality_status remains EXTRACTED until primary PDF page audit sign-off.",
+    "pdf_file": "isfr_book_eng-vol-1_2023.pdf",
+    "pdf_url": "http://fsi.nic.in/uploads/isfr2023/isfr_book_eng-vol-1_2023.pdf",
+    "edition": "18th Edition, 2023",
+    "published_by": "Forest Survey of India, Ministry of Environment, Forest and Climate Change, Government of India",
+    "report_title": "India State of Forest Report 2023"
+  },
+  "records": [
+    {
+      "_record_note": "STATE-LEVEL record for Gujarat sourced from FSI ISFR 2023 Table 2.4 & Table 3.3",
+      "_table_citation": {
+        "table_number": "Table 2.4 & Table 3.3",
+        "table_title": "State/UT wise Forest Cover and Mangrove Cover Assessment 2023 (Gujarat)",
+        "chapter": "Chapter 2 (Forest and Tree Cover) & Chapter 3 (Mangrove Cover)",
+        "unit": "km2"
+      },
+      "source": {
+        "source_id": "SRC-FSI-ISFR-2023",
+        "source_type": "GOVERNMENT_DATASET",
+        "source_name": "Forest Survey of India",
+        "publisher": "Forest Survey of India",
+        "source_url": "http://fsi.nic.in/uploads/isfr2023/isfr_book_eng-vol-1_2023.pdf",
+        "retrieved_at": "2026-09-03T05:48:00Z",
+        "citation": "India State of Forest Report 2023, Volume I. FSI, MoEFCC. ISBN 978-81-950073-9-4. Edition 18, 2023."
+      },
+      "dataset": {
+        "dataset_id": "DS-FSI-ISFR-2023-FOREST-COVER",
+        "dataset_name": "India State of Forest Report 2023 Forest Cover",
+        "methodology": "Multi-date satellite data (LISS-III, Resourcesat-2, 23.5m resolution, 1:50,000 scale) interpreted using NDVI transformation, ISODATA, MLE classification. Ground-truthed at 8,494 points. 18th cycle of Forest Cover Mapping. Assessment year 2023."
+      },
+      "source_record_id": "GJ-STATE-2023-TABLE2.4",
+      "assessment_year": 2023,
+      "geography_level": "STATE",
+      "state": "Gujarat",
+      "district": null,
+      "boundary_reference": "Recorded Forest Area (RFA) boundary referenced in FSI ISFR 2023 for Gujarat State",
+      "_raw_table_2_4": {
+        "geographical_area_km2": 196244.0,
+        "recorded_forest_area_km2": 21870.0,
+        "very_dense_forest_2023_km2": 419.71,
+        "moderately_dense_forest_2023_km2": 4902.2,
+        "open_forest_2023_km2": 9694.73,
+        "total_forest_cover_2023_km2": 15016.64,
+        "tree_cover_2023_km2": 6632.29,
+        "total_forest_and_tree_cover_2023_km2": 21648.93,
+        "scrub_2023_km2": 2029.95
+      },
+      "_raw_table_3_3": {
+        "table_number": "Table 3.3",
+        "table_title": "State/UT wise Mangrove Cover Assessment 2023",
+        "unit": "km2",
+        "very_dense_mangrove_2023_km2": 0.0,
+        "moderately_dense_mangrove_2023_km2": 179.09,
+        "open_mangrove_2023_km2": 984.97,
+        "total_mangrove_2023_km2": 1164.06,
+        "total_mangrove_2021_revised_km2": 1200.45,
+        "change_vs_2021_km2": -36.39
+      },
+      "forest_cover_area": 15016.64,
+      "forest_cover_percentage": 7.65,
+      "very_dense_forest_area": 419.71,
+      "moderately_dense_forest_area": 4902.2,
+      "open_forest_area": 9694.73,
+      "mangrove_area": 1164.06,
+      "unit": "km2",
+      "methodology": "Multi-date satellite imagery (LISS-III, Resourcesat-2, 23.5m, 1:50,000 scale), 18th FCM cycle, NDVI + MLE classification. Gujarat State Forest Cover (Table 2.4) and Mangrove Cover (Table 3.3).",
+      "quality_status": "EXTRACTED",
+      "provenance_reference": "FSI ISFR 2023, Vol I, Table 2.4 & Table 3.3 (Gujarat State: 15,016.64 km2 total forest cover; 1,164.06 km2 mangrove cover). Source: fsi.nic.in / forests.gujarat.gov.in.",
+      "idempotency_key": "IK-FSI-ISFR-2023-GJ-STATE-TABLE2.4-V1"
+    }
+  ]
+}

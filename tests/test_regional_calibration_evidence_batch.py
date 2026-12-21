@@ -489,8 +489,8 @@ def test_05_frontend_dynamic_monitoring_calibration_and_csv_batch():
     assert out["liveCalPill"] == "1 Verified"
     assert "G3-LIDAR-001" in out["liveCalBody"]
     assert out["monAvail"] == "2"
-    assert out["monWait"] == "4"
-    assert "4 Pending" in out["waitBadge"]
+    assert out["monWait"] == "8"
+    assert "8 Pending" in out["waitBadge"]
     assert out["parsedCount"] == 2
     assert out["parsedZones"] == ["MV-Z01", "TAD-Z04"]
     # Also assert parsed CSV records pass real backend v2.2 schema + semantic validator

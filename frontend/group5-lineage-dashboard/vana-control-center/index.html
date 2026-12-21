@@ -426,7 +426,7 @@
                 </div>
                 <div class="kpi-middle-line">
                   <div class="kpi-data-block">
-                    <span class="kpi-value" id="kpiRecordsValidated">100% Validated</span>
+                    <span class="kpi-value" id="kpiRecordsValidated">Awaiting Data</span>
                     <div class="kpi-trend amber" id="kpiValidatedTrend">
                       <span class="status-dot amber"></span>
                       <span data-i18n="kpi.recordsSub">Schema Checked · Field Pending</span>
@@ -514,7 +514,7 @@
                 </div>
                 <div class="kpi-middle-line">
                   <div class="kpi-data-block">
-                    <span class="kpi-value" id="kpiDataIntegrity">Checksum Recorded</span>
+                    <span class="kpi-value" id="kpiDataIntegrity" data-i18n="kpi.sealedValue">Checksum Recorded</span>
                     <div class="kpi-trend amber" id="kpiIntegrityTrend">
                       <span class="status-dot amber"></span>
                       <span data-i18n="kpi.dataIntegritySub">Provenance Check Pending</span>
@@ -864,6 +864,102 @@
                 </div>
               </div>
 
+              <!-- Card 2b: Gujarat Phase 3 — Intelligence & Readiness (H2-H3 BUILD) -->
+              <div class="command-panel phase3-intelligence-panel" id="phase3IntelligencePanel">
+                <div class="panel-header-bar">
+                  <div class="panel-header-left">
+                    <span class="header-icon-dot green">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <path d="M12 2v4m0 12v4M2 12h4m12 0h4" />
+                        <circle cx="12" cy="12" r="4" />
+                      </svg>
+                    </span>
+                    <span class="panel-title-text">Gujarat Phase 3 — Intelligence &amp; Readiness (H2–H3
+                      BUILD)</span>
+                  </div>
+                  <div class="panel-header-right">
+                    <a class="panel-link-action" title="Official state-level benchmark separated from study-area-level readiness">State vs Study-Area Separation &rarr;</a>
+                  </div>
+                </div>
+
+                <div style="padding:12px 14px;display:flex;flex-direction:column;gap:14px;">
+
+                  <!-- GIS layer catalog (per study area) -->
+                  <div>
+                    <div style="font-size:11px;font-weight:700;color:var(--color-text);margin-bottom:6px;">
+                      Gujarat GIS Layer Status (Gir–Junagadh · Porbandar · Kutch · Vadodara)
+                    </div>
+                    <div id="phase3GisLayerList" style="display:flex;flex-direction:column;gap:6px;">
+                      <div style="font-size:11px;color:var(--color-muted);">Loading Gujarat GIS layer catalog…</div>
+                    </div>
+                  </div>
+
+                  <!-- Carbon / mangrove baseline readiness (T08) -->
+                  <div>
+                    <div style="font-size:11px;font-weight:700;color:var(--color-text);margin-bottom:6px;">
+                      Carbon / Mangrove Baseline Readiness (T08)
+                    </div>
+                    <div id="phase3ReadinessList" style="display:flex;flex-direction:column;gap:6px;">
+                      <div style="font-size:11px;color:var(--color-muted);">Loading carbon/mangrove readiness view…</div>
+                    </div>
+                  </div>
+
+                  <!-- Predictive workflow (T04) -->
+                  <div>
+                    <div style="font-size:11px;font-weight:700;color:var(--color-text);margin-bottom:6px;">
+                      Predictive Workflow (T04) — Gujarat State Mangrove Trend
+                    </div>
+                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                      <label style="font-size:11px;color:var(--color-muted);" for="phase3PredictTargetYear">Target assessment year</label>
+                      <select id="phase3PredictTargetYear" style="font-size:11px;padding:4px 6px;">
+                        <option value="2025" selected>2025</option>
+                        <option value="2027">2027</option>
+                        <option value="2029">2029</option>
+                      </select>
+                      <button type="button" class="btn-header primary" id="btnPhase3RunPrediction"
+                        onclick="window.runPhase3Prediction()" style="font-size:11px;padding:5px 10px;">
+                        Run Prediction (PREDICTED — Advisory Only)
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- TTG intervention simulation (T06) -->
+                  <div>
+                    <div style="font-size:11px;font-weight:700;color:var(--color-text);margin-bottom:6px;">
+                      TTG Intervention Simulation (T06) — Mangrove Restoration Scenario
+                    </div>
+                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                      <label style="font-size:11px;color:var(--color-muted);" for="phase3TtgArea">Restoration area (km²)</label>
+                      <input type="number" id="phase3TtgArea" min="0.1" max="1000" step="0.1" value="10"
+                        style="font-size:11px;padding:4px 6px;width:90px;">
+                      <label style="font-size:11px;color:var(--color-muted);" for="phase3TtgSurvival">Survival rate (0–1)</label>
+                      <input type="number" id="phase3TtgSurvival" min="0.01" max="1" step="0.01" value="0.8"
+                        style="font-size:11px;padding:4px 6px;width:80px;">
+                      <label style="font-size:11px;color:var(--color-muted);" for="phase3TtgCycles">Assessment cycles (1–3)</label>
+                      <input type="number" id="phase3TtgCycles" min="1" max="3" step="1" value="2"
+                        style="font-size:11px;padding:4px 6px;width:60px;">
+                      <button type="button" class="btn-header" id="btnPhase3RunTtg"
+                        onclick="window.runPhase3TtgSimulation()" style="font-size:11px;padding:5px 10px;">
+                        Run Simulation (SIMULATED — Not an Observed Result)
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Output area -->
+                  <div>
+                    <div style="font-size:11px;font-weight:700;color:var(--color-text);margin-bottom:6px;">
+                      Intelligence Output (evidence-class labelled)
+                    </div>
+                    <div id="phase3IntelligenceOutput"
+                      style="font-size:11px;color:var(--color-text-secondary);border:1px solid var(--color-border);border-radius:8px;padding:10px;min-height:44px;">
+                      No prediction or simulation has been run yet. Outputs will be labelled PREDICTED or SIMULATED and are never observed results.
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+
               <!-- Card 3: Latest Summary -->
               <div class="command-panel audit-panel">
                 <div class="panel-header-bar">
@@ -911,8 +1007,7 @@
                   <div class="audit-system-status-banner clickable" onclick="verifyAllAuditSystems(this)"
                     title="All forest records are verified and up to date">
                     <span class="status-check-circle">✔</span>
-                    <span id="auditBannerText" data-i18n="overview.ledgerVerified">All Records Verified &amp; Up to
-                      Date</span>
+                    <span id="auditBannerText" data-i18n="overview.ledgerVerified">Checking Record Verification Status</span>
                   </div>
                 </div>
               </div>
@@ -1166,12 +1261,20 @@
                       style="font-size:11.5px;color:var(--color-text-secondary);font-weight:500;">Focus:</label>
                     <select id="geoZoneQuickSelect" class="filter-select" onchange="selectMapLocation(this.value, true)"
                       style="height:28px;font-size:11.5px;padding:0 8px;">
-                      <option value="thane_creek">Thane Creek (TC-Z03)</option>
-                      <option value="mumbai">Mumbai (MU-Z01)</option>
-                      <option value="navi_mumbai">Navi Mumbai (NM-Z01)</option>
-                      <option value="vasai">Vasai (VS-Z01)</option>
-                      <option value="thane">Thane (THN-Z01)</option>
-                      <option value="maval">Maval (MV-Z01)</option>
+                      <optgroup label="Maharashtra Zones">
+                        <option value="thane_creek">Thane Creek (TC-Z03)</option>
+                        <option value="mumbai">Mumbai (MU-Z01)</option>
+                        <option value="navi_mumbai">Navi Mumbai (NM-Z01)</option>
+                        <option value="vasai">Vasai (VS-Z01)</option>
+                        <option value="thane">Thane (THN-Z01)</option>
+                        <option value="maval">Maval (MV-Z01)</option>
+                      </optgroup>
+                      <optgroup label="Gujarat Pilot Study Areas">
+                        <option value="gir_junagadh">Gir–Junagadh (GIR-Z01)</option>
+                        <option value="porbandar_coast">Porbandar–coastal belt (PBR-Z01)</option>
+                        <option value="kutch">Kutch (KUT-Z01)</option>
+                        <option value="vadodara">Vadodara / central Gujarat (VAD-Z01)</option>
+                      </optgroup>
                     </select>
                   </div>
                 </div>
@@ -1391,7 +1494,7 @@
               <!-- Card 4: Hardware Calibration & GPS Readiness -->
               <div class="decision-stat-card">
                 <div class="mon-stat-info">
-                  <div class="mon-stat-val" style="color:var(--color-warning);" id="foCalibrationVal">Pending Check</div>
+                  <div class="mon-stat-val" style="color:var(--color-warning);" id="foCalibrationVal">Not Verified</div>
                   <div class="mon-stat-label">Device Calibration &amp; GPS</div>
                   <div class="mon-stat-sub" id="foCalibrationSub">No attested device calibration · GPS pending</div>
                 </div>
@@ -2180,7 +2283,7 @@
                   <div>
                     <div class="panel-title">Official Forest Cover Benchmarks (FSI ISFR 2023)</div>
                     <div style="font-size:12px;color:#8da49c;margin-top:3px;">
-                      Official Maharashtra forest cover and canopy density baseline from Forest Survey of India records.
+                      Official Maharashtra &amp; Gujarat forest cover and canopy density baselines from Forest Survey of India records.
                     </div>
                   </div>
                   <div style="display:flex;align-items:center;gap:10px;">
@@ -2593,14 +2696,22 @@
             <div class="form-field">
               <label for="formObsZone" style="font-size:11.5px;font-weight:600;color:var(--text-main);margin-bottom:4px;display:block;">Monitoring Zone</label>
               <select id="formObsZone" class="form-input" style="font-size:12px;" onchange="handleZoneChange(this.value)">
-                <option value="TC-Z03">Thane Creek (TC-Z03) - Mangrove Reserve</option>
-                <option value="SGNP-Z01">Sanjay Gandhi NP (SGNP-Z01) - High Canopy</option>
-                <option value="TAD-Z04">Tadoba-Andhari (TAD-Z04) - Wildlife Buffer</option>
-                <option value="NAV-Z02">Navegaon-Nagzira (NAV-Z02) - Wildlife Corridor</option>
-                <option value="CHAN-Z05">Chandoli (CHAN-Z05) - Western Ghats</option>
-                <option value="KOY-Z06">Koyna (KOY-Z06) - Catchment Zone</option>
-                <option value="MV-Z01">Maval (MV-Z01) - Western Ghats Catchment</option>
-                <option value="SMR-Z01">Samachar Estuary (SMR-Z01) - Konkan Coast</option>
+                <optgroup label="Maharashtra Zones">
+                  <option value="TC-Z03">Thane Creek (TC-Z03) - Mangrove Reserve</option>
+                  <option value="SGNP-Z01">Sanjay Gandhi NP (SGNP-Z01) - High Canopy</option>
+                  <option value="TAD-Z04">Tadoba-Andhari (TAD-Z04) - Wildlife Buffer</option>
+                  <option value="NAV-Z02">Navegaon-Nagzira (NAV-Z02) - Wildlife Corridor</option>
+                  <option value="CHAN-Z05">Chandoli (CHAN-Z05) - Western Ghats</option>
+                  <option value="KOY-Z06">Koyna (KOY-Z06) - Catchment Zone</option>
+                  <option value="MV-Z01">Maval (MV-Z01) - Western Ghats Catchment</option>
+                  <option value="SMR-Z01">Samachar Estuary (SMR-Z01) - Konkan Coast</option>
+                </optgroup>
+                <optgroup label="Gujarat Pilot Study Areas">
+                  <option value="GIR-Z01">Gir–Junagadh (GIR-Z01) - Forest &amp; Habitat</option>
+                  <option value="PBR-Z01">Porbandar–coastal belt (PBR-Z01) - Coastal &amp; Mangrove Readiness</option>
+                  <option value="KUT-Z01">Kutch (KUT-Z01) - Dryland &amp; Water Stress</option>
+                  <option value="VAD-Z01">Vadodara / central Gujarat (VAD-Z01) - Watershed &amp; Plantation</option>
+                </optgroup>
               </select>
             </div>
 
@@ -2947,6 +3058,36 @@
       </div>
     </div>
     <div class="assistant-drawer-body" id="assistantDrawerBody">
+      <!-- Ask VANA (Phase 4 — authenticated conversational interface) -->
+      <div id="askVanaSection" style="margin-bottom:12px;">
+        <div style="font-size:12.5px;font-weight:700;color:var(--text-main);margin-bottom:4px;">
+          Ask VANA (authenticated · permitted MasterDB data · traceable)
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <input type="text" id="askVanaQuestion" placeholder="Ask about MasterDB status, mangrove prediction, TTG simulation, readiness, GIS layers or voice languages…"
+            style="flex:1;min-width:220px;font-size:11.5px;padding:6px 8px;">
+          <select id="askVanaLanguage" style="font-size:11.5px;padding:6px;">
+            <option value="en" selected>English (en)</option>
+            <option value="hi">हिन्दी (hi)</option>
+            <option value="mr">मराठी (mr)</option>
+            <option value="gu" disabled title="GJ-BLK-04: Gujarati TTS is NOT IMPLEMENTED">ગુજરાતી (gu) — NOT IMPLEMENTED</option>
+          </select>
+          <label style="font-size:11px;color:var(--text-muted);display:flex;align-items:center;gap:4px;">
+            <input type="checkbox" id="askVanaSpeak"> Speak answer
+          </label>
+          <button type="button" class="btn-header primary" id="btnAskVana" onclick="window.askVanaSubmit()"
+            style="font-size:11.5px;padding:6px 10px;">Ask</button>
+          <button type="button" class="btn-header" id="btnAskVanaStt" disabled
+            title="STT (/v1/stt/transcribe) returns HTTP 501 — NOT IMPLEMENTED"
+            style="font-size:11.5px;padding:6px 10px;opacity:0.55;cursor:not-allowed;">Voice input (STT) — NOT IMPLEMENTED</button>
+        </div>
+        <div id="askVanaStatus" style="font-size:11px;color:var(--text-muted);margin-top:6px;">
+          Answers carry evidence-class labels (OBSERVED / PREDICTED / SIMULATED / UNAVAILABLE), trace IDs, timestamps and service statuses. TTV generation stays BLOCKED.
+        </div>
+        <div id="askVanaAnswer" style="font-size:11.5px;color:var(--text-main);margin-top:6px;"></div>
+        <div id="askVanaExecutions" style="font-size:10.5px;color:var(--text-muted);margin-top:4px;"></div>
+        <div id="askVanaTrace" style="font-size:10.5px;color:var(--text-muted);margin-top:2px;"></div>
+      </div>
       <div style="margin-bottom:12px;">
         <div style="font-weight:700;color:var(--text-main);margin-bottom:4px;font-size:12px;"
           data-i18n="assistant.currentAnalysis">Current Status Summary</div>

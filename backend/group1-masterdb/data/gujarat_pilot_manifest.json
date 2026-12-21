@@ -1,0 +1,238 @@
+{
+  "manifest_version": "gujarat-pilot-phase6-v1.0",
+  "phase": "H5-H6 DOCUMENT & HANDOVER (Final Pilot Handover Packet Complete — Pending External Datasets & Live VM Sign-Off)",
+  "generated_at": "2026-12-19T11:20:00+05:30",
+  "owner": "Kaushal Yadav (Product & Department Workflow)",
+  "pilot_mode": "MULTI_REGION_PILOT",
+  "zero_fabrication_policy": {
+    "observed_ne_predicted": true,
+    "predicted_ne_simulated": true,
+    "simulated_ne_ai_generated": true,
+    "carbon_stock_ne_sequestration": true,
+    "assume_mangroves_everywhere": false
+  },
+  "pilot_study_areas": [
+    {
+      "study_area_id": "GJ-GIR",
+      "name": "Gir-Junagadh",
+      "display_name": "Gir–Junagadh",
+      "state": "Gujarat",
+      "suggested_survey_prefix": "GIR",
+      "initial_intelligence_focus": [
+        "Forest cover",
+        "Habitat and biodiversity context",
+        "Wildlife observations",
+        "Plantation and restoration",
+        "Protection and fire-risk indicators (only where authoritative data supports them)"
+      ],
+      "mangrove_expected": false,
+      "authoritative_dataset_status": "UNAVAILABLE",
+      "authoritative_boundary_confirmed": false,
+      "observation_count": 0
+    },
+    {
+      "study_area_id": "GJ-PBR",
+      "name": "Porbandar-coastal-belt",
+      "display_name": "Porbandar–coastal belt",
+      "state": "Gujarat",
+      "suggested_survey_prefix": "PBR",
+      "initial_intelligence_focus": [
+        "Coastal ecosystem mapping",
+        "Mangrove extent (strictly where authoritative data confirms presence)",
+        "Restoration records",
+        "Degradation indicators",
+        "Blue-carbon baseline readiness (stock vs sequestration separated)"
+      ],
+      "mangrove_expected": "CONDITIONAL_ON_AUTHORITATIVE_EXTENT",
+      "authoritative_dataset_status": "UNAVAILABLE",
+      "authoritative_boundary_confirmed": false,
+      "observation_count": 0
+    },
+    {
+      "study_area_id": "GJ-KUT",
+      "name": "Kutch",
+      "display_name": "Kutch",
+      "state": "Gujarat",
+      "suggested_survey_prefix": "KUT",
+      "initial_intelligence_focus": [
+        "Dryland ecosystems",
+        "Vegetation condition",
+        "Degraded land",
+        "Water stress",
+        "Restoration planning"
+      ],
+      "mangrove_expected": "CONDITIONAL_COASTAL_SUBSET_ONLY",
+      "authoritative_dataset_status": "UNAVAILABLE",
+      "authoritative_boundary_confirmed": false,
+      "observation_count": 0
+    },
+    {
+      "study_area_id": "GJ-VAD",
+      "name": "Vadodara-central-Gujarat",
+      "display_name": "Vadodara / central Gujarat",
+      "state": "Gujarat",
+      "suggested_survey_prefix": "VAD",
+      "initial_intelligence_focus": [
+        "Agriculture overlays",
+        "Watershed boundaries",
+        "Water-resource indicators",
+        "Plantation tracking",
+        "Land-use overlays"
+      ],
+      "mangrove_expected": false,
+      "authoritative_dataset_status": "UNAVAILABLE",
+      "authoritative_boundary_confirmed": false,
+      "observation_count": 0
+    }
+  ],
+  "datasets": [
+    {
+      "dataset_id": "FSI-ISFR-2023-MH-STATUTORY",
+      "source_url": "https://fsi.nic.in/forest-report-2023",
+      "dataset_identity": "backend/group1-masterdb/data/fsi/isfr_2023_maharashtra.json",
+      "geography": "Maharashtra (State & Regional Statutory Reference: Thane Creek, Konkan, Western Ghats, Marathwada, Vidarbha, Desh)",
+      "observation_period": "ISFR 2023",
+      "crs": "Statutory aggregate area tables (km2)",
+      "licence": "Government Open Statutory Benchmark (FSI)",
+      "schema": "official_forest_cover_record",
+      "completeness": "COMPLETE_FOR_SEEDED_MH_ZONES",
+      "validation": "VERIFIED (seeded via seed_official_forest_cover.py)",
+      "provenance": "Forest Survey of India (FSI) India State of Forest Report 2023",
+      "ingestion_time": "2026-11-20T00:00:00Z",
+      "status_label": "REAL",
+      "blocker": null
+    },
+    {
+      "dataset_id": "FSI-ISFR-2023-GJ-STATUTORY",
+      "source_url": "http://fsi.nic.in/uploads/isfr2023/isfr_book_eng-vol-1_2023.pdf",
+      "dataset_identity": "backend/group1-masterdb/data/fsi/isfr_2023_gujarat.json",
+      "geography": "Gujarat (State Statutory Reference: 15,016.64 km2 forest cover; 1,164.06 km2 mangrove cover)",
+      "observation_period": "ISFR 2023",
+      "crs": "Statutory aggregate area tables (km2)",
+      "licence": "Government Open Statutory Benchmark (FSI / Forests & Environment Dept Govt of Gujarat)",
+      "schema": "official_forest_cover_record",
+      "completeness": "STATE_LEVEL_COMPLETE (Study-area shapefiles & district splits pending)",
+      "validation": "EXTRACTED (seeded via seed_official_forest_cover.py; primary PDF audit sign-off pending)",
+      "provenance": "Forest Survey of India (FSI) India State of Forest Report 2023 Vol I Tables 2.4 & 3.3",
+      "ingestion_time": "2026-12-17T10:15:00Z",
+      "status_label": "REAL",
+      "blocker": null
+    },
+    {
+      "dataset_id": "FSI-ISFR-2023-GJ-MANGROVE-SERIES",
+      "source_url": "http://fsi.nic.in/uploads/isfr2023/isfr_book_eng-vol-1_2023.pdf",
+      "dataset_identity": "backend/group1-masterdb/data/fsi/isfr_gujarat_mangrove_series.json",
+      "geography": "Gujarat (State Statutory Reference: mangrove cover assessment series 2021 revised 1,200.45 km2 and 2023 1,164.06 km2)",
+      "observation_period": "ISFR 2023 Table 3.3 comparative series (assessment years 2021 revised & 2023)",
+      "crs": "Statutory aggregate area tables (km2)",
+      "licence": "Government Open Statutory Benchmark (FSI)",
+      "schema": "official_mangrove_series_point",
+      "completeness": "STATE_LEVEL_SERIES_COMPLETE_FOR_TREND_MODEL (two official assessment points)",
+      "validation": "EXTRACTED (used as sole inputs for model GJ-MANGROVE-TREND-LINEAR-V1; latest point cross-checked against seeded MasterDB record at request time)",
+      "provenance": "Forest Survey of India (FSI) India State of Forest Report 2023 Vol I Table 3.3 (Gujarat)",
+      "ingestion_time": "2026-12-18T09:00:00Z",
+      "status_label": "REAL",
+      "blocker": null
+    },
+    {
+      "dataset_id": "GJ-GFD-FSI-STUDY-AREA-BOUNDARIES",
+      "source_url": "PENDING_AUTHORITATIVE_URL (Gujarat Forest Department / FSI ISFR 2023 Gujarat Chapter)",
+      "dataset_identity": "UNASSIGNED",
+      "geography": "Gir–Junagadh, Porbandar–coastal belt, Kutch, Vadodara / central Gujarat",
+      "observation_period": "UNAVAILABLE",
+      "crs": "PENDING_AUTHORITATIVE_BOUNDARY_CRS",
+      "licence": "PENDING_CONFIRMATION",
+      "schema": "official_forest_cover_record / gis_boundary",
+      "completeness": "0% (0 Gujarat dataset files in repository)",
+      "validation": "NOT_STARTED",
+      "provenance": "Gujarat Forest Department / Forest Survey of India",
+      "ingestion_time": null,
+      "status_label": "UNAVAILABLE",
+      "blocker": "GJ-BLK-01: Authoritative Gujarat dataset files, official boundaries, licence & access rights not yet supplied."
+    },
+    {
+      "dataset_id": "GJ-ISRO-BHUVAN-WRIS-IMD-LAYERS",
+      "source_url": "PENDING_CREDENTIALS (ISRO/Bhuvan, India-WRIS, IMD)",
+      "dataset_identity": "UNASSIGNED",
+      "geography": "Gir–Junagadh, Porbandar–coastal belt, Kutch, Vadodara / central Gujarat",
+      "observation_period": "UNAVAILABLE",
+      "crs": "PENDING_CRS_VERIFICATION (EPSG:4326 expected for GIS web layers)",
+      "licence": "PENDING_CONFIRMATION",
+      "schema": "environmental_context / hydrology / vegetation_lulc",
+      "completeness": "0%",
+      "validation": "NOT_STARTED",
+      "provenance": "ISRO/Bhuvan, India-WRIS, IMD & Authorised State Agriculture/Coastal Sources",
+      "ingestion_time": null,
+      "status_label": "UNAVAILABLE",
+      "blocker": "GJ-BLK-02: API keys, service endpoints, or shapefile/GeoJSON extracts for Bhuvan, India-WRIS, and IMD not configured."
+    }
+  ],
+  "capability_status_baseline": [
+    {
+      "capability": "Authentication & 4-Role RBAC",
+      "status": "VERIFIED",
+      "evidence": "backend/auth_service.py (ADMIN, FIELD_AGENT, FOREST_OFFICER, FOREST_DWELLER) + tests/test_api_and_frontend_masterdb_fixes.py"
+    },
+    {
+      "capability": "MasterDB Ingestion & Canonical Ledger (Group 1)",
+      "status": "VERIFIED",
+      "evidence": "backend/group1-masterdb/api/main.py POST/GET /observations + idempotency + batch + official forest cover routes"
+    },
+    {
+      "capability": "SANSKAR Fail-Closed ABSTAIN Gate (Group 4)",
+      "status": "VERIFIED",
+      "evidence": "backend/unified_auth_runtime.py POST /vana/execute + ABS-... governed abstention for NOT_VERIFIED calibration"
+    },
+    {
+      "capability": "Environmental Context Resolution (Group 2 Pravah / Nagarpranali)",
+      "status": "PARTIALLY VERIFIED",
+      "evidence": "backend/pravah_service.py falls back honestly to stand-in or UNAVAILABLE when port 8012 is offline; Nagarpranali covers Maharashtra envelopes only"
+    },
+    {
+      "capability": "GIS Map & Regional Reference Points",
+      "status": "PARTIALLY VERIFIED",
+      "evidence": "frontend/.../geospatial.js supports Maharashtra MMR_ZONES plus the 4 Gujarat study-area reference points; Phase 3 adds backend GET /api/gujarat/gis/layers per-study-area layer catalog with live MasterDB observation counts and explicit UNAVAILABLE boundary/weather/hydrology layers (GJ-BLK-01/GJ-BLK-02); authoritative study-area boundary geometry remains pending"
+    },
+    {
+      "capability": "Gujarati (gu-IN) UI Localization & Phrase Translation",
+      "status": "NOT IMPLEMENTED",
+      "evidence": "frontend/.../i18n/languages.js and backend/agent_orchestrator.py support en, hi, mr only"
+    },
+    {
+      "capability": "Conversational STT (/v1/stt/transcribe)",
+      "status": "NOT IMPLEMENTED",
+      "evidence": "backend/vanni_tts/sentinel/main.py L188-193 explicitly returns HTTP 501"
+    },
+    {
+      "capability": "Text-to-Speech (Vanni-TTS Sentinel)",
+      "status": "PARTIALLY VERIFIED",
+      "evidence": "backend/vanni_tts/tts/engine.py supports en, hi, mr, ar/es/fr/ja; gu (Gujarati) is not implemented"
+    },
+    {
+      "capability": "Predictive Intelligence Layer",
+      "status": "VERIFIED",
+      "evidence": "backend/intelligence_services.py run_gujarat_mangrove_trend_prediction (model GJ-MANGROVE-TREND-LINEAR-V1) served via POST /api/intelligence/predict on official ISFR state-level mangrove inputs with model manifest, uncertainty and limitations; study-area-level prediction inputs remain UNAVAILABLE (GJ-BLK-01/GJ-BLK-02)"
+    },
+    {
+      "capability": "TTG Scenario Simulation",
+      "status": "VERIFIED",
+      "evidence": "backend/intelligence_services.py run_ttg_mangrove_restoration_simulation (model GJ-TTG-MANGROVE-RESTORE-ARITHMETIC-V1) served via POST /api/intelligence/ttg/simulate anchored to the seeded official Gujarat state mangrove baseline; outputs are always labelled SIMULATED, never observed results"
+    },
+    {
+      "capability": "Carbon / Mangrove Readiness Views (T08)",
+      "status": "PARTIALLY VERIFIED",
+      "evidence": "GET /api/intelligence/carbon-mangrove/readiness separates STATE-LEVEL FSI ISFR 2023 official metrics (15,016.64 km2 / 1,164.06 km2) from UNAVAILABLE STUDY-AREA-LEVEL MRV/biomass stages"
+    },
+    {
+      "capability": "Ask VANA Conversational Workflow & Authenticated Context (Phase 4 / H3-H4)",
+      "status": "VERIFIED",
+      "evidence": "backend/unified_auth_runtime.py POST /api/ask-vana + GET /api/voice/language-status + frontend Ask VANA drawer in index.html & app.js; enforces role-filtered MasterDB queries, Phase 3 predict/TTG routing with trace_id & service_executions, and verified TTS playback (en/hi/mr)"
+    },
+    {
+      "capability": "TTV Visual / Video Generation",
+      "status": "BLOCKED",
+      "evidence": "GET /api/intelligence/ttv/status explicitly discloses BLOCKED (GJ-BLK-07); no TTV generation service, endpoint, or GPU/media runtime exists in backend/"
+    }
+  ],
+  "acceptance_scenario_ids": ["T01", "T02", "T03", "T04", "T05", "T06", "T07", "T08", "T09", "T10"]
+}

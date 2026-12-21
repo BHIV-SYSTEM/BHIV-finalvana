@@ -74,6 +74,22 @@
     VOICE_SYNTHESIZE: envApiUrl ? envApiUrl + "/api/voice/synthesize" : "/proxy/g4/api/voice/synthesize",
 
     // -------------------------------------------------------------------------
+    // Gujarat Phase 3 (H2-H3 BUILD): GIS Layer Catalog, Carbon/Mangrove
+    // Readiness (T08), Predictive Workflow (T04) & TTG Simulation (T06)
+    // Route: GET  /proxy/g4/api/gujarat/gis/layers
+    // Route: GET  /proxy/g4/api/intelligence/carbon-mangrove/readiness
+    // Route: POST /proxy/g4/api/intelligence/predict
+    // Route: POST /proxy/g4/api/intelligence/ttg/simulate
+    // -------------------------------------------------------------------------
+    GUJARAT_GIS_LAYERS: envApiUrl ? envApiUrl + "/api/gujarat/gis/layers" : "/proxy/g4/api/gujarat/gis/layers",
+    GUJARAT_CARBON_READINESS: envApiUrl ? envApiUrl + "/api/intelligence/carbon-mangrove/readiness" : "/proxy/g4/api/intelligence/carbon-mangrove/readiness",
+    INTELLIGENCE_PREDICT: envApiUrl ? envApiUrl + "/api/intelligence/predict" : "/proxy/g4/api/intelligence/predict",
+    INTELLIGENCE_TTG_SIMULATE: envApiUrl ? envApiUrl + "/api/intelligence/ttg/simulate" : "/proxy/g4/api/intelligence/ttg/simulate",
+    ASK_VANA: envApiUrl ? envApiUrl + "/api/ask-vana" : "/proxy/g4/api/ask-vana",
+    VOICE_LANGUAGE_STATUS: envApiUrl ? envApiUrl + "/api/voice/language-status" : "/proxy/g4/api/voice/language-status",
+    INTELLIGENCE_TTV_STATUS: envApiUrl ? envApiUrl + "/api/intelligence/ttv/status" : "/proxy/g4/api/intelligence/ttv/status",
+
+    // -------------------------------------------------------------------------
     // Network timeout for all API calls (milliseconds)
     // -------------------------------------------------------------------------
     REQUEST_TIMEOUT_MS: 10000,

@@ -177,6 +177,10 @@ AUTHORITATIVE_REGION_ORDER = (
     "Marathwada",
     "Vidarbha",
     "Desh",
+    "Gir–Junagadh",
+    "Porbandar–coastal belt",
+    "Kutch",
+    "Vadodara / central Gujarat",
 )
 
 SURVEY_PREFIX_TO_REGION = {
@@ -198,6 +202,12 @@ SURVEY_PREFIX_TO_REGION = {
     "BHM": "Desh",
     "PUN": "Desh",
     "DSH": "Desh",
+    "GIR": "Gir–Junagadh",
+    "PBR": "Porbandar–coastal belt",
+    "KUT": "Kutch",
+    "KCH": "Kutch",
+    "VAD": "Vadodara / central Gujarat",
+    "BRD": "Vadodara / central Gujarat",
 }
 
 
@@ -254,6 +264,14 @@ def _resolve_region_and_zone(
     pname = str(place_name or "").lower()
     if "thane creek" in pname:
         return "Thane Creek", zone_code or "TC-Z03"
+    if any(k in pname for k in ("gir", "junagadh", "sasan")):
+        return "Gir–Junagadh", zone_code or "GIR-Z01"
+    if any(k in pname for k in ("porbandar", "coastal belt", "barda")):
+        return "Porbandar–coastal belt", zone_code or "PBR-Z01"
+    if any(k in pname for k in ("kutch", "kachchh", "bhuj", "banni", "lakhpat")):
+        return "Kutch", zone_code or "KUT-Z01"
+    if any(k in pname for k in ("vadodara", "baroda", "central gujarat", "jambughoda")):
+        return "Vadodara / central Gujarat", zone_code or "VAD-Z01"
     if any(k in pname for k in ("mumbai", "konkan", "sanjay gandhi", "vasai", "samachar")):
         return "Konkan", zone_code
     if any(k in pname for k in ("maval", "chandoli", "koyna", "western ghats")):
@@ -266,6 +284,14 @@ def _resolve_region_and_zone(
         return "Desh", zone_code
 
     if lat is not None and lon is not None:
+        if lat >= 22.8 and lon <= 71.8:
+            return "Kutch", zone_code or "KUT-Z01"
+        if 21.3 <= lat <= 22.1 and lon <= 70.2:
+            return "Porbandar–coastal belt", zone_code or "PBR-Z01"
+        if 20.6 <= lat <= 22.1 and 70.2 < lon <= 71.5:
+            return "Gir–Junagadh", zone_code or "GIR-Z01"
+        if 21.8 <= lat <= 23.0 and 72.5 <= lon <= 74.2:
+            return "Vadodara / central Gujarat", zone_code or "VAD-Z01"
         if 19.09 <= lat <= 19.17 and 72.90 <= lon <= 72.99:
             return "Thane Creek", zone_code or "TC-Z03"
         if lon >= 77.5:
@@ -396,7 +422,7 @@ def get_dashboard_summary():
                     conn.rollback()
                 geo_count = 0
 
-        # 3. Official FSI ISFR statutory forest cover record (exclude UNVERIFIED/REJECTED and test/probe records)
+        # 3. Official FSI ISFR statutory forest cover records (exclude UNVERIFIED/REJECTED and test/probe records; deterministic state order)
         fc_rows = []
         try:
             all_fc_rows = cur.execute("""
@@ -407,7 +433,7 @@ def get_dashboard_summary():
                        request_fingerprint, idempotency_key, source_record_id
                 FROM official_forest_cover_record
                 WHERE COALESCE(quality_status, 'UNVERIFIED') NOT IN ('UNVERIFIED', 'REJECTED')
-                ORDER BY CASE WHEN quality_status = 'VALIDATED' THEN 0 ELSE 1 END, assessment_year DESC
+                ORDER BY CASE WHEN state = 'Maharashtra' THEN 0 ELSE 1 END, record_id ASC
             """).fetchall()
             fc_rows = [
                 fr for fr in all_fc_rows
@@ -422,10 +448,8 @@ def get_dashboard_summary():
                 conn.rollback()
             fc_rows = []
 
-        if fc_rows:
-            f = fc_rows[0]
-            reconciliation = _reconcile_forest_cover_components(f[4], f[6], f[7], f[8])
-            fc_data = {
+        fc_records = [
+            {
                 "record_id": f[0],
                 "assessment_year": f[1],
                 "state": f[2],
@@ -442,10 +466,11 @@ def get_dashboard_summary():
                 "citation": f[13],
                 "sha256": f[14],
                 "idempotency_key": f[15],
-                **reconciliation,
+                **_reconcile_forest_cover_components(f[4], f[6], f[7], f[8]),
             }
-        else:
-            fc_data = None
+            for f in fc_rows
+        ]
+        fc_data = fc_records[0] if fc_records else None
 
         validation_rate = round(validated_obs / total_obs * 100, 1) if total_obs > 0 else 0.0
 
@@ -610,14 +635,23 @@ def get_dashboard_summary():
             states = sorted(region_synthetic_states.get(rname) or [])
             if cnt > 0:
                 state_desc = ", ".join(states) if states else "CAPTURED"
-                note = f"{cnt} persisted record(s) in MasterDB ({state_desc})"
+                note = f"{cnt} persisted record(s) in MasterDB ({state_desc}) — historical/ingested records; live hardware connection unverified"
                 rstatus = _classify_batch_status(cnt, live_cnt, set(states), empty_status="UNAVAILABLE / STANDBY")
+                station_state = "HISTORICAL_DATA_ONLY"
+                data_class = "SYNTHETIC_CONTROLLED" if any(s in ("CONTROLLED", "SYNTHETIC", "SIMULATED") for s in states) else "INGESTED_RECORD"
             else:
                 note = "Awaiting field edge deployment (Zero-Fabrication doctrine)"
                 rstatus = "UNAVAILABLE / STANDBY"
+                station_state = "NOT_DEPLOYED"
+                data_class = "UNAVAILABLE"
             regions_payload.append({
                 "name": rname,
                 "status": rstatus,
+                "station_state": station_state,
+                "data_class": data_class,
+                "has_historical_records": cnt > 0,
+                "connected_station_count": 0,
+                "deployed_station_count": 0,
                 "count": cnt,
                 "live_confirmed_count": live_cnt,
                 "calibrated_count": region_calibrated_counts.get(rname, 0),
@@ -722,6 +756,7 @@ def get_dashboard_summary():
                 "data_integrity_detail": "SHA-256 Provenance Intact" if fc_data and fc_data.get("sha256") else "Statutory Benchmark Unseeded"
             },
             "forest_cover": fc_data,
+            "forest_cover_records": fc_records,
             "latest_record": latest_obs,
             "recent_events": audit_events,
             "zone_summaries": zone_counts,
@@ -1133,7 +1168,11 @@ def list_observations(
         """, (safe_limit,)).fetchall()
 
         zone_filter = zone_id.strip().upper() if zone_id and zone_id.strip() else None
-        region_filter = region.strip().lower() if region and region.strip() else None
+        region_filter = (
+            region.strip().lower().replace("–", "-").replace("—", "-")
+            if region and region.strip()
+            else None
+        )
         items = []
         for r in rows:
             if not include_unverified and _is_excluded_official_obs(r[0], r[3], r[7]):
@@ -1141,7 +1180,8 @@ def list_observations(
             reg_name, resolved_zone = _resolve_region_and_zone(r[0], r[8], r[9], r[10])
             if zone_filter and (resolved_zone or "").upper() != zone_filter:
                 continue
-            if region_filter and reg_name.lower() != region_filter:
+            norm_reg = reg_name.lower().replace("–", "-").replace("—", "-")
+            if region_filter and norm_reg != region_filter:
                 continue
             val = float(r[13]) if r[13] is not None else r[14]
             items.append({

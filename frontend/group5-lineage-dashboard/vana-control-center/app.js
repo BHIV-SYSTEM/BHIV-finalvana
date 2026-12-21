@@ -97,6 +97,54 @@ const REGIONAL_ZONES = {
     source: "Pending",
     license: "Pending",
     note: "Awaiting field edge sensor deployment. Not yet retrievable from authoritative backend runtime."
+  },
+  gir_junagadh: {
+    id: "GIR-Z01-F01-SENSOR-OBS001",
+    name: "Gir–Junagadh",
+    state: "Gujarat",
+    status: "PENDING_UPSTREAM",
+    lat: 21.1243,
+    lon: 70.8242,
+    alt_m: null,
+    source: "Pending",
+    license: "Pending",
+    note: "Gujarat Pilot Study Area (forest cover, habitat, wildlife & fire-risk indicators). Awaiting field observation ingestion."
+  },
+  porbandar_coast: {
+    id: "PBR-Z01-F01-SENSOR-OBS001",
+    name: "Porbandar–coastal belt",
+    state: "Gujarat",
+    status: "PENDING_UPSTREAM",
+    lat: 21.6417,
+    lon: 69.6293,
+    alt_m: null,
+    source: "Pending",
+    license: "Pending",
+    note: "Gujarat Pilot Study Area (coastal mapping, mangrove extent where present, restoration & blue-carbon readiness). Awaiting field observation ingestion."
+  },
+  kutch: {
+    id: "KUT-Z01-F01-SENSOR-OBS001",
+    name: "Kutch",
+    state: "Gujarat",
+    status: "PENDING_UPSTREAM",
+    lat: 23.7337,
+    lon: 69.8597,
+    alt_m: null,
+    source: "Pending",
+    license: "Pending",
+    note: "Gujarat Pilot Study Area (dryland ecosystems, vegetation condition, degraded land & water stress). Awaiting field observation ingestion."
+  },
+  vadodara: {
+    id: "VAD-Z01-F01-SENSOR-OBS001",
+    name: "Vadodara / central Gujarat",
+    state: "Gujarat",
+    status: "PENDING_UPSTREAM",
+    lat: 22.3072,
+    lon: 73.1812,
+    alt_m: null,
+    source: "Pending",
+    license: "Pending",
+    note: "Gujarat Pilot Study Area (agriculture, watershed, water-resource, plantation & land-use overlays). Awaiting field observation ingestion."
   }
 };
 
@@ -206,6 +254,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     loadDefaultEvidencePack(),
     fetchLive()
   ]);
+
+  // Gujarat Phase 3 (H2-H3 BUILD): load GIS layer catalog + carbon/mangrove readiness views.
+  if (typeof window.loadGujaratPhase3Panels === "function") {
+    try { window.loadGujaratPhase3Panels(); } catch (e) {
+      console.warn("[VANA Phase 3] Gujarat intelligence panels load note:", e && e.message);
+    }
+  }
 
   if (window.VanaI18n) {
     if (typeof window.setTrendRange === "function") {
@@ -1389,7 +1444,7 @@ function renderKPIs(data) {
       if (verif.provenanceChecked && verif.calibrated > 0) {
         return "Provenance Verified";
       }
-      return "Checksum Recorded";
+      return "Integrity Checked · Checksum Recorded";
     }
     return s;
   }
@@ -1422,7 +1477,7 @@ function renderKPIs(data) {
     : (verif.validated > 0 ? `${verif.validated} Validated` : localizeKpiValue((kpis.records_validated && kpis.records_validated.display) || metrics.records_validated_display, "Pending Validation"));
   const govRulingDisplay = localizeKpiValue((kpis.governance_decisions && kpis.governance_decisions.display) || metrics.governance_ruling, tVana("kpi.abstainPct", null, "On Hold"));
   const govRulingDetail = localizeKpiSub((kpis.governance_decisions && kpis.governance_decisions.subtext) || metrics.governance_ruling_detail, tVana("kpi.governanceSub", null, "Awaiting Field Verification"));
-  const execOutcomeDisplay = localizeKpiValue((kpis.execution_outcomes && kpis.execution_outcomes.display) || metrics.execution_outcome, tVana("kpi.governedValue", { count: "100%" }, "Monitoring Only"));
+  const execOutcomeDisplay = localizeKpiValue((kpis.execution_outcomes && kpis.execution_outcomes.display) || metrics.execution_outcome, tVana("kpi.governedValue", { count: "0" }, "Monitoring Only"));
   const dataIntegrityDisplay = localizeKpiValue((kpis.data_integrity && kpis.data_integrity.display) || metrics.data_integrity, verif.calibrated > 0 ? "Provenance Verified" : "Checksum Recorded");
 
   const sensorTrendEl = document.getElementById("kpiSensorTrend");
@@ -3137,7 +3192,8 @@ function renderMapLocationsList() {
   container.innerHTML = Object.keys(REGIONAL_ZONES).map(key => {
     const z = REGIONAL_ZONES[key];
     const hasZoneData = (cov.perKeyCounts[key] || 0) > 0 || (key === "thane_creek" && isG1Available);
-    const zoneCode = z.id.split("-EXT-")[0];
+    const idParts = String(z.id || "").split("-");
+    const zoneCode = idParts.length >= 2 ? `${idParts[0]}-${idParts[1]}` : z.id;
     const isActive = (key === currentSelectedMapZoneKey);
 
     let statusPillHtml = "";
@@ -3179,7 +3235,8 @@ function renderMapDetailPanel(zoneKey) {
   const cov = computeDynamicRegionCoverage(currentRuntimeData);
   const hasZoneData = (cov.perKeyCounts[zoneKey] || 0) > 0 || (isThane && isG1Available);
   const freshness = classifyDataFreshness(currentRuntimeData);
-  const zoneCode = z.id.split("-EXT-")[0];
+  const idParts = String(z.id || "").split("-");
+  const zoneCode = idParts.length >= 2 ? `${idParts[0]}-${idParts[1]}` : z.id;
 
   const titleEl = document.getElementById("mapDetailPanelTitle");
   const subEl = document.getElementById("mapDetailPanelSub");
@@ -3187,7 +3244,7 @@ function renderMapDetailPanel(zoneKey) {
   const bodyEl = document.getElementById("mapDetailBody");
 
   if (titleEl) titleEl.textContent = z.name;
-  if (subEl) subEl.textContent = `${z.name} Forest Monitoring Zone`;
+  if (subEl) subEl.textContent = z.state ? `${z.name} · ${z.state} Pilot Study Area` : `${z.name} Forest Monitoring Zone`;
   if (badgeEl) {
     if (hasZoneData) {
       badgeEl.className = `status-pill ${freshness.badgeClass}`;
@@ -3373,6 +3430,32 @@ function renderMapDetailPanel(zoneKey) {
       </div>
     `;
   }
+  // Gujarat pilot study areas (Phase 3): append honest GIS layer readiness block.
+  const gujaratLayerStatus = (window.GUJARAT_GIS_LAYER_STATUS || []).find(
+    (g) => g.zone_id === zoneCode
+  );
+  if (gujaratLayerStatus && bodyEl) {
+    const layerBlock = document.createElement("div");
+    layerBlock.className = "notice-callout";
+    layerBlock.style.marginTop = "12px";
+    layerBlock.style.background = "var(--color-surface-subtle)";
+    layerBlock.style.borderLeft = "3px solid var(--color-warning)";
+    layerBlock.innerHTML = `
+      <div class="notice-callout-header">
+        <span class="status-dot" style="background:var(--color-warning);"></span>
+        <strong style="font-size:12px;color:var(--color-text);">Gujarat Phase 3 GIS Layer Readiness</strong>
+      </div>
+      <div class="notice-callout-body" style="font-size:11.5px;color:var(--color-text-secondary);margin-top:3px;line-height:1.5;">
+        Boundary layer: <strong>${gujaratLayerStatus.boundary_layer_status}</strong> (${gujaratLayerStatus.boundary_blocker}) ·
+        Weather layer: <strong>${gujaratLayerStatus.weather_layer_status}</strong> ·
+        Hydrology layer: <strong>${gujaratLayerStatus.hydrology_layer_status}</strong> (${gujaratLayerStatus.environmental_blocker}) ·
+        State official baseline: <strong>${escapeHtml(gujaratLayerStatus.state_official_baseline_status)}</strong>.
+        No authoritative boundary geometry exists for this study area; reference point only.
+      </div>
+    `;
+    bodyEl.appendChild(layerBlock);
+  }
+
   if (window.VanaI18n && bodyEl) {
     window.VanaI18n.applyDomTranslations(bodyEl.closest(".map-sidebar-panel") || bodyEl);
   }
@@ -4951,8 +5034,9 @@ async function loadOfficialForestCover() {
       renderOfficialForestCover(records, json.dataset_id || OFFICIAL_DATASET_ID, true, null);
       if (badge) {
         if (records.length > 0) {
-          badge.textContent = "Official Data (Verified)";
-          badge.className = "status-pill active";
+          const allValidated = records.every(r => String(r.quality_status || "").toUpperCase() === "VALIDATED");
+          badge.textContent = allValidated ? "Official Data (Validated)" : "Official Data (Extracted — Unverified)";
+          badge.className = allValidated ? "status-pill active" : "status-pill waiting";
         } else {
           badge.textContent = "No Records";
           badge.className = "status-pill neutral";
@@ -5708,7 +5792,11 @@ const ZONE_COORDINATES = {
   "CHAN-Z05": { lat: 17.1500, lng: 73.8500, name: "Chandoli National Park" },
   "KOY-Z06": { lat: 17.4000, lng: 73.7500, name: "Koyna Wildlife Sanctuary" },
   "MV-Z01": { lat: 18.7180, lng: 73.4730, name: "Maval Western Ghats Catchment" },
-  "SMR-Z01": { lat: 19.2220, lng: 72.9560, name: "Samachar Coastal Estuary" }
+  "SMR-Z01": { lat: 19.2220, lng: 72.9560, name: "Samachar Coastal Estuary" },
+  "GIR-Z01": { lat: 21.1243, lng: 70.8242, name: "Gir–Junagadh Pilot Study Area" },
+  "PBR-Z01": { lat: 21.6417, lng: 69.6293, name: "Porbandar–coastal belt Pilot Study Area" },
+  "KUT-Z01": { lat: 23.7337, lng: 69.8597, name: "Kutch Pilot Study Area" },
+  "VAD-Z01": { lat: 22.3072, lng: 73.1812, name: "Vadodara / central Gujarat Pilot Study Area" }
 };
 
 function handleZoneChange(zoneId) {
@@ -7314,50 +7402,55 @@ let COMMUNITY_INCIDENTS = [
     category: "Dangerous Animal (Leopard)",
     zone: "Thane Creek Buffer - Zone 1",
     landmark: "Culvert #4 near North Buffer",
-    details: "Adult leopard movement detected by CT-04. Visual confirmed at 13:10 IST. Forest Guard alert active.",
+    details: "Sample example alert — not a live verified field dispatch.",
     urgency: "HIGH",
-    time: "10 mins ago",
-    status: "DISPATCHED"
+    time: "Sample Timestamp",
+    status: "UNVERIFIED_SAMPLE",
+    data_class: "DEMO_SAMPLE_UNVERIFIED"
   },
   {
     id: "INC-MH-2026-0888",
     category: "Wild Boar Sighting",
     zone: "Tansa Watershed Sector 4",
     landmark: "Perimeter fence plot 14",
-    details: "Sounder of 6 boars foraging near crop boundary. Night patrol requested.",
+    details: "Sample example alert — not a live verified field dispatch.",
     urgency: "MEDIUM",
-    time: "42 mins ago",
-    status: "ACKNOWLEDGED"
+    time: "Sample Timestamp",
+    status: "UNVERIFIED_SAMPLE",
+    data_class: "DEMO_SAMPLE_UNVERIFIED"
   },
   {
     id: "INC-MH-2026-0879",
     category: "Sloth Bear Activity",
     zone: "Bhimashankar Corridor",
     landmark: "Upper Ridge trail Mahua groves",
-    details: "Claw markings on trunk, fresh pugmarks identified by community patrol.",
+    details: "Sample example alert — not a live verified field dispatch.",
     urgency: "MEDIUM",
-    time: "2 hours ago",
-    status: "PATROL_NOTIFIED"
+    time: "Sample Timestamp",
+    status: "UNVERIFIED_SAMPLE",
+    data_class: "DEMO_SAMPLE_UNVERIFIED"
   },
   {
     id: "INC-MH-2026-0865",
     category: "Smoke Observation",
     zone: "Sanjay Gandhi NP Perimeter",
     landmark: "Boundary Pillar BP-18",
-    details: "Faint smoke plume noticed near dry teak patch. Range QRT dispatched for inspection.",
+    details: "Sample example alert — not a live verified field dispatch.",
     urgency: "LOW",
-    time: "4 hours ago",
-    status: "RESOLVED"
+    time: "Sample Timestamp",
+    status: "UNVERIFIED_SAMPLE",
+    data_class: "DEMO_SAMPLE_UNVERIFIED"
   },
   {
     id: "INC-MH-2026-0852",
     category: "Injured Wildlife (Chital)",
     zone: "Karnala Bird Sanctuary East",
     landmark: "Stream Crossing #3",
-    details: "Young Chital fawn with wire snare abrasion. Wildlife veterinary team attended.",
+    details: "Sample example alert — not a live verified field dispatch.",
     urgency: "MEDIUM",
-    time: "6 hours ago",
-    status: "RESCUED"
+    time: "Sample Timestamp",
+    status: "UNVERIFIED_SAMPLE",
+    data_class: "DEMO_SAMPLE_UNVERIFIED"
   }
 ];
 
@@ -7725,3 +7818,405 @@ function applyForestScheme(schemeName) {
   window.refreshScrollableTables = markScrollableTables;
 })();
 
+
+
+// =============================================================================
+// GUJARAT PHASE 3 (H2-H3 BUILD) — INTELLIGENCE & READINESS PANEL MODULE
+// Zero-fabrication frontend bindings for:
+//   - Gujarat GIS layer catalog (per study area, honest UNAVAILABLE statuses)
+//   - Carbon/mangrove baseline readiness views (T08)
+//   - Data-backed predictive workflow output rendering (T04, PREDICTED)
+//   - Parameterised TTG intervention simulation output rendering (T06, SIMULATED)
+// All rendered values come exclusively from the backend endpoints; this module
+// never synthesises regional numbers, boundaries, carbon stock or predictions.
+// =============================================================================
+(function () {
+  "use strict";
+
+  function phase3Config() {
+    return (window.VANA_CONFIG || {});
+  }
+
+  function phase3AuthHeaders() {
+    const headers = { "Content-Type": "application/json", "Accept": "application/json" };
+    if (window.VANA_AUTH && typeof window.VANA_AUTH.getAccessToken === "function" && window.VANA_AUTH.getAccessToken()) {
+      headers["Authorization"] = "Bearer " + window.VANA_AUTH.getAccessToken();
+    }
+    return headers;
+  }
+
+  function phase3SetUnavailable(el, message) {
+    if (!el) return;
+    el.innerHTML = '<div style="font-size:11px;color:var(--color-danger);">' + escapeHtml(message) + '</div>';
+  }
+
+  function renderGisLayerCatalog(catalog) {
+    const listEl = document.getElementById("phase3GisLayerList");
+    if (!listEl) return;
+    if (!catalog || !Array.isArray(catalog.study_areas) || catalog.study_areas.length === 0) {
+      phase3SetUnavailable(listEl, "Gujarat GIS layer catalog UNAVAILABLE (backend catalog unreachable).");
+      return;
+    }
+    listEl.innerHTML = catalog.study_areas.map(function (area) {
+      const boundary = (area.layers || []).find(function (l) { return l.layer_id === "study_area_boundary"; });
+      const weather = (area.layers || []).find(function (l) { return l.layer_id === "weather_context_layer"; });
+      const hydro = (area.layers || []).find(function (l) { return l.layer_id === "hydrology_context_layer"; });
+      const obs = (area.layers || []).find(function (l) { return l.layer_id === "field_observation_records"; });
+      return '<div style="border:1px solid var(--color-border);border-radius:8px;padding:8px 10px;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+          '<strong style="font-size:11.5px;color:var(--color-text);">' + escapeHtml(area.display_name || area.name || area.study_area_id) + ' (' + escapeHtml((area.zone_ids || [])[0] || "") + ')</strong>' +
+          '<span class="status-pill waiting" style="font-size:10px;">' + (obs && obs.status === "AVAILABLE" ? (obs.record_count + " field record(s)") : "0 field records") + '</span>' +
+        '</div>' +
+        '<div style="font-size:11px;color:var(--color-text-secondary);margin-top:4px;line-height:1.5;">' +
+          'Boundary layer: <strong>' + escapeHtml(boundary ? boundary.status : "UNAVAILABLE") + '</strong>' + (boundary && boundary.blocker ? " (" + escapeHtml(boundary.blocker) + ")" : "") + ' · ' +
+          'Weather: <strong>' + escapeHtml(weather ? weather.status : "UNAVAILABLE") + '</strong> · ' +
+          'Hydrology: <strong>' + escapeHtml(hydro ? hydro.status : "UNAVAILABLE") + '</strong>' +
+        '</div>' +
+        '<div style="font-size:10.5px;color:var(--color-muted);margin-top:3px;">' +
+          'State official baseline: ' + escapeHtml((catalog.state_official_baseline && catalog.state_official_baseline.status) || "UNAVAILABLE") +
+          ' (STATE-LEVEL ISFR 2023 aggregate; not study-area geometry).' +
+        '</div>' +
+      '</div>';
+    }).join("");
+  }
+
+  function renderReadinessView(payload) {
+    const listEl = document.getElementById("phase3ReadinessList");
+    if (!listEl) return;
+    if (!payload || !Array.isArray(payload.study_areas) || payload.study_areas.length === 0) {
+      phase3SetUnavailable(listEl, "Carbon/mangrove readiness view UNAVAILABLE (backend endpoint unreachable).");
+      return;
+    }
+    const benchmark = payload.state_official_benchmark || {};
+    const benchHtml = benchmark.status === "AVAILABLE"
+      ? '<div style="border:1px solid var(--color-border);border-radius:8px;padding:8px 10px;margin-bottom:6px;">' +
+          '<strong style="font-size:11.5px;color:var(--color-text);">STATE-LEVEL Official Benchmark (OBSERVED source class)</strong>' +
+          '<div style="font-size:11px;color:var(--color-text-secondary);margin-top:3px;">' +
+            'Forest cover: ' + escapeHtml(String(benchmark.values && benchmark.values.forest_cover_area_km2)) + ' km² · ' +
+            'Mangrove cover: ' + escapeHtml(String(benchmark.values && benchmark.values.mangrove_area_km2)) + ' km² · ' +
+            'Period: ' + escapeHtml(benchmark.observation_period || "UNAVAILABLE") + ' · ' +
+            'Quality: ' + escapeHtml(benchmark.quality_status || "UNAVAILABLE") +
+          '</div>' +
+          '<div style="font-size:10.5px;color:var(--color-muted);margin-top:3px;">Source: ' + escapeHtml(benchmark.source || "UNAVAILABLE") + '</div>' +
+        '</div>'
+      : '<div style="font-size:11px;color:var(--color-danger);margin-bottom:6px;">STATE-LEVEL official benchmark UNAVAILABLE — no numbers shown.</div>';
+
+    const areasHtml = payload.study_areas.map(function (area) {
+      const st = area.stages || {};
+      return '<div style="border:1px solid var(--color-border);border-radius:8px;padding:8px 10px;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+          '<strong style="font-size:11.5px;color:var(--color-text);">' + escapeHtml(area.display_name || area.study_area_id) + '</strong>' +
+          '<span class="status-pill waiting" style="font-size:10px;">STUDY-AREA: UNAVAILABLE</span>' +
+        '</div>' +
+        '<div style="font-size:11px;color:var(--color-text-secondary);margin-top:4px;line-height:1.5;">' +
+          'Geographic baseline: ' + escapeHtml(st.stage_geographic_baseline || "UNAVAILABLE") + '<br>' +
+          'Species inventory: ' + escapeHtml(st.stage_species_inventory || "UNAVAILABLE") + ' · Restoration evidence: ' + escapeHtml(st.stage_restoration_evidence || "UNAVAILABLE") + '<br>' +
+          'Biomass method: ' + escapeHtml(st.stage_biomass_method || "UNAVAILABLE") + ' · Carbon stock estimate: ' + (st.stage_carbon_stock_estimate === null || st.stage_carbon_stock_estimate === undefined ? "NONE (not fabricated)" : escapeHtml(String(st.stage_carbon_stock_estimate))) + '<br>' +
+          'Sequestration MRV verified: ' + (st.stage_sequestration_mrv_verified ? "true" : "false") + ' · Mangrove assumed present: ' + (st.mangrove_assumed_present ? "true" : "false") +
+        '</div>' +
+      '</div>';
+    }).join("");
+
+    listEl.innerHTML = benchHtml + areasHtml;
+  }
+
+  function renderIntelligenceOutput(html) {
+    const outEl = document.getElementById("phase3IntelligenceOutput");
+    if (outEl) outEl.innerHTML = html;
+  }
+
+  async function loadGujaratPhase3Panels() {
+    const cfg = phase3Config();
+    const layersEl = document.getElementById("phase3GisLayerList");
+    const readinessEl = document.getElementById("phase3ReadinessList");
+
+    if (layersEl) {
+      try {
+        const res = await vanaFetch(cfg.GUJARAT_GIS_LAYERS, { headers: { "Accept": "application/json" } });
+        if (res.ok) {
+          renderGisLayerCatalog(await res.json());
+        } else {
+          phase3SetUnavailable(layersEl, "Gujarat GIS layer catalog UNAVAILABLE (HTTP " + res.status + ").");
+        }
+      } catch (err) {
+        phase3SetUnavailable(layersEl, "Gujarat GIS layer catalog UNAVAILABLE (" + escapeHtml(err && err.message ? err.message : "network error") + ").");
+      }
+    }
+
+    if (readinessEl) {
+      try {
+        const res = await vanaFetch(cfg.GUJARAT_CARBON_READINESS, { headers: { "Accept": "application/json" } });
+        if (res.ok) {
+          renderReadinessView(await res.json());
+        } else {
+          phase3SetUnavailable(readinessEl, "Carbon/mangrove readiness view UNAVAILABLE (HTTP " + res.status + ").");
+        }
+      } catch (err) {
+        phase3SetUnavailable(readinessEl, "Carbon/mangrove readiness view UNAVAILABLE (" + escapeHtml(err && err.message ? err.message : "network error") + ").");
+      }
+    }
+  }
+
+  async function runPhase3Prediction() {
+    const cfg = phase3Config();
+    const outEl = document.getElementById("phase3IntelligenceOutput");
+    if (outEl) outEl.innerHTML = '<span style="color:var(--color-muted);">Running data-backed prediction…</span>';
+    const yearSel = document.getElementById("phase3PredictTargetYear");
+    const targetYear = yearSel ? parseInt(yearSel.value, 10) : 2025;
+    try {
+      const res = await vanaFetch(cfg.INTELLIGENCE_PREDICT, {
+        method: "POST",
+        headers: phase3AuthHeaders(),
+        body: JSON.stringify({ indicator: "state_mangrove_cover", geography: "GJ-STATE", target_year: targetYear })
+      });
+      const body = await res.json();
+      if (!res.ok) {
+        const detail = (body && body.detail) ? (typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail)) : ("HTTP " + res.status);
+        renderIntelligenceOutput('<div style="color:var(--color-danger);">Prediction UNAVAILABLE: ' + escapeHtml(detail) + '</div>');
+        return;
+      }
+      if (body.evidence_class === "UNAVAILABLE") {
+        renderIntelligenceOutput('<div style="color:var(--color-danger);">Prediction UNAVAILABLE: ' + escapeHtml(body.reason || "official inputs missing") + '</div>');
+        return;
+      }
+      const m = body.model_manifest || {};
+      renderIntelligenceOutput(
+        '<div style="display:flex;flex-direction:column;gap:4px;">' +
+          '<strong style="color:var(--color-text);">PREDICTED (ADVISORY ONLY — NOT AN OBSERVED RESULT)</strong>' +
+          '<span>Gujarat state mangrove cover, assessment year ' + escapeHtml(String(body.target_year)) + ': <strong>' + escapeHtml(String(body.value_km2)) + ' km²</strong> (interval ' + escapeHtml(String(body.interval_km2 && body.interval_km2.lower)) + ' – ' + escapeHtml(String(body.interval_km2 && body.interval_km2.upper)) + ' km²)</span>' +
+          '<span>Model: ' + escapeHtml(m.model_id || "") + ' v' + escapeHtml(m.version || "") + ' · horizon: ' + escapeHtml(m.prediction_horizon || "") + '</span>' +
+          '<span style="color:var(--color-muted);">Inputs: ' + escapeHtml((body.inputs || []).map(function (i) { return i.input_id; }).join(", ")) + '</span>' +
+          '<span style="color:var(--color-muted);">Uncertainty: ' + escapeHtml(m.uncertainty || "") + '</span>' +
+          '<span style="color:var(--color-muted);">Limitations: ' + escapeHtml((m.limitations || []).join(" | ")) + '</span>' +
+          '<span style="color:var(--color-muted);">Requires officer approval: ' + (body.requires_officer_approval ? "yes" : "no") + '</span>' +
+        '</div>'
+      );
+    } catch (err) {
+      renderIntelligenceOutput('<div style="color:var(--color-danger);">Prediction request failed: ' + escapeHtml(err && err.message ? err.message : "network error") + '</div>');
+    }
+  }
+
+  async function runPhase3TtgSimulation() {
+    const cfg = phase3Config();
+    const outEl = document.getElementById("phase3IntelligenceOutput");
+    if (outEl) outEl.innerHTML = '<span style="color:var(--color-muted);">Running TTG intervention simulation…</span>';
+    const areaEl = document.getElementById("phase3TtgArea");
+    const survivalEl = document.getElementById("phase3TtgSurvival");
+    const cyclesEl = document.getElementById("phase3TtgCycles");
+    const params = {
+      restoration_area_km2: areaEl ? parseFloat(areaEl.value) : 10,
+      survival_rate: survivalEl ? parseFloat(survivalEl.value) : 0.8,
+      assessment_cycles: cyclesEl ? parseInt(cyclesEl.value, 10) : 2
+    };
+    try {
+      const res = await vanaFetch(cfg.INTELLIGENCE_TTG_SIMULATE, {
+        method: "POST",
+        headers: phase3AuthHeaders(),
+        body: JSON.stringify({
+          intervention_type: "mangrove_restoration_area_addition",
+          input_parameters: params
+        })
+      });
+      const body = await res.json();
+      if (!res.ok) {
+        const detail = (body && body.detail) ? (typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail)) : ("HTTP " + res.status);
+        renderIntelligenceOutput('<div style="color:var(--color-danger);">TTG simulation UNAVAILABLE/rejected: ' + escapeHtml(detail) + '</div>');
+        return;
+      }
+      if (body.evidence_class === "UNAVAILABLE") {
+        renderIntelligenceOutput('<div style="color:var(--color-danger);">TTG simulation UNAVAILABLE: ' + escapeHtml(body.reason || "official baseline missing") + '</div>');
+        return;
+      }
+      const m = body.model_manifest || {};
+      renderIntelligenceOutput(
+        '<div style="display:flex;flex-direction:column;gap:4px;">' +
+          '<strong style="color:var(--color-text);">SIMULATED (SCENARIO OUTPUT — NOT AN OBSERVED RESULT)</strong>' +
+          '<span>Intervention: ' + escapeHtml(body.intervention_type || "") + '</span>' +
+          '<span>Baseline (official state mangrove cover): ' + escapeHtml(String(body.baseline_value)) + ' km² · Simulated: <strong>' + escapeHtml(String(body.simulated_value)) + ' km²</strong> · Delta: ' + escapeHtml(String(body.delta_value)) + ' km²</span>' +
+          '<span>Parameters: area ' + escapeHtml(String(body.input_parameters.restoration_area_km2)) + ' km² · survival ' + escapeHtml(String(body.input_parameters.survival_rate)) + ' · cycles ' + escapeHtml(String(body.input_parameters.assessment_cycles)) + '</span>' +
+          '<span>Model: ' + escapeHtml(m.model_id || "") + ' v' + escapeHtml(m.version || "") + ' · formula: ' + escapeHtml(m.formula || "") + '</span>' +
+          '<span style="color:var(--color-muted);">Uncertainty: ' + escapeHtml(m.uncertainty || "") + '</span>' +
+          '<span style="color:var(--color-muted);">Limitations: ' + escapeHtml((m.limitations || []).join(" | ")) + '</span>' +
+        '</div>'
+      );
+    } catch (err) {
+      renderIntelligenceOutput('<div style="color:var(--color-danger);">TTG simulation request failed: ' + escapeHtml(err && err.message ? err.message : "network error") + '</div>');
+    }
+  }
+
+  window.loadGujaratPhase3Panels = loadGujaratPhase3Panels;
+  window.runPhase3Prediction = runPhase3Prediction;
+  window.runPhase3TtgSimulation = runPhase3TtgSimulation;
+})();
+
+
+// =============================================================================
+// GUJARAT PHASE 4 (H3-H4 INTEGRATION) — ASK VANA CONVERSATIONAL BINDINGS
+// Connects the authenticated Ask VANA endpoint (permitted MasterDB data,
+// Phase 3 predictive/TTG/readiness/GIS intents, governed guide fallback) and
+// the honest voice language-status view. Renders evidence-class labels, trace
+// IDs, timestamps and per-service execution statuses; never fabricates data.
+// =============================================================================
+(function () {
+  "use strict";
+
+  function phase4Config() {
+    return window.VANA_CONFIG || {};
+  }
+
+  function phase4AuthHeaders() {
+    const headers = { "Content-Type": "application/json", "Accept": "application/json" };
+    if (window.VANA_AUTH && typeof window.VANA_AUTH.getAccessToken === "function" && window.VANA_AUTH.getAccessToken()) {
+      headers["Authorization"] = "Bearer " + window.VANA_AUTH.getAccessToken();
+    }
+    return headers;
+  }
+
+  function askVanaSetStatus(message, isError) {
+    const el = document.getElementById("askVanaStatus");
+    if (!el) return;
+    el.style.color = isError ? "var(--status-warn, #d97706)" : "var(--text-muted)";
+    el.textContent = message;
+  }
+
+  function askVanaRenderExecutions(executions) {
+    const el = document.getElementById("askVanaExecutions");
+    if (!el) return;
+    if (!Array.isArray(executions) || executions.length === 0) {
+      el.textContent = "";
+      return;
+    }
+    el.innerHTML = executions.map(function (ex) {
+      return '<div>' +
+        escapeHtml(ex.service || "service") + ' — ' + escapeHtml(ex.status || "UNKNOWN") +
+        ' · ' + escapeHtml(String(Math.round(Number(ex.latency_ms || 0))) + ' ms') +
+        (ex.evidence_class ? ' · ' + escapeHtml(ex.evidence_class) : '') +
+        (ex.model_id ? ' · ' + escapeHtml(ex.model_id) : '') +
+      '</div>';
+    }).join("");
+  }
+
+  function askVanaPlayAudio(b64, mediaType) {
+    try {
+      const audio = new Audio("data:" + (mediaType || "audio/wav") + ";base64," + b64);
+      audio.play().catch(function () { /* autoplay policy: user may replay manually */ });
+    } catch (e) { /* playback unsupported */ }
+  }
+
+  async function askVanaSubmit() {
+    const cfg = phase4Config();
+    const qEl = document.getElementById("askVanaQuestion");
+    const langEl = document.getElementById("askVanaLanguage");
+    const speakEl = document.getElementById("askVanaSpeak");
+    const answerEl = document.getElementById("askVanaAnswer");
+    const traceEl = document.getElementById("askVanaTrace");
+
+    const question = qEl ? String(qEl.value || "").trim() : "";
+    if (!question) {
+      askVanaSetStatus("Please type a question before asking VANA.", true);
+      return;
+    }
+    askVanaSetStatus("Asking VANA (authenticated request in flight)…", false);
+    if (answerEl) answerEl.textContent = "";
+
+    const body = {
+      question: question,
+      lang: langEl ? langEl.value : "en",
+      speak: !!(speakEl && speakEl.checked)
+    };
+
+    try {
+      const res = await vanaFetch(cfg.ASK_VANA, {
+        method: "POST",
+        headers: phase4AuthHeaders(),
+        body: JSON.stringify(body)
+      });
+      const payload = await res.json();
+
+      if (res.status === 401) {
+        askVanaSetStatus("Authentication required: sign in again to use Ask VANA.", true);
+        return;
+      }
+      if (res.status === 403) {
+        askVanaSetStatus((payload && payload.errors && payload.errors[0]) || "Your role is not permitted for this request.", true);
+        askVanaRenderExecutions([]);
+        if (traceEl && payload && payload.trace_id) traceEl.textContent = "trace_id: " + payload.trace_id;
+        return;
+      }
+      if (res.status === 400) {
+        askVanaSetStatus(((payload && payload.errors) || ["Request rejected."]).join(" "), true);
+        askVanaRenderExecutions([]);
+        if (traceEl && payload && payload.trace_id) traceEl.textContent = "trace_id: " + payload.trace_id;
+        return;
+      }
+
+      const answer = (payload && payload.answer) || {};
+      const evidence = answer.evidence_class || "UNAVAILABLE";
+      const labelPrefix = evidence === "PREDICTED"
+        ? "PREDICTED (advisory only — not an observed result)"
+        : (evidence === "SIMULATED"
+          ? "SIMULATED (scenario output — not an observed result)"
+          : (evidence === "UNAVAILABLE" ? "UNAVAILABLE" : "OBSERVED (permitted MasterDB / official data)"));
+
+      if (answerEl) {
+        answerEl.innerHTML =
+          '<div style="font-weight:700;margin-bottom:3px;">' + escapeHtml(labelPrefix) + '</div>' +
+          '<div>' + escapeHtml(answer.text || "No answer content was returned.") + '</div>' +
+          (Array.isArray(answer.sources) && answer.sources.length
+            ? '<div style="margin-top:4px;color:var(--text-muted);font-size:10.5px;">Sources: ' + answer.sources.map(escapeHtml).join(" · ") + '</div>'
+            : "");
+      }
+      askVanaRenderExecutions((payload && payload.service_executions) || []);
+      if (traceEl) {
+        traceEl.textContent = "trace_id: " + (payload.trace_id || "UNAVAILABLE") +
+          " · timestamp: " + (payload.timestamp || "UNAVAILABLE") +
+          " · role: " + ((payload.user_context && payload.user_context.role) || "UNKNOWN") +
+          " · status: " + (payload.status || "UNKNOWN");
+      }
+
+      const speak = payload && payload.speak;
+      if (speak && speak.status === "SYNTHESIZED" && speak.audio_b64) {
+        askVanaSetStatus("Answer spoken in " + (speak.language || "en") + " (" + (speak.audio_bytes || 0) + " bytes WAV).", false);
+        askVanaPlayAudio(speak.audio_b64, speak.media_type);
+      } else if (speak && speak.status === "NOT IMPLEMENTED") {
+        askVanaSetStatus("Speech synthesis for '" + (speak.language || "gu") + "' is NOT IMPLEMENTED (" + (speak.blocker || "GJ-BLK-04") + "); no audio was generated and no silent English fallback was used.", true);
+      } else if (speak && speak.status === "UNAVAILABLE") {
+        askVanaSetStatus("Speech synthesis unavailable (" + (speak.error_code || "TTS_UNAVAILABLE") + "); the text answer above remains authoritative.", true);
+      } else {
+        askVanaSetStatus("Answer returned with evidence class " + evidence + ".", false);
+      }
+
+      // STT and TTV statuses stay visibly honest in the drawer.
+      const sttBtn = document.getElementById("btnAskVanaStt");
+      if (sttBtn) sttBtn.title = "STT (/v1/stt/transcribe) returns HTTP 501 — NOT IMPLEMENTED";
+    } catch (err) {
+      askVanaSetStatus("Ask VANA request failed: " + (err && err.message ? err.message : "network error"), true);
+    }
+  }
+
+  async function loadVoiceLanguageStatusBadge() {
+    const statusEl = document.getElementById("askVanaStatus");
+    try {
+      const res = await vanaFetch(phase4Config().VOICE_LANGUAGE_STATUS, { headers: phase4AuthHeaders() });
+      if (!res.ok || !statusEl) return;
+      const payload = await res.json();
+      const tts = payload.tts || {};
+      const stt = payload.stt || {};
+      const ttv = payload.ttv || {};
+      statusEl.textContent =
+        "TTS verified: " + (tts.verified_languages || []).join(", ") +
+        " · Gujarati TTS: " + (tts.gujarati_status || "NOT IMPLEMENTED") +
+        " · STT: " + (stt.status || "NOT IMPLEMENTED") +
+        " · TTV: " + (ttv.status || "BLOCKED");
+    } catch (_) { /* offline: static honest defaults remain in markup */ }
+  }
+
+  window.askVanaSubmit = askVanaSubmit;
+  window.loadVoiceLanguageStatusBadge = loadVoiceLanguageStatusBadge;
+
+  document.addEventListener("DOMContentLoaded", function () {
+    if (document.getElementById("askVanaSection")) {
+      try { loadVoiceLanguageStatusBadge(); } catch (_) { }
+    }
+  });
+})();

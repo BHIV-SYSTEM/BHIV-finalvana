@@ -151,6 +151,7 @@ def resolve_environmental_context(
     # Query MasterDB for live canopy density if available
     canopy_density = meta["official_canopy_density"]
     canonical_id = meta["canonical_record_id"]
+    data_source = "STATIC_REFERENCE_ENVELOPE"
 
     try:
         if os.path.exists(MASTERDB_PATH):
@@ -161,6 +162,7 @@ def resolve_environmental_context(
             if row:
                 canopy_density = float(row[0]) if row[0] is not None else canopy_density
                 canonical_id = str(row[1]) if row[1] else canonical_id
+                data_source = "MASTERDB_OFFICIAL_RECORD"
             conn.close()
     except Exception:
         pass  # Fall back to verified envelope constants
@@ -194,6 +196,8 @@ def resolve_environmental_context(
         "statutory_action": "ALLOW",
         "language": resolved_lang,
         "plain_language_summary": success_summaries[resolved_lang],
+        "data_source": data_source,
+        "data_class": "HISTORICAL" if data_source == "MASTERDB_OFFICIAL_RECORD" else "REFERENCE_ENVELOPE_UNVERIFIED",
         "trace_id": trace_id,
         "timestamp": now_iso,
     }
@@ -581,21 +585,27 @@ def format_citizen_ux_card(
             "assistance_note": copy_by_lang["assistance_note"],
             "ai_guidance": copy_by_lang["ai_guidance"],
             "language_options": language_options,
-            "status": "VERIFIED_PROTECTED_ZONE",
-            "source": {
-                "source_id": "SRC-VANA-NAGARPRANALI-CTX",
-                "source_name": "VANA Nagarpranali Environmental Context Adapter",
-                "authority": "MasterDB & Authoritative Ecological Zone Envelope",
-                "retrieved_at": env_ctx.get("timestamp"),
-            },
+            "source": env_ctx.get("data_source", "STATIC_REFERENCE_ENVELOPE"),
+            "data_source": env_ctx.get("data_source", "STATIC_REFERENCE_ENVELOPE"),
+            "data_class": env_ctx.get("data_class", "REFERENCE_ENVELOPE_UNVERIFIED"),
+            "status": (
+                "AUTHORITATIVE_HISTORICAL"
+                if env_ctx.get("data_source") == "MASTERDB_OFFICIAL_RECORD"
+                else "UNVERIFIED_REFERENCE_ENVELOPE"
+            ),
             "provenance": {
                 "trace_id": env_ctx.get("trace_id"),
                 "canonical_record_id": env_ctx.get("canonical_record_id"),
                 "zone_id": env_ctx.get("zone_id"),
                 "governance_status": env_ctx.get("governance_status") or "verified_protected_zone",
-                "verification_basis": "MasterDB official forest cover / verified zone envelope",
                 "timestamp": env_ctx.get("timestamp"),
+                "note": (
+                    "Derived from static surveillance envelope pending live MasterDB official/community feed verification (CD-01)."
+                    if env_ctx.get("data_source") != "MASTERDB_OFFICIAL_RECORD"
+                    else "Retrieved from MasterDB official_forest_cover_record."
+                ),
             },
+            "timestamp": env_ctx.get("timestamp"),
         }
 
     unmapped_copy = {
@@ -673,21 +683,19 @@ def format_citizen_ux_card(
         "assistance_note": unmapped_copy["assistance_note"],
         "ai_guidance": unmapped_copy["ai_guidance"],
         "language_options": language_options,
-        "status": "UNMAPPED_ABSTAIN",
-        "source": {
-            "source_id": "SRC-VANA-NAGARPRANALI-CTX",
-            "source_name": "VANA Nagarpranali Environmental Context Adapter",
-            "authority": "Fail-Closed Zone Boundary Policy",
-            "retrieved_at": env_ctx.get("timestamp"),
-        },
+        "source": "VANA_FAIL_CLOSED_BOUNDARY_CHECK",
+        "data_source": "VANA_FAIL_CLOSED_BOUNDARY_CHECK",
+        "data_class": "UNAVAILABLE",
+        "status": "OUTSIDE_VERIFIED_BOUNDARY",
         "provenance": {
             "trace_id": env_ctx.get("trace_id"),
             "abstention_id": env_ctx.get("abstention_id"),
             "governance_status": env_ctx.get("governance_status", "governed_abstention"),
             "statutory_action": env_ctx.get("statutory_action", "noop"),
-            "verification_basis": "Location outside verified forest/mangrove envelope; fail-closed ABSTAIN",
             "timestamp": env_ctx.get("timestamp"),
+            "note": "Location outside verified surveillance envelopes; no authoritative community/scheme data claimed (CD-01).",
         },
+        "timestamp": env_ctx.get("timestamp"),
     }
 
 

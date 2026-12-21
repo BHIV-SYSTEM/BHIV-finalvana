@@ -52,9 +52,8 @@ def copied_masterdb(tmp_path, monkeypatch):
     auth_service.init_users_table(db_path=db_url)
     unified_auth_runtime.init_governance_audit_table()
 
-    if not has_src:
-        from seed_official_forest_cover import seed_official_forest_cover
-        seed_official_forest_cover()
+    from seed_official_forest_cover import seed_official_forest_cover
+    seed_official_forest_cover()
 
     tokens = {}
     for email, role in [

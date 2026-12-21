@@ -163,11 +163,11 @@ def test_cd01_citizen_view_includes_provenance_source_status():
     import nagarpranali_adapter
 
     mapped = nagarpranali_adapter.format_citizen_ux_card(lat=19.1288, lon=72.9421, lang="en")
-    assert mapped["status"] == "VERIFIED_PROTECTED_ZONE"
-    assert isinstance(mapped["source"], dict) and mapped["source"]["source_id"]
+    assert mapped["status"] in ("AUTHORITATIVE_HISTORICAL", "UNVERIFIED_REFERENCE_ENVELOPE")
+    assert mapped["source"]
     assert isinstance(mapped["provenance"], dict) and mapped["provenance"]["trace_id"]
 
     unmapped = nagarpranali_adapter.format_citizen_ux_card(lat=28.6139, lon=77.2090, lang="en")
-    assert unmapped["status"] == "UNMAPPED_ABSTAIN"
-    assert isinstance(unmapped["source"], dict) and unmapped["source"]["source_id"]
+    assert unmapped["status"] == "OUTSIDE_VERIFIED_BOUNDARY"
+    assert unmapped["source"] == "VANA_FAIL_CLOSED_BOUNDARY_CHECK"
     assert isinstance(unmapped["provenance"], dict) and unmapped["provenance"]["abstention_id"]

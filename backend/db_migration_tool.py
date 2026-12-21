@@ -4,7 +4,7 @@ VANA Cloud Database Migration & PostGIS Hardening Tool
 Implements Phase 4 Cloud Infrastructure & Database Hardening:
   1. Universal DATABASE_URL validation and driver resolution.
   2. PostGIS spatial point and polygon conversion (EPSG:4326).
-  3. Introspection and row parity audit across all 19 MasterDB tables.
+  3. Introspection and row parity audit across all 18 canonical MasterDB tables.
   4. Zero-Data-Loss verification: guarantees identical record counts and
      cryptographic SHA-256 fingerprint preservation during migration.
 """
@@ -50,7 +50,6 @@ class DatabaseMigrationManager:
         "sensor_calibration_registry",
         "source",
         "statutory_dispatch_ledger",
-        "test_lock",
         "user_sessions",
         "users",
     ]
@@ -97,7 +96,7 @@ class DatabaseMigrationManager:
 
     def inspect_source_database(self) -> Dict[str, Any]:
         """
-        Inspects the active MasterDB SQLite database and audits row counts across all 19 tables.
+        Inspects the active MasterDB SQLite database and audits row counts across all 18 canonical tables.
         """
         conn = masterdb_db.get_connection()
         try:
