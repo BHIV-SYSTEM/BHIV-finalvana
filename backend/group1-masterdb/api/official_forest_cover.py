@@ -312,7 +312,7 @@ def _reconcile_forest_cover_components(
         if delta < -0.05:
             status = "COMPONENT_EXCEEDS_TOTAL"
         elif abs(delta) <= 0.05:
-            status = "RECONCILED"
+            status = "EXACT_MATCH"
         else:
             status = "PARTIAL_COMPONENTS_OUTSIDE_RFA"
     else:
