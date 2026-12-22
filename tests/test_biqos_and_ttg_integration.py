@@ -135,6 +135,7 @@ def test_biqos_failure_paths_denied_stale_unavailable_malformed(day3_env):
     # 2. Stale source + CRS/licence mismatch
     stale_resp = ac.post(
         "/api/biqos/alignment/check",
+        headers=_auth(tokens, "ADMIN"),
         json={
             "provider_meta": {
                 "crs": "EPSG:32643",
@@ -187,7 +188,7 @@ def test_biqos_failure_paths_denied_stale_unavailable_malformed(day3_env):
         },
     ]
     for bad in malformed_cases:
-        v_resp = ac.post("/api/biqos/validate", json=bad)
+        v_resp = ac.post("/api/biqos/validate", headers=_auth(tokens, "ADMIN"), json=bad)
         assert v_resp.status_code == 200
         assert v_resp.json()["valid"] is False
         assert len(v_resp.json()["errors"]) >= 1
