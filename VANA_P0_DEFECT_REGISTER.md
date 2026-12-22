@@ -42,7 +42,23 @@
 
 ---
 
-## 3. Remaining Open Items Before Final Release Sign-Off
+## 3. Server-Side RBAC & Official Report Audit (`tests/test_rbac_and_official_reports.py`)
+
+* **Command:** `pytest tests/test_rbac_and_official_reports.py -v --tb=short`
+* **Summary:** **2 passed, 5 failed** (Official reports, debug-leak checks, and admin-only endpoints passed; 5 RBAC gaps reproduced below).
+
+| ID | Area | Priority | Fix Owner | Status | Verification Test | Observed Evidence (22 Dec) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **RBAC-01** | Unauthenticated `/api/agents/interact` fallback | P1 | Pritesh Patra | **OPEN — REPRODUCED** | `test_rbac_agent_interact_rejects_unauthenticated_and_invalid_tokens` | `POST /api/agents/interact` without `Authorization` (or with invalid token) silently falls back to `FIELD_AGENT` and returns `200 OK` instead of `401` (`backend/unified_auth_runtime.py:670-690`). |
+| **RBAC-02** | Unprivileged `/api/agents/toggle` access | P1 | Pritesh Patra / Kaushal Yadav | **OPEN — REPRODUCED** | `test_rbac_agent_toggle_restricted_to_privileged_roles` | `POST /api/agents/toggle` checks login but not role; `FOREST_DWELLER` can pause/resume agents (`200 OK` instead of `403`, `backend/unified_auth_runtime.py:696-706`). |
+| **RBAC-03** | Enforcement dispatch ledger exposed to `FOREST_DWELLER` | P1 | Pritesh Patra / Kaushal Yadav | **OPEN — REPRODUCED** | `test_rbac_dispatch_ledger_restricted_from_forest_dweller` | `GET /api/dispatch/ledger` checks login but not role; `FOREST_DWELLER` receives `200 OK` with enforcement dispatch records (`backend/unified_auth_runtime.py:850-885`). |
+| **RBAC-04** | Unauthenticated Nagarpranali & BIQOS `POST` endpoints | P1 | Pritesh Patra | **OPEN — REPRODUCED** | `test_rbac_nagarpranali_and_biqos_mutations_require_auth` | `POST /api/nagarpranali/enrich`, `/bucket/seal`, `/lifecycle/run`, `/api/biqos/validate`, and `/api/biqos/alignment/check` lack `Authorization` checks (`200`/`422` instead of `401`). |
+| **RBAC-05** | MasterDB auth ordering (`422` before `401`) | P1 | Pritesh Patra | **OPEN — REPRODUCED** | `test_rbac_masterdb_write_endpoints_strict_401_and_403` | `POST /api/v1/official/forest-cover` runs `verify_write_auth` inside the handler body instead of `Depends(...)`, returning `422` on `{}` before `401` (`backend/group1-masterdb/api/main.py:783-790`). |
+
+---
+
+## 4. Remaining Open Items Before Final Release Sign-Off
 
 1. Fix the 2 non-stale full-suite failures (`test_official_forest_cover_benchmark_persisted_and_retrieved` and `test_60_frontend_phase3_wiring_markers`) and update the 4 stale `"CONFIRMED_LIVE"` test assertions to `"CONTROLLED_SYNTHETIC"`.
-2. Perform controlled browser UI verification (F01–F06 visual checks) and Day 3 BIQOS live integration & failure-path acceptance tests.
+2. Fix `RBAC-01` through `RBAC-05` in `backend/unified_auth_runtime.py` and `backend/group1-masterdb/api/main.py`, and sanitize raw `str(exc)` error `"note"` fields on `/api/sensors/calibration` and `/api/dispatch/ledger`.
+3. Perform controlled browser UI verification (F01–F06 visual checks) and Day 3 BIQOS live integration & failure-path acceptance tests.
