@@ -57,8 +57,40 @@
 
 ---
 
-## 4. Remaining Open Items Before Final Release Sign-Off
+## 4. BIQOS / TANTRA Convergence & TTG Simulation (`tests/test_biqos_and_ttg_integration.py`)
+
+* **Commands:**
+  * `pytest tests/test_biqos_verification.py -v --tb=short` → **4 passed, 0 failed** (1.53s)
+  * `pytest tests/test_biqos_and_ttg_integration.py -v --tb=short` → **4 passed, 0 failed** (55.39s)
+* **Verified Coverage:**
+  * Live authenticated BIQOS manifest, BharatMala/NICAI consumer export (`domain_logic_copied=False`, `store_duplicated=False`, `sensitive_coordinates_masked=True`), and inbound hydrology/coastal/infrastructure contract.
+  * Failure paths: denied access (`401`/`403`), stale/mismatched CRS/licence alignment, unavailable resource (`404`/`503` fail-closed envelope), malformed/semantic MDU payload rejection, and `Idempotency-Key` retry/conflict (`201 -> 200 REPLAY -> 409 CONFLICT`).
+  * TTG baseline-vs-scenario simulation (`POST /api/intelligence/ttg/simulate`) carries `trace_id`, `SIMULATED` labelling, and `uncertainty`/`assumptions` metadata.
+  * Upstream live boundary: `GET /api/biqos/manifest` honestly reports `masterdb_external`, `tantra_core_attach`, `bharatmala_nicai_live`, and `mantra_yantra_vajra` as pending upstream counterpart confirmation/wiring.
+
+---
+
+## 5. 9-Area Acceptance Matrix & Final Handover Verdict
+
+| Area | Status | Evidence / Notes |
+| :--- | :--- | :--- |
+| **Data/status** | **PASS (API)** / Browser pending | F01, F02 verified in `tests/test_p0_defects.py` (`8/8` passed). |
+| **Official reports** | **PASS (API)** / 1 E2E conflict | F03, F04 verified; `test_official_forest_cover_benchmark_persisted_and_retrieved` returned `CONFLICT`. |
+| **Freshness** | **PASS (API)** | F05 verified (`CONTROLLED_SYNTHETIC` never labelled `CONFIRMED_LIVE`). |
+| **Field readiness** | **PASS (API/JS)** / Browser pending | F06 verified on `/api/sensors/calibration` and `app.js`. |
+| **Decision workflow** | **PASS (API)** | F07 verified (`observation_id` required; read-only GETs cause no mutation). |
+| **RBAC/UI** | **PARTIAL — BLOCKED** | Admin endpoints pass, but `RBAC-01`–`RBAC-05` reproduced + `index.html` advisory marker missing. |
+| **Community safety** | **PASS (API)** | `CD-01` verified on `/api/nagarpranali/citizen-view`. |
+| **E2E/integration** | **PARTIAL** | Local BIQOS/MDU/failure-path/idempotency tests pass (`8/8`); live upstream BIQOS/TANTRA counterpart wiring pending. |
+| **TTG/prediction** | **PASS (API)** | `POST /api/intelligence/ttg/simulate` verified with `SIMULATED` & `uncertainty`/`assumptions` labels. |
+
+**Final Handover Verdict:** **PARTIALLY COMPLETE / HOLD**  
+Production acceptance remains on **HOLD** until `RBAC-01`–`RBAC-05`, the 2 non-stale full-suite regression items (`test_official_forest_cover_benchmark_persisted_and_retrieved`, `test_60_frontend_phase3_wiring_markers`), controlled browser UI checks, and upstream BIQOS/TANTRA counterpart sign-off are closed.
+
+---
+
+## 6. Remaining Open Items Before Final Release Sign-Off
 
 1. Fix the 2 non-stale full-suite failures (`test_official_forest_cover_benchmark_persisted_and_retrieved` and `test_60_frontend_phase3_wiring_markers`) and update the 4 stale `"CONFIRMED_LIVE"` test assertions to `"CONTROLLED_SYNTHETIC"`.
 2. Fix `RBAC-01` through `RBAC-05` in `backend/unified_auth_runtime.py` and `backend/group1-masterdb/api/main.py`, and sanitize raw `str(exc)` error `"note"` fields on `/api/sensors/calibration` and `/api/dispatch/ledger`.
-3. Perform controlled browser UI verification (F01–F06 visual checks) and Day 3 BIQOS live integration & failure-path acceptance tests.
+3. Perform controlled browser UI verification (F01–F06 visual checks) and complete live upstream BIQOS/TANTRA/BharatMala-NICAI counterpart confirmation.
