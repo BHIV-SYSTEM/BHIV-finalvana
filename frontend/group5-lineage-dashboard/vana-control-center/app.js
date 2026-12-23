@@ -441,7 +441,7 @@ async function handleDashboardLogin(event) {
     passInput.value = "";
     closeDashboardLoginModal();
     initDashboardAuthUI();
-    // Re-run pipeline to execute authenticated step
+    // Refresh read-only dashboard state after login (F07: no unintended execution)
     await fetchLive();
   } else {
     if (errEl) {
@@ -824,7 +824,8 @@ async function vanaFetch(url, options = {}) {
 // =============================================================================
 // LIVE RUNTIME PIPELINE (STRICT FAIL-CLOSED)
 // =============================================================================
-async function fetchLive(targetObservationId) {
+async function fetchLive(targetObservationId, options) {
+  const executeGate = Boolean(options && options.executeGate === true);
   const hasExplicitTarget = Boolean(targetObservationId && typeof targetObservationId === "string" && targetObservationId.trim());
   if (hasExplicitTarget) {
     currentObservationId = targetObservationId.trim();
@@ -1134,8 +1135,19 @@ async function fetchLive(targetObservationId) {
     g2Success = false;
   }
 
-  // STEP 3: Governed Execution Gate (Strict Fail-Closed + RBAC)
-  if (g1Success && g2Success) {
+  // STEP 3: Governed Execution Gate (Strict Fail-Closed + RBAC + F07 Read-Only Guard)
+  // Read-only navigation/inspection must NOT trigger POST /vana/execute or emit NOOP audit rows.
+  if (g1Success && g2Success && !executeGate) {
+    data.group4 = {
+      read_only_deferred: true,
+      skipped: true,
+      status: "NOT_EXECUTED_READ_ONLY",
+      ruling: g2Ruling || "ABSTAIN",
+      decision_action: g2AbstentionRequired ? "noop" : "pending_explicit_execution",
+      fail_reason: "Read-only inspection: execution gate was not triggered. Use explicit Replay/Execute action to dispatch Group 4."
+    };
+    g4Success = false;
+  } else if (g1Success && g2Success) {
     const isAuth = window.VANA_AUTH && window.VANA_AUTH.isAuthenticated();
     const isLive = window.VANA_AUTH && typeof window.VANA_AUTH.isLiveValidated === "function" ? window.VANA_AUTH.isLiveValidated() : true;
     if (!isAuth) {
@@ -1262,6 +1274,9 @@ async function fetchLive(targetObservationId) {
   const okCount = (g1Success ? 1 : 0) + (g2Success ? 1 : 0) + (g4Success ? 1 : 0);
   if (okCount === 3) {
     if (statusText) statusText.textContent = "SYSTEM OPERATIONAL";
+    if (statusPill) statusPill.className = "system-status-pill";
+  } else if (g1Success && g2Success && data.group4 && data.group4.read_only_deferred) {
+    if (statusText) statusText.textContent = "READ-ONLY READY";
     if (statusPill) statusPill.className = "system-status-pill";
   } else if (okCount > 0) {
     if (statusText) statusText.textContent = `${okCount} OF 3 SERVICES REACHABLE`;
@@ -4393,7 +4408,8 @@ async function triggerReplayVerification() {
   switchMainTab("historyView", document.getElementById("navItemHistory"));
   switchHistorySubTab("replay");
 
-  await fetchLive();
+  // Explicit replay execution (F07: opt-in execution gate only on deliberate replay action)
+  await fetchLive(undefined, { executeGate: true });
 
   const baseline = baselineReplayState || currentRuntimeData;
   const current = currentRuntimeData;
@@ -7535,7 +7551,7 @@ function renderCommunityIncidents() {
       statusColor = "#38BDF8";
       statusBg = "rgba(56,189,248,0.14)";
       statusBorder = "rgba(56,189,248,0.35)";
-    } else if (inc.status === "ACKNOWLEDGED") {
+    } else if (inc.status === "ACKNOWLEDGED" || inc.status === "PENDING_BACKEND_DISPATCH" || inc.status === "UNVERIFIED_SAMPLE") {
       statusColor = "#F59E0B";
       statusBg = "rgba(245,158,11,0.14)";
       statusBorder = "rgba(245,158,11,0.35)";
@@ -7609,10 +7625,11 @@ function handleIncidentSubmit(e) {
     category: catVal.replace(/^[^\w]+/, "").trim(),
     zone: zoneVal,
     landmark: landmarkVal,
-    details: descVal || "Community report dispatched to Range Forest Office.",
+    details: descVal || "Recorded locally in browser session — awaiting backend dispatch integration.",
     urgency: urgencyVal,
-    time: "Just now",
-    status: "DISPATCHED"
+    time: "Just now (local session)",
+    status: "PENDING_BACKEND_DISPATCH",
+    data_class: "LOCAL_SESSION_UNVERIFIED"
   };
 
   COMMUNITY_INCIDENTS.unshift(newIncident);
@@ -7623,17 +7640,17 @@ function handleIncidentSubmit(e) {
   if (descInp) descInp.value = "";
 
   if (typeof window.showVanaToast === "function") {
-    window.showVanaToast(`🚨 Incident ${newIncident.id} dispatched to Forest Patrol & QRT!`, "success");
+    window.showVanaToast(`Incident ${newIncident.id} saved locally only (live Patrol/QRT dispatch not connected).`, "warn");
   } else {
-    alert(`Incident ${newIncident.id} successfully dispatched to Range Forest Office.`);
+    alert(`Incident ${newIncident.id} saved locally in this session only. Live Range Forest Office dispatch is not yet connected.`);
   }
 }
 
 function applyForestScheme(schemeName) {
   if (typeof window.showVanaToast === "function") {
-    window.showVanaToast(`Application initiated for: "${schemeName}". Van Dhan Kendra / Tribal Dept notified!`, "success");
+    window.showVanaToast(`Preview only: "${schemeName}". No application submitted (Van Dhan / Tribal Dept backend not connected).`, "warn");
   } else {
-    alert(`Application initiated for: "${schemeName}". Van Dhan Kendra / Tribal Dept notified!`);
+    alert(`Preview only: "${schemeName}". No application was submitted because the live Van Dhan Kendra / Tribal Dept backend is not yet connected.`);
   }
 }
 
