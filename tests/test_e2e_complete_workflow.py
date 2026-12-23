@@ -623,7 +623,7 @@ def test_e2e_13_regional_csv_batch_integration_end_to_end(e2e_stack):
 
     summary = e2e_stack["g1_client"].get("/api/v1/dashboard/summary").json()
     by_region = {r["name"]: r for r in summary["regional_coverage"]["regions"]}
-    assert by_region["Western Ghats"]["count"] == 1 and by_region["Western Ghats"]["status"] == "CONFIRMED_LIVE"
-    assert by_region["Vidarbha"]["count"] == 1 and by_region["Vidarbha"]["status"] == "CONFIRMED_LIVE"
-    assert by_region["Konkan"]["count"] == 1 and by_region["Konkan"]["status"] == "CONFIRMED_LIVE"
+    assert by_region["Western Ghats"]["count"] == 1 and by_region["Western Ghats"]["status"] == "CONTROLLED_SYNTHETIC"
+    assert by_region["Vidarbha"]["count"] == 1 and by_region["Vidarbha"]["status"] == "CONTROLLED_SYNTHETIC"
+    assert by_region["Konkan"]["count"] == 1 and by_region["Konkan"]["status"] == "CONTROLLED_SYNTHETIC"
     assert by_region["Marathwada"]["count"] == 0 and by_region["Marathwada"]["status"] == "UNAVAILABLE / STANDBY"

@@ -547,7 +547,8 @@
                       Map</span>
                   </div>
                   <div class="panel-header-right">
-                    <span class="badge-status-pill" id="overviewMapLiveBadge" style="background:rgba(245,158,11,0.14);color:#f59e0b;border-color:rgba(245,158,11,0.35);">
+                    <span class="badge-status-pill" id="overviewMapLiveBadge"
+                      style="background:rgba(245,158,11,0.14);color:#f59e0b;border-color:rgba(245,158,11,0.35);">
                       <span class="pulse-dot" style="background:#f59e0b;"></span> <span>Historical Data</span>
                     </span>
                   </div>
@@ -822,7 +823,8 @@
                       <div class="region-progress-bar">
                         <div class="reg-fill" style="width: 100%; background:#f59e0b;"></div>
                       </div>
-                      <span class="region-val standby" id="overviewThaneBarVal" style="color:var(--color-warning);" data-i18n="overview.livePct">Archive</span>
+                      <span class="region-val standby" id="overviewThaneBarVal" style="color:var(--color-warning);"
+                        data-i18n="overview.livePct">Archive</span>
                     </div>
                     <div class="region-bar-item" onclick="filterRegionFromCoverage('Pune')"
                       title="Pune: Phase 2 Planned Deployment (Standby)">
@@ -918,7 +920,7 @@
                     <div id="p3SubPredict" class="phase3-action-box">
                       <div class="phase3-section-title">
                         <span>State Mangrove Trend Prediction</span>
-                        <span class="phase3-section-badge">Advisory</span>
+                        <span class="phase3-section-badge">PREDICTED — Advisory Only</span>
                       </div>
                       <div class="phase3-controls-row">
                         <label class="phase3-field">
@@ -939,20 +941,23 @@
                     <div id="p3SubSim" class="phase3-action-box" style="display:none;">
                       <div class="phase3-section-title">
                         <span>TTG Restoration Simulation</span>
-                        <span class="phase3-section-badge">Scenario</span>
+                        <span class="phase3-section-badge">SIMULATED — Not an Observed Result</span>
                       </div>
                       <div class="phase3-controls-row">
                         <label class="phase3-field">
                           <span>Area (km²)</span>
-                          <input type="number" id="phase3TtgArea" class="phase3-input" min="0.1" max="1000" step="0.1" value="10">
+                          <input type="number" id="phase3TtgArea" class="phase3-input" min="0.1" max="1000" step="0.1"
+                            value="10">
                         </label>
                         <label class="phase3-field">
                           <span>Survival</span>
-                          <input type="number" id="phase3TtgSurvival" class="phase3-input" min="0.01" max="1" step="0.01" value="0.8">
+                          <input type="number" id="phase3TtgSurvival" class="phase3-input" min="0.01" max="1"
+                            step="0.01" value="0.8">
                         </label>
                         <label class="phase3-field">
                           <span>Cycles</span>
-                          <input type="number" id="phase3TtgCycles" class="phase3-input" min="1" max="3" step="1" value="2">
+                          <input type="number" id="phase3TtgCycles" class="phase3-input" min="1" max="3" step="1"
+                            value="2">
                         </label>
                         <button type="button" class="btn-header primary phase3-run-btn" id="btnPhase3RunTtg"
                           onclick="window.runPhase3TtgSimulation()">
@@ -1052,7 +1057,8 @@
                   <div class="mon-stat-label">Locations With Available Data</div>
                   <div class="mon-stat-sub" id="monSummaryAvailableSub">1 Historical · 0 Connected</div>
                 </div>
-                <span class="status-pill waiting" id="monSummaryAvailableBadge" style="font-size:11px;">1 Historical</span>
+                <span class="status-pill waiting" id="monSummaryAvailableBadge" style="font-size:11px;">1
+                  Historical</span>
               </div>
 
               <!-- Card 3: Locations Awaiting Data -->
@@ -1434,7 +1440,8 @@
                   <div class="mon-stat-label">Active Patrol Units</div>
                   <div class="mon-stat-sub" id="foActiveMissionsSub">4 planned patrol schedules · None live</div>
                 </div>
-                <span class="status-pill waiting" id="foActiveMissionsBadge" style="font-size:11px;">Scheduled Only</span>
+                <span class="status-pill waiting" id="foActiveMissionsBadge" style="font-size:11px;">Scheduled
+                  Only</span>
               </div>
 
               <!-- Card 2: Hardware Telemetry Nodes -->
@@ -1479,7 +1486,8 @@
                       <polygon points="12 2 19 21 12 17 5 21 12 2" />
                     </svg>
                     <span>Drone &amp; Ground Surveillance Schedules</span>
-                    <span class="status-pill waiting" id="foMissionsGridBadge" style="font-size:10.5px;padding:2px 8px;">Scheduled Grid</span>
+                    <span class="status-pill waiting" id="foMissionsGridBadge"
+                      style="font-size:10.5px;padding:2px 8px;">Scheduled Grid</span>
                   </div>
                   <button type="button" class="btn-header" onclick="updateOfflineUI()"
                     style="font-size:11px;padding:3px 8px;">Refresh Missions</button>
@@ -1621,13 +1629,17 @@
                 <div class="content-panel" style="margin:0;">
                   <div class="panel-header">
                     <span class="panel-title" style="font-size:13px;font-weight:700;">Field Equipment Calibration</span>
-                    <span class="status-pill waiting" id="fieldCalibrationStatusPill" style="font-size:10px;padding:1px 6px;">Pending Check</span>
+                    <span class="status-pill waiting" id="fieldCalibrationStatusPill"
+                      style="font-size:10px;padding:1px 6px;">Pending Check</span>
                   </div>
-                  <div class="panel-body" id="fieldEquipmentCalibrationBody" style="padding:12px;display:flex;flex-direction:column;gap:10px;">
-                    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:rgba(0,0,0,0.2);border:1px solid var(--border-light);border-radius:6px;">
+                  <div class="panel-body" id="fieldEquipmentCalibrationBody"
+                    style="padding:12px;display:flex;flex-direction:column;gap:10px;">
+                    <div
+                      style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:rgba(0,0,0,0.2);border:1px solid var(--border-light);border-radius:6px;">
                       <div>
                         <div style="font-size:12px;font-weight:600;color:var(--text-main);">Field Sensor Registry</div>
-                        <div style="font-size:10.5px;color:var(--text-secondary);">Checking live sensor calibration status...</div>
+                        <div style="font-size:10.5px;color:var(--text-secondary);">Checking live sensor calibration
+                          status...</div>
                       </div>
                       <span class="status-pill waiting" style="font-size:10.5px;">Pending Check</span>
                     </div>
@@ -1665,7 +1677,8 @@
            ========================================================================= -->
           <section class="view-section" id="viewDecisions" style="display:none">
             <!-- Page Header -->
-            <div class="section-intro" style="display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-md);flex-wrap:wrap;">
+            <div class="section-intro"
+              style="display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-md);flex-wrap:wrap;">
               <div>
                 <h2 class="section-title">Decisions &amp; Action Status</h2>
                 <p class="section-subtitle">
@@ -1673,16 +1686,30 @@
                 </p>
               </div>
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                <button type="button" class="btn-header primary" id="btnDecisionsSubmitObs" onclick="openObservationSubmitModal()" title="Submit a new field observation">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/><line x1="12" y1="9" x2="12" y2="15"/><line x1="9" y1="12" x2="15" y2="12"/></svg>
+                <button type="button" class="btn-header primary" id="btnDecisionsSubmitObs"
+                  onclick="openObservationSubmitModal()" title="Submit a new field observation">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z" />
+                    <line x1="12" y1="9" x2="12" y2="15" />
+                    <line x1="9" y1="12" x2="15" y2="12" />
+                  </svg>
                   <span>+ Submit Observation</span>
                 </button>
                 <button type="button" class="btn-header" onclick="fetchLive()" title="Refresh latest assessment">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+                  </svg>
                   <span>Refresh</span>
                 </button>
-                <button type="button" class="btn-header" onclick="switchMainTab('historyView', document.getElementById('navItemHistory'))" title="View verification checklist and reports">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                <button type="button" class="btn-header"
+                  onclick="switchMainTab('historyView', document.getElementById('navItemHistory'))"
+                  title="View verification checklist and reports">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="16" y1="13" x2="8" y2="13" />
+                    <line x1="16" y1="17" x2="8" y2="17" />
+                  </svg>
                   <span>View Checklist</span>
                 </button>
               </div>
@@ -1727,7 +1754,8 @@
                   <div class="mon-stat-label">Pending Checks</div>
                   <div class="mon-stat-sub">Field sensor confirmation needed</div>
                 </div>
-                <span class="status-pill waiting" id="decSummaryGapsBadge" style="font-size:11px;">Awaiting Field Data</span>
+                <span class="status-pill waiting" id="decSummaryGapsBadge" style="font-size:11px;">Awaiting Field
+                  Data</span>
               </div>
             </div>
 
@@ -1744,7 +1772,8 @@
                   </div>
                 </div>
                 <div style="display:flex;align-items:center;gap:8px;">
-                  <button type="button" class="btn-header" onclick="fetchLive()" style="padding:4px 10px;font-size:11.5px;" title="Refresh live observation queue">
+                  <button type="button" class="btn-header" onclick="fetchLive()"
+                    style="padding:4px 10px;font-size:11.5px;" title="Refresh live observation queue">
                     <span>Refresh Queue</span>
                   </button>
                 </div>
@@ -1753,7 +1782,8 @@
                 <div class="table-responsive" style="border:none;border-radius:0;">
                   <table class="plain-table" style="min-width:780px;">
                     <thead>
-                      <tr style="border-bottom:1px solid var(--border-light);background:rgba(0,0,0,0.15);color:var(--text-secondary);font-size:11px;text-transform:uppercase;letter-spacing:0.04em;">
+                      <tr
+                        style="border-bottom:1px solid var(--border-light);background:rgba(0,0,0,0.15);color:var(--text-secondary);font-size:11px;text-transform:uppercase;letter-spacing:0.04em;">
                         <th style="padding:10px 14px;">Zone Name</th>
                         <th style="padding:10px 14px;">Zone Code</th>
                         <th style="padding:10px 14px;">Measurement</th>
@@ -1797,7 +1827,8 @@
                   <div class="assessment-callout paused" id="decisionsBlock">
                     <div class="assessment-status-heading" id="decisionsOutcomeTitle">Action paused</div>
                     <div class="assessment-status-text" id="decisionsOutcomeDesc">
-                      Field verification checks are not yet complete. Monitoring continues safely without triggering automated field actions.
+                      Field verification checks are not yet complete. Monitoring continues safely without triggering
+                      automated field actions.
                     </div>
                   </div>
 
@@ -1815,7 +1846,8 @@
                       </div>
                       <div class="dve-status-row">
                         <span class="dve-label">Hold Active:</span>
-                        <span class="dve-val" id="decDecisionAbstention" style="color:var(--status-warn);">Yes (Safety Check)</span>
+                        <span class="dve-val" id="decDecisionAbstention" style="color:var(--status-warn);">Yes (Safety
+                          Check)</span>
                       </div>
                     </div>
 
@@ -1823,7 +1855,8 @@
                       <div class="dve-header">Field Operations</div>
                       <div class="dve-status-row">
                         <span class="dve-label">Team Dispatch:</span>
-                        <span class="dve-val" id="decExecutionDispatched" style="color:var(--brand);">None (Paused)</span>
+                        <span class="dve-val" id="decExecutionDispatched" style="color:var(--brand);">None
+                          (Paused)</span>
                       </div>
                       <div class="dve-status-row">
                         <span class="dve-label">Planned Action:</span>
@@ -1842,8 +1875,10 @@
                       <span class="status-dot" style="background:var(--brand);"></span>
                       <strong style="font-size:12px;color:var(--text-main);">Safety Safeguard Active</strong>
                     </div>
-                    <div class="notice-callout-body" style="font-size:11.5px;color:var(--text-secondary);margin-top:3px;line-height:1.45;">
-                      Field teams are only dispatched once site verification and sensor checks are complete. Until then, automated dispatch remains paused with zero unnecessary field activity.
+                    <div class="notice-callout-body"
+                      style="font-size:11.5px;color:var(--text-secondary);margin-top:3px;line-height:1.45;">
+                      Field teams are only dispatched once site verification and sensor checks are complete. Until then,
+                      automated dispatch remains paused with zero unnecessary field activity.
                     </div>
                   </div>
 
@@ -1853,7 +1888,8 @@
                     <div class="decision-step-card">
                       <div class="decision-step-title">1. What We Observed</div>
                       <div class="decision-step-body" id="decisionsWhatObserved">
-                        Rainfall reading of 0.1 mm recorded for the Thane Creek monitoring area (19.1288° N, 72.9421° E) from regional weather monitoring.
+                        Rainfall reading of 0.1 mm recorded for the Thane Creek monitoring area (19.1288° N, 72.9421° E)
+                        from regional weather monitoring.
                       </div>
                     </div>
 
@@ -1861,7 +1897,8 @@
                     <div class="decision-step-card">
                       <div class="decision-step-title">2. What Is Still Needed</div>
                       <div class="decision-step-body" id="decisionsEvidenceNeeded" style="color:var(--status-warn);">
-                        On-site sensor calibration and local GPS verification are pending because this reading comes from regional weather monitoring rather than a field-calibrated sensor.
+                        On-site sensor calibration and local GPS verification are pending because this reading comes
+                        from regional weather monitoring rather than a field-calibrated sensor.
                       </div>
                     </div>
 
@@ -1869,7 +1906,8 @@
                     <div class="decision-step-card">
                       <div class="decision-step-title">3. Why Verification Matters</div>
                       <div class="decision-step-body" id="decisionsWhyReturned">
-                        Before sending response teams, VANA checks that readings are confirmed by verified field equipment to avoid unnecessary alerts.
+                        Before sending response teams, VANA checks that readings are confirmed by verified field
+                        equipment to avoid unnecessary alerts.
                       </div>
                     </div>
 
@@ -1877,7 +1915,8 @@
                     <div class="decision-step-card">
                       <div class="decision-step-title">4. Recommended Next Steps</div>
                       <div class="decision-step-body" id="decisionsNextStepText">
-                        No immediate field action is needed. Officers can monitor incoming updates or submit an on-site field observation with GPS coordinates and a photo.
+                        No immediate field action is needed. Officers can monitor incoming updates or submit an on-site
+                        field observation with GPS coordinates and a photo.
                       </div>
                     </div>
                   </div>
@@ -1914,7 +1953,8 @@
                       </div>
                       <div class="obs-detail-cell">
                         <div class="obs-detail-k">Station Reference</div>
-                        <div class="obs-detail-v mono" id="decPolicyObsId" style="font-size:11px;">Thane Creek Station</div>
+                        <div class="obs-detail-v mono" id="decPolicyObsId" style="font-size:11px;">Thane Creek Station
+                        </div>
                       </div>
                       <div class="obs-detail-cell" style="display:none;">
                         <div class="obs-detail-k">Canonical Record ID</div>
@@ -1947,7 +1987,9 @@
                     </div>
 
                     <div style="display:flex;gap:8px;">
-                      <button type="button" class="btn-header" onclick="switchMainTab('historyView', document.getElementById('navItemHistory'))" style="flex:1;justify-content:center;">
+                      <button type="button" class="btn-header"
+                        onclick="switchMainTab('historyView', document.getElementById('navItemHistory'))"
+                        style="flex:1;justify-content:center;">
                         <span>View Verification Checklist</span>
                       </button>
                     </div>
@@ -1966,16 +2008,36 @@
                   <summary><span>Technical details</span></summary>
                   <div class="tech-details-content">
                     <div class="tech-kv-grid">
-                      <div class="tech-kv-item"><div class="tech-v mono" id="pinnedOid"></div></div>
-                      <div class="tech-kv-item"><div class="tech-v mono" id="pinnedCanonicalRecordId"></div></div>
-                      <div class="tech-kv-item"><div class="tech-v mono" id="pinnedContextId"></div></div>
-                      <div class="tech-kv-item"><div class="tech-v mono" id="pinnedOutcomeTag"></div></div>
-                      <div class="tech-kv-item"><div class="tech-v mono" id="techRulingVal"></div></div>
-                      <div class="tech-kv-item"><div class="tech-v mono" id="techActionVal"></div></div>
-                      <div class="tech-kv-item"><div class="tech-v mono" id="techStatusVal"></div></div>
-                      <div class="tech-kv-item"><div class="tech-v mono" id="techAbstentionId"></div></div>
-                      <div class="tech-kv-item"><div class="tech-v mono" id="techEventId"></div></div>
-                      <div class="tech-kv-item"><div class="tech-v mono" id="techExecId"></div></div>
+                      <div class="tech-kv-item">
+                        <div class="tech-v mono" id="pinnedOid"></div>
+                      </div>
+                      <div class="tech-kv-item">
+                        <div class="tech-v mono" id="pinnedCanonicalRecordId"></div>
+                      </div>
+                      <div class="tech-kv-item">
+                        <div class="tech-v mono" id="pinnedContextId"></div>
+                      </div>
+                      <div class="tech-kv-item">
+                        <div class="tech-v mono" id="pinnedOutcomeTag"></div>
+                      </div>
+                      <div class="tech-kv-item">
+                        <div class="tech-v mono" id="techRulingVal"></div>
+                      </div>
+                      <div class="tech-kv-item">
+                        <div class="tech-v mono" id="techActionVal"></div>
+                      </div>
+                      <div class="tech-kv-item">
+                        <div class="tech-v mono" id="techStatusVal"></div>
+                      </div>
+                      <div class="tech-kv-item">
+                        <div class="tech-v mono" id="techAbstentionId"></div>
+                      </div>
+                      <div class="tech-kv-item">
+                        <div class="tech-v mono" id="techEventId"></div>
+                      </div>
+                      <div class="tech-kv-item">
+                        <div class="tech-v mono" id="techExecId"></div>
+                      </div>
                     </div>
                     <div class="raw-json-box" id="techRawDecisionJson"></div>
                   </div>
@@ -1990,23 +2052,32 @@
            ========================================================================= -->
           <section class="view-section" id="viewHistory" style="display:none">
             <!-- Page Header -->
-            <div class="section-intro" style="display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-md);flex-wrap:wrap;">
+            <div class="section-intro"
+              style="display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-md);flex-wrap:wrap;">
               <div>
                 <h2 class="section-title">Records &amp; Reports</h2>
                 <p class="section-subtitle">
-                  View verified forest zone status, verification checklists, and official Maharashtra forest cover benchmarks.
+                  View verified forest zone status, verification checklists, and official Maharashtra forest cover
+                  benchmarks.
                 </p>
               </div>
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                 <button type="button" class="btn-header" onclick="fetchLive()" title="Refresh latest forest records">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+                  </svg>
                   <span>Refresh</span>
                 </button>
-                <button type="button" class="btn-header" onclick="triggerReplayVerification()" style="display:none;" title="Replay verification">
+                <button type="button" class="btn-header" onclick="triggerReplayVerification()" style="display:none;"
+                  title="Replay verification">
                   <span>Run Replay</span>
                 </button>
-                <button type="button" class="btn-header" onclick="switchMainTab('decisionsView', document.getElementById('navItemDecisions'))" title="View decision status">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                <button type="button" class="btn-header"
+                  onclick="switchMainTab('decisionsView', document.getElementById('navItemDecisions'))"
+                  title="View decision status">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                  </svg>
                   <span>View Decisions</span>
                 </button>
               </div>
@@ -2031,7 +2102,8 @@
                   <div class="mon-stat-label">Record Status</div>
                   <div class="mon-stat-sub">Checksum recorded · Field pending</div>
                 </div>
-                <span class="status-pill waiting" id="audSummaryStagesBadge" style="font-size:11px;">Checksum Only</span>
+                <span class="status-pill waiting" id="audSummaryStagesBadge" style="font-size:11px;">Checksum
+                  Only</span>
               </div>
 
               <!-- Card 3: Verification Checks -->
@@ -2047,7 +2119,8 @@
               <!-- Card 4: Field Action State -->
               <div class="decision-stat-card">
                 <div class="mon-stat-info">
-                  <div class="mon-stat-val" style="color:var(--status-warn);" id="audSummaryExecVal">Monitoring Only</div>
+                  <div class="mon-stat-val" style="color:var(--status-warn);" id="audSummaryExecVal">Monitoring Only
+                  </div>
                   <div class="mon-stat-label">Field Action</div>
                   <div class="mon-stat-sub" id="audSummaryExecSub">Dispatch: None (Paused)</div>
                 </div>
@@ -2066,10 +2139,12 @@
               <button class="geo-mode-btn active" id="btnHistProvenance" onclick="switchHistorySubTab('provenance')">
                 <span>Verification Checklist</span>
               </button>
-              <button class="geo-mode-btn" id="btnHistReplay" style="display:none;" onclick="switchHistorySubTab('replay')">
+              <button class="geo-mode-btn" id="btnHistReplay" style="display:none;"
+                onclick="switchHistorySubTab('replay')">
                 <span>Deterministic Replay &amp; Diff</span>
               </button>
-              <button class="geo-mode-btn" id="btnHistEvidence" style="display:none;" onclick="switchHistorySubTab('evidence')">
+              <button class="geo-mode-btn" id="btnHistEvidence" style="display:none;"
+                onclick="switchHistorySubTab('evidence')">
                 <span>Emitted Evidence Pack (v2.2)</span>
               </button>
               <button class="geo-mode-btn" id="btnHistForestCover" onclick="switchHistorySubTab('forestCover')">
@@ -2090,11 +2165,13 @@
                   <div class="pipeline-step-sub" id="audStepperCrId"></div>
                 </div>
                 <div class="pipeline-step">
-                  <div class="pipeline-step-head"><span>Stage 3</span><span class="status-pill paused" id="audStepperStage3Pill"></span></div>
+                  <div class="pipeline-step-head"><span>Stage 3</span><span class="status-pill paused"
+                      id="audStepperStage3Pill"></span></div>
                   <div class="pipeline-step-sub" id="audStepperStage3Sub"></div>
                 </div>
                 <div class="pipeline-step">
-                  <div class="pipeline-step-head"><span>Stage 4</span><span class="status-pill active" id="audStepperStage4Pill"></span></div>
+                  <div class="pipeline-step-head"><span>Stage 4</span><span class="status-pill active"
+                      id="audStepperStage4Pill"></span></div>
                   <div class="pipeline-step-sub" id="audStepperStage4Sub"></div>
                 </div>
               </div>
@@ -2107,13 +2184,17 @@
                 <div class="panel-header">
                   <div>
                     <div class="panel-title">MasterDB Persisted Observations Ledger</div>
-                    <div style="font-size:11.5px;color:var(--text-secondary);margin-top:2px;" id="masterdbDatasetsSummary">
-                      Live canonical records fetched from Group 1 MasterDB (GET /observations · GET /datasets · GET /official/forest-cover).
+                    <div style="font-size:11.5px;color:var(--text-secondary);margin-top:2px;"
+                      id="masterdbDatasetsSummary">
+                      Live canonical records fetched from Group 1 MasterDB (GET /observations · GET /datasets · GET
+                      /official/forest-cover).
                     </div>
                   </div>
                   <div style="display:flex;align-items:center;gap:8px;">
-                    <span class="status-pill active" id="masterdbLedgerCountBadge" style="font-size:11px;">0 Records</span>
-                    <button type="button" class="btn-header" onclick="fetchLive()" style="padding:3px 10px;font-size:11px;">
+                    <span class="status-pill active" id="masterdbLedgerCountBadge" style="font-size:11px;">0
+                      Records</span>
+                    <button type="button" class="btn-header" onclick="fetchLive()"
+                      style="padding:3px 10px;font-size:11px;">
                       <span>Refresh Ledger</span>
                     </button>
                   </div>
@@ -2173,7 +2254,8 @@
                             <span class="status-pill active" style="font-size:11px;">Recorded</span>
                           </td>
                           <td style="font-size:11.5px;color:var(--text-secondary);">
-                            Rainfall reading received for Thane Creek monitoring zone from regional weather monitoring service.
+                            Rainfall reading received for Thane Creek monitoring zone from regional weather monitoring
+                            service.
                           </td>
                           <td style="font-size:11.5px;color:var(--text-secondary);">None</td>
                         </tr>
@@ -2186,7 +2268,8 @@
                             <span class="gap-category-pill unverified">Pending Verification</span>
                           </td>
                           <td style="font-size:11.5px;color:var(--text-secondary);">
-                            Reading comes from regional weather monitoring rather than an on-site calibrated ground sensor.
+                            Reading comes from regional weather monitoring rather than an on-site calibrated ground
+                            sensor.
                           </td>
                           <td style="font-size:11.5px;color:var(--text-secondary);">Field Agent Check</td>
                         </tr>
@@ -2206,13 +2289,15 @@
                         <tr>
                           <td>
                             <strong style="color:var(--text-main);">Other Regional Stations</strong>
-                            <div style="font-size:11px;color:var(--text-muted);">Mumbai, Navi Mumbai, Vasai, Thane, Maval</div>
+                            <div style="font-size:11px;color:var(--text-muted);">Mumbai, Navi Mumbai, Vasai, Thane,
+                              Maval</div>
                           </td>
                           <td>
                             <span class="gap-category-pill unavailable">Scheduled</span>
                           </td>
                           <td style="font-size:11.5px;color:var(--text-secondary);">
-                            Additional monitoring stations are scheduled for setup and will show live readings once connected.
+                            Additional monitoring stations are scheduled for setup and will show live readings once
+                            connected.
                           </td>
                           <td style="font-size:11.5px;color:var(--text-secondary);">Awaiting Sensor Setup</td>
                         </tr>
@@ -2249,12 +2334,17 @@
                   <div>
                     <div class="panel-title">Official Forest Cover Benchmarks (FSI ISFR 2023)</div>
                     <div style="font-size:12px;color:#8da49c;margin-top:3px;">
-                      Official Maharashtra &amp; Gujarat forest cover and canopy density baselines from Forest Survey of India records.
+                      Official Maharashtra &amp; Gujarat forest cover and canopy density baselines from Forest Survey of
+                      India records.
                     </div>
                   </div>
                   <div style="display:flex;align-items:center;gap:10px;">
-                    <button type="button" class="btn-header" onclick="loadOfficialForestCover()" style="padding:5px 12px;font-size:11.5px;gap:6px;" title="Refresh forest cover benchmark data">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+                    <button type="button" class="btn-header" onclick="loadOfficialForestCover()"
+                      style="padding:5px 12px;font-size:11.5px;gap:6px;" title="Refresh forest cover benchmark data">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+                      </svg>
                       <span>Refresh Data</span>
                     </button>
                     <span class="status-pill neutral" id="fsiStatusBadge">Loading...</span>
@@ -2626,11 +2716,13 @@
   <!-- =========================================================================
      OBSERVATION INGESTION MODAL (GROUP 3 V2.2 -> MASTERDB)
      ========================================================================= -->
-  <div class="modal-backdrop" id="observationSubmitModal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="obsModalTitle">
+  <div class="modal-backdrop" id="observationSubmitModal" style="display:none;" role="dialog" aria-modal="true"
+    aria-labelledby="obsModalTitle">
     <div class="modal-card" style="max-width:720px;width:95%;">
       <div class="modal-card-header">
         <div class="modal-card-title" id="obsModalTitle">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--brand)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            style="color:var(--brand)">
             <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z" />
           </svg>
           <span>Submit Environmental Observation</span>
@@ -2639,7 +2731,8 @@
       </div>
 
       <!-- Mode Selector Tabs (JSON dev mode hidden for end users) -->
-      <div style="display:none;border-bottom:1px solid var(--border-light);padding:0 20px;background:rgba(0,0,0,0.15);gap:10px;">
+      <div
+        style="display:none;border-bottom:1px solid var(--border-light);padding:0 20px;background:rgba(0,0,0,0.15);gap:10px;">
         <button type="button" id="tabModeForm" class="geo-mode-btn active" onclick="switchObsModalMode('form')">
           Field Capture Form
         </button>
@@ -2652,16 +2745,21 @@
         <!-- FORM MODE CONTAINER -->
         <div id="obsFormContainer">
           <!-- Offline status indicator banner inside modal -->
-          <div id="modalNetworkStatus" style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);border-radius:8px;margin-bottom:14px;font-size:11.5px;color:#86efac;">
+          <div id="modalNetworkStatus"
+            style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);border-radius:8px;margin-bottom:14px;font-size:11.5px;color:#86efac;">
             <span id="modalNetworkStatusText">● Online · Observations save directly to VANA</span>
             <span id="modalOfflineCountText" style="color:var(--text-muted);">0 saved offline</span>
           </div>
 
-          <div class="responsive-form-grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+          <div class="responsive-form-grid-2"
+            style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
             <!-- Monitoring Zone -->
             <div class="form-field">
-              <label for="formObsZone" style="font-size:11.5px;font-weight:600;color:var(--text-main);margin-bottom:4px;display:block;">Monitoring Zone</label>
-              <select id="formObsZone" class="form-input" style="font-size:12px;" onchange="handleZoneChange(this.value)">
+              <label for="formObsZone"
+                style="font-size:11.5px;font-weight:600;color:var(--text-main);margin-bottom:4px;display:block;">Monitoring
+                Zone</label>
+              <select id="formObsZone" class="form-input" style="font-size:12px;"
+                onchange="handleZoneChange(this.value)">
                 <optgroup label="Maharashtra Zones">
                   <option value="TC-Z03">Thane Creek (TC-Z03) - Mangrove Reserve</option>
                   <option value="SGNP-Z01">Sanjay Gandhi NP (SGNP-Z01) - High Canopy</option>
@@ -2683,8 +2781,11 @@
 
             <!-- Parameter Type -->
             <div class="form-field">
-              <label for="formObsParam" style="font-size:11.5px;font-weight:600;color:var(--text-main);margin-bottom:4px;display:block;">Observation Parameter</label>
-              <select id="formObsParam" class="form-input" style="font-size:12px;" onchange="handleParamChange(this.value)">
+              <label for="formObsParam"
+                style="font-size:11.5px;font-weight:600;color:var(--text-main);margin-bottom:4px;display:block;">Observation
+                Parameter</label>
+              <select id="formObsParam" class="form-input" style="font-size:12px;"
+                onchange="handleParamChange(this.value)">
                 <option value="canopy_height">Canopy Height</option>
                 <option value="precipitation">Rainfall</option>
                 <option value="surface_temperature">Surface Temperature</option>
@@ -2694,70 +2795,110 @@
           </div>
 
           <!-- Measured Value & Unit -->
-          <div class="responsive-form-grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+          <div class="responsive-form-grid-2"
+            style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
             <div class="form-field">
-              <label for="formObsValue" style="font-size:11.5px;font-weight:600;color:var(--text-main);margin-bottom:4px;display:block;">Measured Value</label>
-              <input type="number" step="0.01" id="formObsValue" class="form-input" value="8.4" style="font-size:12px;" placeholder="e.g. 8.4">
+              <label for="formObsValue"
+                style="font-size:11.5px;font-weight:600;color:var(--text-main);margin-bottom:4px;display:block;">Measured
+                Value</label>
+              <input type="number" step="0.01" id="formObsValue" class="form-input" value="8.4" style="font-size:12px;"
+                placeholder="e.g. 8.4">
             </div>
             <div class="form-field">
-              <label for="formObsUnit" style="font-size:11.5px;font-weight:600;color:var(--text-main);margin-bottom:4px;display:block;">Measurement Unit</label>
-              <input type="text" id="formObsUnit" class="form-input" value="m" style="font-size:12px;" placeholder="m, mm, degC">
+              <label for="formObsUnit"
+                style="font-size:11.5px;font-weight:600;color:var(--text-main);margin-bottom:4px;display:block;">Measurement
+                Unit</label>
+              <input type="text" id="formObsUnit" class="form-input" value="m" style="font-size:12px;"
+                placeholder="m, mm, degC">
             </div>
           </div>
 
           <!-- Coordinates with GPS Capture -->
-          <div style="background:rgba(0,0,0,0.2);padding:12px;border-radius:8px;border:1px solid var(--border-light);margin-bottom:12px;">
+          <div
+            style="background:rgba(0,0,0,0.2);padding:12px;border-radius:8px;border:1px solid var(--border-light);margin-bottom:12px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
               <span style="font-size:11.5px;font-weight:600;color:var(--text-main);">Location &amp; GPS</span>
-              <button type="button" class="btn-header" style="font-size:11px;padding:3px 8px;gap:4px;" onclick="captureDeviceGps()">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>
+              <button type="button" class="btn-header" style="font-size:11px;padding:3px 8px;gap:4px;"
+                onclick="captureDeviceGps()">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10" />
+                  <circle cx="12" cy="12" r="3" />
+                  <line x1="12" y1="2" x2="12" y2="5" />
+                  <line x1="12" y1="19" x2="12" y2="22" />
+                  <line x1="2" y1="12" x2="5" y2="12" />
+                  <line x1="19" y1="12" x2="22" y2="12" />
+                </svg>
                 <span>Use Device GPS</span>
               </button>
             </div>
             <div class="responsive-form-grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
               <div>
-                <label for="formObsLat" style="font-size:11px;color:var(--text-muted);display:block;margin-bottom:2px;">Latitude (&deg;N)</label>
-                <input type="number" step="0.0001" id="formObsLat" class="form-input" value="19.1288" style="font-size:12px;">
+                <label for="formObsLat"
+                  style="font-size:11px;color:var(--text-muted);display:block;margin-bottom:2px;">Latitude
+                  (&deg;N)</label>
+                <input type="number" step="0.0001" id="formObsLat" class="form-input" value="19.1288"
+                  style="font-size:12px;">
               </div>
               <div>
-                <label for="formObsLng" style="font-size:11px;color:var(--text-muted);display:block;margin-bottom:2px;">Longitude (&deg;E)</label>
-                <input type="number" step="0.0001" id="formObsLng" class="form-input" value="72.9421" style="font-size:12px;">
+                <label for="formObsLng"
+                  style="font-size:11px;color:var(--text-muted);display:block;margin-bottom:2px;">Longitude
+                  (&deg;E)</label>
+                <input type="number" step="0.0001" id="formObsLng" class="form-input" value="72.9421"
+                  style="font-size:12px;">
               </div>
             </div>
-            <div id="gpsStatusMessage" style="font-size:11px;color:var(--text-muted);margin-top:6px;">Defaulted to Thane Creek zone coordinates (19.1288&deg;N, 72.9421&deg;E).</div>
+            <div id="gpsStatusMessage" style="font-size:11px;color:var(--text-muted);margin-top:6px;">Defaulted to Thane
+              Creek zone coordinates (19.1288&deg;N, 72.9421&deg;E).</div>
           </div>
 
           <!-- Timestamp & Sensor ID -->
-          <div class="responsive-form-grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+          <div class="responsive-form-grid-2"
+            style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
             <div class="form-field">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-                <label for="formObsTimestamp" style="font-size:11.5px;font-weight:600;color:var(--text-main);">Time Recorded (UTC)</label>
-                <button type="button" style="background:transparent;border:none;color:var(--brand);font-size:10.5px;cursor:pointer;text-decoration:underline;" onclick="setObsTimeToNow()">Set Now</button>
+                <label for="formObsTimestamp" style="font-size:11.5px;font-weight:600;color:var(--text-main);">Time
+                  Recorded (UTC)</label>
+                <button type="button"
+                  style="background:transparent;border:none;color:var(--brand);font-size:10.5px;cursor:pointer;text-decoration:underline;"
+                  onclick="setObsTimeToNow()">Set Now</button>
               </div>
-              <input type="text" id="formObsTimestamp" class="form-input mono" value="2026-08-25T10:00:00Z" style="font-size:11.5px;">
+              <input type="text" id="formObsTimestamp" class="form-input mono" value="2026-08-25T10:00:00Z"
+                style="font-size:11.5px;">
             </div>
             <div class="form-field">
-              <label for="formObsDeviceId" style="font-size:11.5px;font-weight:600;color:var(--text-main);margin-bottom:4px;display:block;">Sensor Device ID</label>
-              <input type="text" id="formObsDeviceId" class="form-input mono" value="G3-SENSOR-999" style="font-size:11.5px;">
+              <label for="formObsDeviceId"
+                style="font-size:11.5px;font-weight:600;color:var(--text-main);margin-bottom:4px;display:block;">Sensor
+                Device ID</label>
+              <input type="text" id="formObsDeviceId" class="form-input mono" value="G3-SENSOR-999"
+                style="font-size:11.5px;">
             </div>
           </div>
 
           <!-- Field Photo / Evidence Attachment -->
           <div class="form-field" style="margin-bottom:12px;">
-            <label style="font-size:11.5px;font-weight:600;color:var(--text-main);margin-bottom:4px;display:block;">Field Observation Evidence / Photo</label>
+            <label
+              style="font-size:11.5px;font-weight:600;color:var(--text-main);margin-bottom:4px;display:block;">Field
+              Observation Evidence / Photo</label>
             <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-              <input type="file" id="formObsPhotoFile" accept="image/*" style="font-size:11px;" onchange="handleObsPhotoFile(event)">
-              <input type="text" id="formObsPhotoUrl" class="form-input" placeholder="Or enter photo / file link" style="flex:1;min-width:200px;font-size:11.5px;">
+              <input type="file" id="formObsPhotoFile" accept="image/*" style="font-size:11px;"
+                onchange="handleObsPhotoFile(event)">
+              <input type="text" id="formObsPhotoUrl" class="form-input" placeholder="Or enter photo / file link"
+                style="flex:1;min-width:200px;font-size:11.5px;">
             </div>
-            <div id="formObsPhotoPreview" style="display:none;margin-top:8px;padding:6px;background:rgba(0,0,0,0.2);border-radius:6px;align-items:center;gap:8px;">
-              <img id="formObsPhotoImg" src="" alt="Evidence Preview" style="height:48px;width:48px;object-fit:cover;border-radius:4px;">
-              <div style="font-size:11px;color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;" id="formObsPhotoName"></div>
+            <div id="formObsPhotoPreview"
+              style="display:none;margin-top:8px;padding:6px;background:rgba(0,0,0,0.2);border-radius:6px;align-items:center;gap:8px;">
+              <img id="formObsPhotoImg" src="" alt="Evidence Preview"
+                style="height:48px;width:48px;object-fit:cover;border-radius:4px;">
+              <div style="font-size:11px;color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;"
+                id="formObsPhotoName"></div>
             </div>
           </div>
 
           <!-- Verification Note -->
-          <div style="background:rgba(0,15,11,0.5);border:1px solid rgba(34,197,94,0.15);border-radius:6px;padding:8px 12px;margin-bottom:12px;font-size:11px;color:var(--text-secondary);line-height:1.4;">
-            <strong>Field Verification Note:</strong> New submissions are recorded immediately and reviewed by officers before automated field dispatch is enabled.
+          <div
+            style="background:rgba(0,15,11,0.5);border:1px solid rgba(34,197,94,0.15);border-radius:6px;padding:8px 12px;margin-bottom:12px;font-size:11px;color:var(--text-secondary);line-height:1.4;">
+            <strong>Field Verification Note:</strong> New submissions are recorded immediately and reviewed by officers
+            before automated field dispatch is enabled.
           </div>
         </div>
 
@@ -2770,7 +2911,9 @@
         <div class="form-field" style="display:none;"><input type="text" id="obsIdempotencyKey" value=""></div>
 
         <!-- Ingestion Feedback Box -->
-        <div id="obsIngestionResult" style="display:none;margin-bottom:14px;padding:10px 12px;border-radius:var(--radius-md);font-size:12px;"></div>
+        <div id="obsIngestionResult"
+          style="display:none;margin-bottom:14px;padding:10px 12px;border-radius:var(--radius-md);font-size:12px;">
+        </div>
 
         <div class="form-actions" style="margin-top:0;">
           <button type="button" class="btn-form secondary" onclick="closeObservationSubmitModal()">Cancel</button>
@@ -2963,7 +3106,7 @@
   <!-- Scripts loaded in dependency order: Leaflet → config → auth → i18n → geospatial → app -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="config.js?v=26"></script>
+  <script src="config.js?v=27"></script>
   <script src="admin-auth.js?v=26"></script>
   <script src="i18n/languages.js?v=1"></script>
   <script src="i18n/translate.js?v=1"></script>
@@ -2976,7 +3119,7 @@
   <script src="i18n/language-switcher.js?v=1"></script>
   <script src="voice/voice-player.js?v=2"></script>
   <script src="geospatial.js?v=53"></script>
-  <script src="app.js?v=77"></script>
+  <script src="app.js?v=78"></script>
   <!-- =========================================================================
      VANA GUIDANCE ASSISTANT (CONTEXTUAL CLIENT-SIDE RULE EXPLAINER)
      ========================================================================= -->
@@ -3030,13 +3173,15 @@
           Ask VANA (authenticated · permitted MasterDB data · traceable)
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-          <input type="text" id="askVanaQuestion" placeholder="Ask about MasterDB status, mangrove prediction, TTG simulation, readiness, GIS layers or voice languages…"
+          <input type="text" id="askVanaQuestion"
+            placeholder="Ask about MasterDB status, mangrove prediction, TTG simulation, readiness, GIS layers or voice languages…"
             style="flex:1;min-width:220px;font-size:11.5px;padding:6px 8px;">
           <select id="askVanaLanguage" style="font-size:11.5px;padding:6px;">
             <option value="en" selected>English (en)</option>
             <option value="hi">हिन्दी (hi)</option>
             <option value="mr">मराठी (mr)</option>
-            <option value="gu" disabled title="GJ-BLK-04: Gujarati TTS is NOT IMPLEMENTED">ગુજરાતી (gu) — NOT IMPLEMENTED</option>
+            <option value="gu" disabled title="GJ-BLK-04: Gujarati TTS is NOT IMPLEMENTED">ગુજરાતી (gu) — NOT
+              IMPLEMENTED</option>
           </select>
           <label style="font-size:11px;color:var(--text-muted);display:flex;align-items:center;gap:4px;">
             <input type="checkbox" id="askVanaSpeak"> Speak answer
@@ -3045,10 +3190,12 @@
             style="font-size:11.5px;padding:6px 10px;">Ask</button>
           <button type="button" class="btn-header" id="btnAskVanaStt" disabled
             title="STT (/v1/stt/transcribe) returns HTTP 501 — NOT IMPLEMENTED"
-            style="font-size:11.5px;padding:6px 10px;opacity:0.55;cursor:not-allowed;">Voice input (STT) — NOT IMPLEMENTED</button>
+            style="font-size:11.5px;padding:6px 10px;opacity:0.55;cursor:not-allowed;">Voice input (STT) — NOT
+            IMPLEMENTED</button>
         </div>
         <div id="askVanaStatus" style="font-size:11px;color:var(--text-muted);margin-top:6px;">
-          Answers carry evidence-class labels (OBSERVED / PREDICTED / SIMULATED / UNAVAILABLE), trace IDs, timestamps and service statuses. TTV generation stays BLOCKED.
+          Answers carry evidence-class labels (OBSERVED / PREDICTED / SIMULATED / UNAVAILABLE), trace IDs, timestamps
+          and service statuses. TTV generation stays BLOCKED.
         </div>
         <div id="askVanaAnswer" style="font-size:11.5px;color:var(--text-main);margin-top:6px;"></div>
         <div id="askVanaExecutions" style="font-size:10.5px;color:var(--text-muted);margin-top:4px;"></div>

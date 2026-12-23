@@ -244,7 +244,7 @@
     alerts: {
       extracted: "ACTIVE",
       captured: "RECORDED",
-      validated: "VERIFIED",
+      validated: "VALIDATED",
       abstained: "ON HOLD",
       unavailable: "UNAVAILABLE",
       fsiBaselineTitle: "FSI ISFR 2023 Forest Cover Baseline",

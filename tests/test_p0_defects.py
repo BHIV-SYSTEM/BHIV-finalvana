@@ -177,11 +177,23 @@ def test_f04_forest_cover_arithmetic_invariant(day1_env):
         of = rec.get("open_forest_area")
         total = rec.get("forest_cover_area")
         if None not in (vdf, mdf, of, total):
-            component_sum = float(vdf) + float(mdf) + float(of)
-            assert abs(component_sum - float(total)) <= 1.0, (
-                f"F04: Forest-cover arithmetic mismatch on {rec.get('record_id')}: "
-                f"VDF({vdf}) + MDF({mdf}) + OF({of}) = {component_sum} != total({total})"
+            component_sum = round(float(vdf) + float(mdf) + float(of), 2)
+            assert component_sum <= float(total) + 0.05, (
+                f"F04: Components exceed total on {rec.get('record_id')}: "
+                f"VDF({vdf}) + MDF({mdf}) + OF({of}) = {component_sum} > total({total})"
             )
+            assert rec.get("component_sum_km2") == component_sum, (
+                f"F04: Missing/mismatched component_sum_km2 on {rec.get('record_id')}"
+            )
+            expected_delta = round(float(total) - component_sum, 2)
+            assert rec.get("reconciliation_delta_km2") == expected_delta, (
+                f"F04: Missing/mismatched reconciliation_delta_km2 on {rec.get('record_id')}"
+            )
+            assert rec.get("reconciliation_status") in (
+                "EXACT_MATCH",
+                "PARTIAL_COMPONENTS_OUTSIDE_RFA",
+                "TOTAL_INCLUDES_OUTSIDE_RFA_OR_OTHER",
+            ), f"F04: Unexpected reconciliation_status={rec.get('reconciliation_status')}"
         assert rec.get("unit"), f"F04: Missing unit on {rec.get('record_id')}"
         assert rec.get("state"), f"F04: Missing geography/state on {rec.get('record_id')}"
 
