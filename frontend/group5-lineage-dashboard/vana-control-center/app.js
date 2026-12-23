@@ -1949,15 +1949,12 @@ function summarizeVerificationStates(data) {
   const attestedCal = calList.filter(c => ["VALID", "CALIBRATED", "VERIFIED"].includes(String(c.status || "").toUpperCase())).length;
 
   if (vs && typeof vs === "object") {
-    const qMap = (vs.quality_status && typeof vs.quality_status === "object") ? vs.quality_status : vs;
-    const cMap = (vs.calibration_status && typeof vs.calibration_status === "object") ? vs.calibration_status : vs;
-    const fc = summary.forest_cover || null;
     return {
-      captured: Number(qMap.captured || qMap.CAPTURED || 0),
-      validated: Number(qMap.validated || qMap.VALIDATED || 0),
+      captured: Number(vs.captured || vs.CAPTURED || 0),
+      validated: Number(vs.validated || vs.VALIDATED || 0),
       verified: Number(vs.verified || vs.VERIFIED || 0),
-      calibrated: Number(cMap.calibrated || cMap.CALIBRATED || attestedCal || 0),
-      provenanceChecked: Boolean(vs.provenance_checked || (fc && fc.sha256))
+      calibrated: Number(vs.calibrated || vs.CALIBRATED || attestedCal || 0),
+      provenanceChecked: Boolean(vs.provenance_checked)
     };
   }
 

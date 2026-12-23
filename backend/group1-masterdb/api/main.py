@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from typing import Optional, Tuple
 from uuid import uuid4
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -780,21 +780,12 @@ def _table_exists(conn, table_name: str) -> bool:
     return bool(row and row[0] > 0)
 
 
-def _require_admin_write(authorization: str | None = Header(None)) -> dict:
-    return verify_write_auth(authorization, allowed_roles=("ADMIN",))
-
-
-def _require_field_or_admin_write(authorization: str | None = Header(None)) -> dict:
-    return verify_write_auth(authorization, allowed_roles=("FIELD_AGENT", "ADMIN"))
-
-
 @app.post("/official/forest-cover", status_code=201)
 @app.post("/api/v1/official/forest-cover", status_code=201)
 def ingest_official_forest_cover(
     request: OfficialForestCoverRequest,
     idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
     authorization: str | None = Header(None),
-    _: dict = Depends(_require_admin_write),
 ):
     verify_write_auth(authorization, allowed_roles=("ADMIN",))
     payload = request.model_dump()
@@ -984,7 +975,6 @@ def ingest_observation(
     observation: dict,
     idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
     authorization: str | None = Header(None),
-    _: dict = Depends(_require_field_or_admin_write),
 ):
     verify_write_auth(authorization, allowed_roles=("FIELD_AGENT", "ADMIN"))
     trace_id = _trace_id()
@@ -1230,7 +1220,6 @@ def ingest_observation_batch(
     batch_request: dict,
     idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
     authorization: str | None = Header(None),
-    _: dict = Depends(_require_field_or_admin_write),
 ):
     """
     Authorized batch ingestion endpoint for client-provided observation datasets (JSON/CSV-converted).

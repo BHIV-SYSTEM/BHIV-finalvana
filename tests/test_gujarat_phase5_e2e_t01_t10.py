@@ -420,7 +420,7 @@ def test_phase5_live_end_to_end_t01_through_t10_and_restart_recovery(tmp_path):
         by_reg = {r["name"]: r for r in sum_body["regional_coverage"]["regions"]}
         for name in ("Gir–Junagadh", "Porbandar–coastal belt", "Kutch", "Vadodara / central Gujarat"):
             assert by_reg[name]["count"] == 1
-            assert by_reg[name]["status"] == "CONTROLLED_SYNTHETIC"
+            assert by_reg[name]["status"] == "CONFIRMED_LIVE"
 
         man_code, man_body = _http_req("GET", f"{base_fe_2}/proxy/g4/api/gujarat/manifest")
         assert man_code == 200

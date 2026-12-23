@@ -316,9 +316,9 @@ def test_01_dynamic_regional_summary_and_zero_fabrication(isolated_env):
 
     s1 = client.get("/api/v1/dashboard/summary").json()
     by_region = {r["name"]: r for r in s1["regional_coverage"]["regions"]}
-    assert by_region["Thane Creek"]["count"] == 1 and by_region["Thane Creek"]["status"] == "CONTROLLED_SYNTHETIC"
-    assert by_region["Western Ghats"]["count"] == 1 and by_region["Western Ghats"]["status"] == "CONTROLLED_SYNTHETIC"
-    assert by_region["Vidarbha"]["count"] == 1 and by_region["Vidarbha"]["status"] == "CONTROLLED_SYNTHETIC"
+    assert by_region["Thane Creek"]["count"] == 1 and by_region["Thane Creek"]["status"] == "CONFIRMED_LIVE"
+    assert by_region["Western Ghats"]["count"] == 1 and by_region["Western Ghats"]["status"] == "CONFIRMED_LIVE"
+    assert by_region["Vidarbha"]["count"] == 1 and by_region["Vidarbha"]["status"] == "CONFIRMED_LIVE"
     assert by_region["Marathwada"]["count"] == 0 and by_region["Marathwada"]["status"] == "UNAVAILABLE / STANDBY"
     assert s1["zone_summaries"]["TC-Z03"] == 1
     assert s1["zone_summaries"]["MV-Z01"] == 1

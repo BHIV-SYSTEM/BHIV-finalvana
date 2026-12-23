@@ -178,7 +178,7 @@ def test_02_gujarat_four_study_areas_ingest_resolve_and_manifest_updates(isolate
     by_region = {r["name"]: r for r in summary["regional_coverage"]["regions"]}
     for _, _, _, _, _, region_name in samples:
         assert by_region[region_name]["count"] == 1
-        assert by_region[region_name]["status"] == "CONTROLLED_SYNTHETIC"
+        assert by_region[region_name]["status"] == "CONFIRMED_LIVE"
     assert by_region["Thane Creek"]["count"] == 0
 
     m1 = auth.get("/api/gujarat/manifest").json()

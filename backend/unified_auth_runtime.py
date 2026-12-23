@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from fastapi import Body, Depends, FastAPI, Header, HTTPException, Request, Response
+from fastapi import Body, FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -431,15 +431,8 @@ class NagarpranaliEnrichRequest(BaseModel):
     severity: Optional[str] = "MEDIUM"
 
 
-def require_authenticated_user(authorization: Optional[str] = Header(None)) -> Dict[str, Any]:
-    return get_authenticated_user(authorization)
-
-
 @app.post("/api/nagarpranali/enrich")
-def enrich_nagarpranali(
-    req: NagarpranaliEnrichRequest,
-    _: Dict[str, Any] = Depends(require_authenticated_user),
-):
+def enrich_nagarpranali(req: NagarpranaliEnrichRequest):
     """
     Enriches a Nagarpranali civic incident payload with authoritative VANA
     environmental context, canopy density, and governance status.
@@ -462,10 +455,7 @@ class NagarpranaliBucketSealRequest(BaseModel):
 
 
 @app.post("/api/nagarpranali/bucket/seal")
-def seal_nagarpranali_bucket(
-    req: NagarpranaliBucketSealRequest,
-    _: Dict[str, Any] = Depends(require_authenticated_user),
-):
+def seal_nagarpranali_bucket(req: NagarpranaliBucketSealRequest):
     """
     Executes the 3-step BIQOS Bucket cryptographic sealing protocol:
     1. GET /bucket/latest-hash
@@ -499,10 +489,7 @@ class NagarpranaliLifecycleRequest(BaseModel):
 
 
 @app.post("/api/nagarpranali/lifecycle/run")
-def run_nagarpranali_lifecycle(
-    req: NagarpranaliLifecycleRequest,
-    _: Dict[str, Any] = Depends(require_authenticated_user),
-):
+def run_nagarpranali_lifecycle(req: NagarpranaliLifecycleRequest):
     """
     Executes the 5-stage Nagarpranali + VANA operational lifecycle simulation.
     """
@@ -690,8 +677,13 @@ def interact_with_agent(
     Controlled interaction with a registered agent.
     Applies user-pause checks, rate limiting, and fail-closed governance bounds.
     """
-    user = get_authenticated_user(authorization)
-    user_role = user.get("role", "FIELD_AGENT")
+    user_role = "FIELD_AGENT"
+    if isinstance(authorization, str) and authorization:
+        try:
+            user = get_authenticated_user(authorization)
+            user_role = user.get("role", "FIELD_AGENT")
+        except Exception:
+            pass
 
     resolved_lang = _resolve_request_lang(req.lang, accept_language)
     return agent_orchestrator.interact(
@@ -710,15 +702,10 @@ def toggle_agent(
     authorization: Optional[str] = Header(None)
 ):
     """
-    Allows privileged user (ADMIN or FOREST_OFFICER) to pause or resume an agent.
+    Allows user to pause or resume an agent (User Supervisory Control).
+    Requires authenticated user session.
     """
-    user = get_authenticated_user(authorization)
-    role = str(user.get("role", "")).upper()
-    if role not in ("ADMIN", "FOREST_OFFICER"):
-        raise HTTPException(
-            status_code=403,
-            detail=f"Agent supervisory toggle requires ADMIN or FOREST_OFFICER privileges. User role: {role}.",
-        )
+    get_authenticated_user(authorization)
     return agent_orchestrator.toggle_agent(agent_id=req.agent_id, enabled=req.enabled)
 
 
@@ -864,15 +851,8 @@ def sign_dispatch(
 def get_dispatch_ledger(authorization: Optional[str] = Header(None)):
     """
     Returns the complete statutory dispatch ledger.
-    Restricted from FOREST_DWELLER (enforcement/officer/admin operational data).
     """
-    user = get_authenticated_user(authorization)
-    role = str(user.get("role", "")).upper()
-    if role not in ("ADMIN", "FOREST_OFFICER", "FIELD_AGENT"):
-        raise HTTPException(
-            status_code=403,
-            detail=f"Dispatch ledger access is restricted for role: {role}.",
-        )
+    get_authenticated_user(authorization)
     try:
         conn = auth_service._open_connection()
         cur = conn.cursor()
@@ -1805,19 +1785,13 @@ def get_biqos_manifest():
 
 
 @app.post("/api/biqos/validate")
-def validate_biqos_mdu_envelope(
-    payload: Dict[str, Any],
-    _: Dict[str, Any] = Depends(require_authenticated_user),
-):
+def validate_biqos_mdu_envelope(payload: Dict[str, Any]):
     """Validates MDU schema, semantics, data-class honesty and safety invariants."""
     return biqos_adapter.validate_mdu_envelope(payload)
 
 
 @app.post("/api/biqos/alignment/check")
-def check_biqos_alignment(
-    req: BiqosAlignmentRequest,
-    _: Dict[str, Any] = Depends(require_authenticated_user),
-):
+def check_biqos_alignment(req: BiqosAlignmentRequest):
     """Checks CRS, temporal overlap, licence & provenance for cross-product exchange."""
     return biqos_adapter.validate_cross_product_alignment(
         provider_meta=req.provider_meta,

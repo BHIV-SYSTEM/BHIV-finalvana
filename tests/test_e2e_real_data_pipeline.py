@@ -180,7 +180,7 @@ def test_official_forest_cover_benchmark_persisted_and_retrieved():
     row_num = random.randint(1000, 9999)
     fsi_record = {
         "source": {
-            "source_id": f"SRC-TEST-FSI-ISFR-2023-{row_num}",
+            "source_id": "SRC-FSI-ISFR-2023",
             "source_type": "GOVERNMENT_DATASET",
             "source_name": "Forest Survey of India",
             "publisher": "Forest Survey of India",
@@ -189,7 +189,7 @@ def test_official_forest_cover_benchmark_persisted_and_retrieved():
             "citation": "India State of Forest Report 2023"
         },
         "dataset": {
-            "dataset_id": f"DS-TEST-FSI-ISFR-2023-{row_num}",
+            "dataset_id": "DS-FSI-ISFR-2023-FOREST-COVER",
             "dataset_name": "India State of Forest Report 2023 Forest Cover",
             "methodology": "LISS-III Resourcesat-2 23.5m NDVI classification with 8,494 ground-truth points"
         },
