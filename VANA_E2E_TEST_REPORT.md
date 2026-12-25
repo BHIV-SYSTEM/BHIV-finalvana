@@ -23,6 +23,8 @@
 | **4** | Submit an invalid timestamp | `test_e2e_02_to_05_and_14_invalid_inputs_rejected_without_false_success` | Impossible Gregorian `2026-02-30T10:00:00Z` & non-UTC `+05:30` blocked pre-submit (`Client Validation Failed`, `calls=0`) | **PASS** |
 | **5** | Submit unsupported observation parameter | `test_e2e_02_to_05_and_14_invalid_inputs_rejected_without_false_success` | `unsupported_metric_xyz` in form mode blocked client-side; empty `observation_type` rejected `400` on backend | **PASS** |
 | **6** | Submit duplicate idempotency keys | `test_e2e_06_duplicate_idempotency_replay_and_conflict` | Replay returned HTTP `200` (`Idempotent Replay Verified`) with single DB row (`cnt=1`); mutated measurement with same key returned `409` (`Conflict Rejection (HTTP 409)`) | **PASS** |
+
+
 | **7** | Submit observation with photo evidence | `test_e2e_07_and_08_evidence_sha256_and_not_verified_sanskar_abstain` | `app.js` WebCrypto computed exact SHA-256 hex digest of PNG bytes; persisted in `raw_artifact` & read back cleanly via `GET /observations/{id}` | **PASS** |
 | **8** | Observation with `NOT_VERIFIED` calibration | `test_e2e_07_and_08_evidence_sha256_and_not_verified_sanskar_abstain` | Stored `calibration_state="NOT_VERIFIED"`; `POST /vana/execute` enforced `ruling="ABSTAIN"`, `status="governed_abstention"`, `decision_action="noop"`, logged `('ABSTAIN', 'noop')` in `governance_execution_audit` | **PASS** |
 | **9** | Unauthorized access (`401` / `403` + UI gating) | `test_e2e_09_unauthorized_roles_and_unauthenticated_rejected` | Missing token → `401`; `FOREST_OFFICER` & `FOREST_DWELLER` → UI buttons disabled + `Authorization Rejected` pre-submit + backend HTTP `403` | **PASS** |

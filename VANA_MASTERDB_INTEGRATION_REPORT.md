@@ -66,6 +66,7 @@ MasterDB Persistence Read-Back & Governance
 - **API Endpoints Verified:**
   - `POST /observations` (`201 ACCEPTED`, `200 IDEMPOTENT_REPLAY`, `409 IDEMPOTENCY_CONFLICT`, `400 REJECTED`, `401`, `403`, `503`)
   - `POST /observations/batch` (`201`, `200`, `207`, `400`, `401`, `403`, `409`)
+
   - `GET /observations/{observation_id}` (`200 RETRIEVED`, `404 NOT_FOUND`)
   - `GET /observations` (`200`, supports `zone_id`, `region`, `limit`)
   - `GET /api/v1/dashboard/summary` (`200`, live MasterDB regional/zone aggregates)
