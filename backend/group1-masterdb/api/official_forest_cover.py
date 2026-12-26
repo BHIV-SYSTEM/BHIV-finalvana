@@ -24,6 +24,25 @@ def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _normalize_utc_timestamp(value: Any) -> str:
+    """Normalize a datetime or ISO-8601 timestamp string to UTC ISO-8601 format."""
+    if value is None:
+        return ""
+    if isinstance(value, datetime):
+        dt = value if value.tzinfo is not None else value.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc).isoformat()
+    raw = str(value).strip()
+    if raw.endswith("Z"):
+        raw = raw[:-1] + "+00:00"
+    try:
+        dt = datetime.fromisoformat(raw)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc).isoformat()
+    except ValueError:
+        return str(value)
+
+
 _TEST_MARKER_TOKENS = ("test-", "test_", "probe-", "probe_", "mock-", "mock_", "dummy-", "fake-")
 
 
@@ -144,7 +163,10 @@ def persist_official_forest_cover(payload: dict[str, Any], idempotency_key: str 
             "SELECT source_type, title, publisher, url, retrieved_at FROM source WHERE source_id = ?",
             (source["source_id"],),
         ).fetchone()
-        if existing_source and existing_source != ("GOVERNMENT_DATASET", source["source_name"], source["publisher"], source["source_url"], source["retrieved_at"]):
+        if existing_source and (
+            tuple(existing_source[:4]) != ("GOVERNMENT_DATASET", source["source_name"], source["publisher"], source["source_url"])
+            or _normalize_utc_timestamp(existing_source[4]) != _normalize_utc_timestamp(source["retrieved_at"])
+        ):
             conn.rollback()
             return {"status": "CONFLICT", "record_id": record_id, "http_status": 409}
         conn.execute(

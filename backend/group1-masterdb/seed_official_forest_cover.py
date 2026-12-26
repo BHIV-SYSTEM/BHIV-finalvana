@@ -35,10 +35,16 @@ def seed_official_forest_cover():
         for idx, raw_record in enumerate(records, start=1):
             model = OfficialForestCoverRequest.model_validate(raw_record)
             res = persist_official_forest_cover(model.model_dump())
+            http_status = int(res.get("http_status", 500))
             print(
                 f"[seed_official_forest_cover] [{data_path.name} {idx}/{len(records)}] "
-                f"record_id={res.get('record_id')} status={res.get('status')} (HTTP {res.get('http_status')})"
+                f"record_id={res.get('record_id')} status={res.get('status')} (HTTP {http_status})"
             )
+            if http_status >= 400:
+                raise RuntimeError(
+                    f"Seeding failed for {data_path.name} record {idx}: "
+                    f"status={res.get('status')} (HTTP {http_status})"
+                )
 
 
 if __name__ == "__main__":
