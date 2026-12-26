@@ -32,6 +32,6 @@ COPY . .
 
 EXPOSE 8000
 
-# Run DB migration then start the API server.
+# Run DB migration, idempotently seed official FSI ISFR 2023 baseline, then start the API server.
 # VANA_DATABASE_URL must be provided at runtime via env / docker-compose.
-CMD ["sh", "-c", "python init_db.py && uvicorn api.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["sh", "-c", "python init_db.py && python seed_official_forest_cover.py && uvicorn api.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

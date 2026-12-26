@@ -22,10 +22,13 @@ class VANACursor:
         self._cursor = raw_cursor
         self.is_postgres = is_postgres
 
-    def execute(self, sql: str, params=()):
+    def execute(self, sql: str, params=None):
         if self.is_postgres:
             sql = sql.replace("?", "%s")
-        self._cursor.execute(sql, params)
+        if params:
+            self._cursor.execute(sql, params)
+        else:
+            self._cursor.execute(sql)
         return self
 
     def fetchone(self):
@@ -43,7 +46,7 @@ class VANAConn:
     def cursor(self):
         return VANACursor(self.raw_conn.cursor(), self.is_postgres)
 
-    def execute(self, sql: str, params=()):
+    def execute(self, sql: str, params=None):
         cur = self.cursor()
         cur.execute(sql, params)
         return cur
