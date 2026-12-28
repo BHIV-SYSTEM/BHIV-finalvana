@@ -28,6 +28,10 @@
 | **5. Document** | [decision_and_risk_log.md](file:///c:/Users/Lenovo/Documents/BHIV/Vana/BHIV-finalvana/docs/product/shirota-maval/05_document/decision_and_risk_log.md) | `COMPLETE` |
 | **5. Document** | `release_index_and_changelog.md` *(this file)* | `COMPLETE` |
 | **6. Handover** | [D7_engineering_handover_pack.md](file:///c:/Users/Lenovo/Documents/BHIV/Vana/BHIV-finalvana/docs/product/shirota-maval/06_handover/D7_engineering_handover_pack.md) (`D7`) | `COMPLETE` |
+| **5. Audit** | [FINAL_QUALITY_AUDIT_REPORT.md](file:///c:/Users/Lenovo/Documents/BHIV/Vana/BHIV-finalvana/docs/product/shirota-maval/05_document/FINAL_QUALITY_AUDIT_REPORT.md) | `COMPLETE` |
+| **7. H72 Sprint** | [H72_requirements_to_demo_traceability.md](file:///c:/Users/Lenovo/Documents/BHIV/Vana/BHIV-finalvana/docs/product/shirota-maval/07_sprint_72h/H72_requirements_to_demo_traceability.md) | `COMPLETE (V1.0)` |
+| **7. H72 Sprint** | [H72_ecosystem_integration_matrix.md](file:///c:/Users/Lenovo/Documents/BHIV/Vana/BHIV-finalvana/docs/product/shirota-maval/07_sprint_72h/H72_ecosystem_integration_matrix.md) | `COMPLETE (V1.0)` |
+| **7. H72 Sprint** | [H72_demo_script_and_runbook.md](file:///c:/Users/Lenovo/Documents/BHIV/Vana/BHIV-finalvana/docs/product/shirota-maval/07_sprint_72h/H72_demo_script_and_runbook.md) | `COMPLETE (V1.0)` |
 
 ---
 
@@ -36,3 +40,4 @@
 | Version | Date | Author | Summary |
 | :--- | :--- | :--- | :--- |
 | `V1.0` | 2026-12-25 | Kaushalendra | Initial complete 6-phase product-definition release (`D1–D7`), grounded in all 5 workspace repos (`BHIV-finalvana`, `bhiv-AIAIC_farmers-Backend`, `bhiv-marine-intelligence-Backend`, `BHIV-BIQOS-main`, `bhiv-main-TANTRA-Gated-Bridge-Infrastructure`), with missing external sources (`SRC-01`, `SRC-02`, `SRC-04`) honestly flagged. |
+| `V1.1` | 2026-12-28 | Kaushalendra | Added `07_sprint_72h/` pack for the **72-Hour Full-Spectrum Development, Completion & Integration Sprint** (requirements-to-demo traceability, 12-system integration matrix, 10–15 min clean-start demo script & sign-off table) grounded in live QA/pytest results (`182 passed, 7 failed`) and local fixes (`BUG-012`, `BUG-001` server route, `BUG-015` Gujarati `501`). |
