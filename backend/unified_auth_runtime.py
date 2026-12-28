@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from fastapi import Body, FastAPI, Header, HTTPException, Request, Response
+from fastapi import Body, Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -589,19 +589,22 @@ def list_sensor_calibrations(authorization: Optional[str] = Header(None)):
         return {"count": 0, "sensors": [], "note": str(exc)}
 
 
-@app.post("/api/sensors/calibration")
-def register_sensor_calibration(req: CalibrationRegisterRequest, authorization: Optional[str] = Header(None)):
-    """
-    Registers a signed sensor calibration certificate in the MasterDB registry.
-    Strictly restricted to ADMIN users.
-    """
+def require_admin_user(authorization: Optional[str] = Header(None)) -> dict:
     user = get_authenticated_user(authorization)
     if user.get("role") != "ADMIN":
         raise HTTPException(
             status_code=403,
             detail=f"Only Platform Administrators can register sensor calibration certificates. Caller role: {user.get('role')}.",
         )
+    return user
 
+
+@app.post("/api/sensors/calibration", dependencies=[Depends(require_admin_user)])
+def register_sensor_calibration(req: CalibrationRegisterRequest, authorization: Optional[str] = Header(None)):
+    """
+    Registers a signed sensor calibration certificate in the MasterDB registry.
+    Strictly restricted to ADMIN users.
+    """
     now_iso = datetime.now(timezone.utc).isoformat()
     try:
         conn = auth_service._open_connection()
@@ -1185,8 +1188,25 @@ def synthesize_voice_audio(
     auth_arg = authorization if isinstance(authorization, str) else None
     get_authenticated_user(auth_arg)
 
-    resolved_lang = _resolve_request_lang(req.language, accept_language)
+    raw_lang = req.language if isinstance(req.language, str) and req.language.strip() else (
+        accept_language if isinstance(accept_language, str) else "en"
+    )
+    resolved_lang = voice_adapter.normalize_voice_language(raw_lang)
     trace_hdr = traceparent if isinstance(traceparent, str) else None
+
+    if resolved_lang == "gu":
+        health = voice_adapter.get_voice_health()
+        if not health.get("gujarati_tts_supported"):
+            return JSONResponse(
+                status_code=501,
+                content={
+                    "error": "GUJARATI_TTS_NOT_SUPPORTED",
+                    "status": "NOT_IMPLEMENTED",
+                    "language": "gu",
+                    "detail": "Gujarati offline TTS voice weights are not installed on the active voice engine.",
+                    "fallback_recommended": False,
+                },
+            )
 
     try:
         audio_bytes, meta_headers = voice_adapter.synthesize_speech(

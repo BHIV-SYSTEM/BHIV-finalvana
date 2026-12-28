@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from typing import Optional, Tuple
 from uuid import uuid4
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -780,14 +780,17 @@ def _table_exists(conn, table_name: str) -> bool:
     return bool(row and row[0] > 0)
 
 
-@app.post("/official/forest-cover", status_code=201)
-@app.post("/api/v1/official/forest-cover", status_code=201)
+def require_admin_write(authorization: Optional[str] = Header(None)) -> dict:
+    return verify_write_auth(authorization, allowed_roles=("ADMIN",))
+
+
+@app.post("/official/forest-cover", status_code=201, dependencies=[Depends(require_admin_write)])
+@app.post("/api/v1/official/forest-cover", status_code=201, dependencies=[Depends(require_admin_write)])
 def ingest_official_forest_cover(
     request: OfficialForestCoverRequest,
     idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
     authorization: str | None = Header(None),
 ):
-    verify_write_auth(authorization, allowed_roles=("ADMIN",))
     payload = request.model_dump()
     errors = validate_official_record(payload)
     if errors:
