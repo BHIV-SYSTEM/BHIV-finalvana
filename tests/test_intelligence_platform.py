@@ -96,6 +96,11 @@ def test_carbon_mangrove_integrity_rules():
 
 def test_all_predictive_models_and_provenance(monkeypatch):
     monkeypatch.setattr(unified_auth_runtime, "get_authenticated_user", lambda h: _mock_user("FOREST_OFFICER"))
+    predictive_models = [
+        model for model in intelligence_service.get_model_manifest()["models"]
+        if model["capability"] == "predictive_intelligence"
+    ]
+    assert len(predictive_models) == 7
 
     # 1. Fire risk
     fire = unified_auth_runtime.run_intelligence_prediction(
@@ -107,9 +112,12 @@ def test_all_predictive_models_and_provenance(monkeypatch):
         authorization="Bearer ok",
     )
     assert fire["data_class"] == "PREDICTED"
+    assert fire["model_version"] == "1.0.0"
     assert fire["is_confirmed_event"] is False
     assert fire["output"]["risk_class"] in {"HIGH", "CRITICAL"}
     assert "uncertainty" in fire and "limitations" in fire and fire["input_sha256"]
+    assert fire["source_provenance"]["source_type"] == "USER_SUPPLIED_PARAMETERS"
+    assert fire["source_provenance"]["live_telemetry_connected"] is False
 
     # 2. Water stress
     water = unified_auth_runtime.run_intelligence_prediction(
@@ -180,6 +188,16 @@ def test_all_predictive_models_and_provenance(monkeypatch):
     assert carbon["output"]["carbon_stock_is_not_sequestration"] is True
     assert carbon["output"]["verified_sequestration_claimed"] is False
 
+    with pytest.raises(HTTPException) as invalid:
+        unified_auth_runtime.run_intelligence_prediction(
+            unified_auth_runtime.IntelligencePredictRequest(
+                prediction_type="fire_risk",
+                inputs={"temperature_c": 100, "relative_humidity_pct": 18, "wind_speed_kmh": 28, "dry_days": 20},
+            ),
+            authorization="Bearer ok",
+        )
+    assert invalid.value.status_code == 400
+
 
 def test_ttg_simulation_baseline_vs_scenario(monkeypatch):
     monkeypatch.setattr(unified_auth_runtime, "get_authenticated_user", lambda h: _mock_user("ADMIN"))
@@ -210,6 +228,29 @@ def test_ttg_simulation_baseline_vs_scenario(monkeypatch):
     )
     assert mg["delta"]["added_effective_area_ha"] == 35.0
     assert mg["simulated_output"]["potential_stock_tCO2e"] > mg["baseline_output"]["potential_stock_tCO2e"]
+
+    plantation = unified_auth_runtime.run_intelligence_simulation(
+        unified_auth_runtime.IntelligenceSimulateRequest(
+            scenario_type="plantation_restoration",
+            baseline={"area_ha": 10, "baseline_survival_pct": 50, "trees_per_ha": 1000},
+            intervention={"soil_moisture_support_pct": 10, "protection_fencing_boost_pct": 5},
+        ),
+        authorization="Bearer ok",
+    )
+    assert plantation["data_class"] == "SIMULATED"
+    assert plantation["simulated_output"]["survival_pct"] == 65.0
+    assert plantation["delta"]["additional_surviving_trees"] == 1500
+
+    fire = unified_auth_runtime.run_intelligence_simulation(
+        unified_auth_runtime.IntelligenceSimulateRequest(
+            scenario_type="fire_intervention",
+            baseline={"baseline_fire_risk_score": 80},
+            intervention={"fireline_clearance_km": 10, "patrol_team_count": 3, "fuel_load_reduction_pct": 20},
+        ),
+        authorization="Bearer ok",
+    )
+    assert fire["data_class"] == "SIMULATED"
+    assert fire["simulated_output"]["fire_risk_score"] < fire["baseline_output"]["fire_risk_score"]
 
 
 def test_ttv_honest_blocked_when_unconfigured(monkeypatch):

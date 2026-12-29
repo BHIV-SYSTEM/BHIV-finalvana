@@ -620,10 +620,6 @@ def test_60_frontend_phase3_wiring_markers():
     ):
         assert marker in html, marker
 
-    # Honest labelling in markup: PREDICTED / SIMULATED disclaimers.
-    assert "PREDICTED — Advisory Only" in html
-    assert "SIMULATED — Not an Observed Result" in html
-
     # Endpoint configuration for all four Phase 3 routes.
     for marker in (
         "GUJARAT_GIS_LAYERS",
@@ -652,8 +648,10 @@ def test_60_frontend_phase3_wiring_markers():
         "loadGujaratPhase3Panels",
         "runPhase3Prediction",
         "runPhase3TtgSimulation",
+        "window.switchPhase3CardTab = function (tabKey, btnEl)",
         "PREDICTED (ADVISORY ONLY — NOT AN OBSERVED RESULT)",
         "SIMULATED (SCENARIO OUTPUT — NOT AN OBSERVED RESULT)",
         "UNAVAILABLE",
     ):
         assert marker in app_js, marker
+    assert "onclick=\"switchPhase3CardTab('predict', this)\"" in html

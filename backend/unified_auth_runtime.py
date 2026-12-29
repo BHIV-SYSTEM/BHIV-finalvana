@@ -37,6 +37,7 @@ import nagarpranali_adapter
 import voice_adapter
 import intelligence_service
 import biqos_adapter
+import bucket_client
 from agent_orchestrator import orchestrator as agent_orchestrator
 from dispatch_adapter import dispatch_adapter
 from db_migration_tool import migration_manager
@@ -462,10 +463,19 @@ def seal_nagarpranali_bucket(req: NagarpranaliBucketSealRequest):
     2. Build strict envelope with payload isolation
     3. POST /bucket/artifact
     """
-    return nagarpranali_adapter.seal_incident_to_bucket(
-        incident_data=req.model_dump(),
-        bucket_url=req.bucket_url,
-    )
+    try:
+        return nagarpranali_adapter.seal_incident_to_bucket(
+            incident_data=req.model_dump(),
+            bucket_url=req.bucket_url,
+        )
+    except bucket_client.BucketRequestError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail={
+                "error": "BUCKET_REQUEST_REJECTED",
+                "message": "Bucket rejected the request; remote persistence is not confirmed.",
+            },
+        ) from exc
 
 
 @app.get("/api/nagarpranali/contract")

@@ -274,24 +274,54 @@ def seal_incident_to_bucket(
     3. Submit to POST /bucket/artifact.
     """
     url = bucket_url or bucket_client.BUCKET_BASE_URL_DEFAULT
-    last_hash, artifact_count = bucket_client.fetch_latest_hash(url)
-    
     enriched = enrich_nagarpranali_incident(incident_data)
     envelope = enriched.get("bucket_envelope")
-    
-    # Ensure correct parent_hash according to chaining rules
-    if artifact_count == 0:
-        envelope["parent_hash"] = None
-    else:
-        envelope["parent_hash"] = last_hash
 
-    # Validate before submission
-    bucket_client.validate_envelope_structure(envelope, last_hash=last_hash, artifact_count=artifact_count)
-    
-    # Submit to bucket
-    result = bucket_client.submit_artifact_to_bucket(envelope, base_url=url, auth_token=auth_token)
+    def local_hash_only(reason: str, persistence: str) -> Dict[str, Any]:
+        envelope["parent_hash"] = None
+        bucket_client.validate_envelope_structure(envelope, last_hash=None, artifact_count=0)
+        return {
+            "status": "LOCAL_HASH_ONLY",
+            "envelope": envelope,
+            "bucket_result": {
+                "status": "LOCAL_HASH_ONLY",
+                "message": reason,
+                "persistence": persistence,
+                "local_hash": bucket_client.compute_deterministic_artifact_hash(envelope),
+            },
+        }
+
+    try:
+        last_hash, artifact_count = bucket_client.fetch_latest_hash(url)
+    except bucket_client.BucketUnavailableError as exc:
+        return local_hash_only(
+            f"Bucket latest-hash lookup failed; no upload was attempted. {exc}",
+            "NOT_ATTEMPTED",
+        )
+
+    envelope["parent_hash"] = last_hash if artifact_count else None
+    bucket_client.validate_envelope_structure(
+        envelope, last_hash=last_hash, artifact_count=artifact_count
+    )
+
+    try:
+        result = bucket_client.submit_artifact_to_bucket(
+            envelope, base_url=url, auth_token=auth_token
+        )
+    except bucket_client.BucketUnavailableError as exc:
+        return {
+            "status": "UPLOAD_UNCONFIRMED",
+            "envelope": envelope,
+            "bucket_result": {
+                "status": "UPLOAD_UNCONFIRMED",
+                "message": f"Bucket upload outcome is unknown. {exc}",
+                "persistence": "UNCONFIRMED",
+                "local_hash": bucket_client.compute_deterministic_artifact_hash(envelope),
+            },
+        }
+
     return {
-        "status": "SEALED",
+        "status": "SUBMITTED",
         "envelope": envelope,
         "bucket_result": result,
     }
@@ -356,7 +386,10 @@ def simulate_nagarpranali_lifecycle(
             else f"Stage 3 [Incident]: Incident flagged unverified. Security boundary held (ID: {incident_id})"
         ),
         f"Stage 4 [Governance]: SANSKAR evaluated ruling -> {governance_ruling} (ID: {decision_id})",
-        f"Stage 5 [Lineage & Replay]: Immutable trace {env_ctx.get('trace_id', 'VANA-NP-TRACE')} sealed in audit log (ID: {replay_id})",
+        (
+            f"Stage 5 [Lineage & Replay]: Generated in-memory replay {replay_id} for trace "
+            f"{env_ctx.get('trace_id', 'VANA-NP-TRACE')}; this endpoint does not persist a durable audit record."
+        ),
     ]
 
     # AI Agent Guidance (Tier-1 Plain Language Assistant)

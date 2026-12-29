@@ -10,6 +10,8 @@ Verifies Siddhesh's 3-step Bucket integration contract:
 """
 
 import sys
+import json
+import urllib.error
 import uuid
 from pathlib import Path
 import pytest
@@ -186,3 +188,135 @@ def test_abstain_fail_closed_bucket_sealing():
     # Offline deterministic hash can be computed
     det_hash = bucket_client.compute_deterministic_artifact_hash(env)
     assert len(det_hash) == 64
+
+
+def test_bucket_latest_hash_failure_is_not_treated_as_empty_store(monkeypatch):
+    def unavailable(req, timeout=2.0):
+        raise urllib.error.URLError("connection refused")
+
+    monkeypatch.setattr(bucket_client.urllib.request, "urlopen", unavailable)
+
+    with pytest.raises(bucket_client.BucketUnavailableError, match="latest-hash endpoint"):
+        bucket_client.fetch_latest_hash("http://bucket.invalid")
+
+
+def test_bucket_sealing_reports_local_hash_without_claiming_persistence(monkeypatch):
+    def unavailable(base_url):
+        raise bucket_client.BucketUnavailableError("connection refused")
+
+    monkeypatch.setattr(bucket_client, "fetch_latest_hash", unavailable)
+    result = nagarpranali_adapter.seal_incident_to_bucket(
+        {"signal_type": "Flood Alert", "location": "Thane Creek Zone A"}
+    )
+
+    assert result["status"] == "LOCAL_HASH_ONLY"
+    assert result["bucket_result"]["status"] == "LOCAL_HASH_ONLY"
+    assert result["bucket_result"]["persistence"] == "NOT_ATTEMPTED"
+    assert len(result["bucket_result"]["local_hash"]) == 64
+    assert result["envelope"]["parent_hash"] is None
+
+
+def test_bucket_sealing_submits_trace_and_chain_only_after_successful_lookup(monkeypatch):
+    last_hash = "d8ecc25c7020b304265321c489fe7727d21224789cfd931ef4a3ee28fabe861d"
+    requests = []
+
+    class Response:
+        def __init__(self, payload):
+            self.payload = json.dumps(payload).encode("utf-8")
+
+        def read(self):
+            return self.payload
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+    def urlopen(req, timeout=2.0):
+        requests.append(req)
+        if req.full_url.endswith("/bucket/latest-hash"):
+            return Response({"last_hash": last_hash, "artifact_count": 1})
+
+        uploaded = json.loads(req.data.decode("utf-8"))
+        assert uploaded["parent_hash"] == last_hash
+        assert uploaded["trace_id"] == uploaded["payload"]["output"]["trace_id"]
+        assert req.get_header("Authorization") == "Bearer bucket-test-token"
+        return Response({"status": "stored", "artifact_id": uploaded["artifact_id"]})
+
+    monkeypatch.setattr(bucket_client.urllib.request, "urlopen", urlopen)
+    result = nagarpranali_adapter.seal_incident_to_bucket(
+        {"signal_type": "Flood Alert", "location": "Thane Creek Zone A"},
+        bucket_url="http://bucket.test",
+        auth_token="bucket-test-token",
+    )
+
+    assert result["status"] == "SUBMITTED"
+    assert result["bucket_result"]["status"] == "stored"
+    assert len(requests) == 2
+
+
+def test_bucket_http_rejection_is_not_reported_as_local_or_success(monkeypatch):
+    def rejected(req, timeout=2.0):
+        raise urllib.error.HTTPError(
+            req.full_url,
+            403,
+            "Forbidden",
+            {},
+            None,
+        )
+
+    monkeypatch.setattr(bucket_client.urllib.request, "urlopen", rejected)
+
+    with pytest.raises(bucket_client.BucketRequestError, match="HTTP 403"):
+        bucket_client.submit_artifact_to_bucket(
+            {"artifact_id": "artifact-1"}, base_url="http://bucket.test"
+        )
+
+
+def test_bucket_rejection_is_reported_as_gateway_error_by_api(monkeypatch):
+    monkeypatch.setattr(bucket_client, "fetch_latest_hash", lambda _url: (None, 0))
+
+    def rejected(*_args, **_kwargs):
+        raise bucket_client.BucketRequestError("HTTP 403")
+
+    monkeypatch.setattr(bucket_client, "submit_artifact_to_bucket", rejected)
+    request = unified_auth_runtime.NagarpranaliBucketSealRequest(
+        location="Thane Creek Zone A"
+    )
+
+    with pytest.raises(unified_auth_runtime.HTTPException) as exc:
+        unified_auth_runtime.seal_nagarpranali_bucket(request)
+
+    assert exc.value.status_code == 502
+    assert exc.value.detail["error"] == "BUCKET_REQUEST_REJECTED"
+    assert "persistence is not confirmed" in exc.value.detail["message"]
+
+
+def test_bucket_upload_timeout_returns_explicit_local_hash_only_status(monkeypatch):
+    last_hash = "d8ecc25c7020b304265321c489fe7727d21224789cfd931ef4a3ee28fabe861d"
+
+    class Response:
+        def read(self):
+            return json.dumps({"last_hash": last_hash, "artifact_count": 1}).encode("utf-8")
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+    def urlopen(req, timeout=2.0):
+        if req.full_url.endswith("/bucket/latest-hash"):
+            return Response()
+        raise urllib.error.URLError("upload timed out")
+
+    monkeypatch.setattr(bucket_client.urllib.request, "urlopen", urlopen)
+    result = nagarpranali_adapter.seal_incident_to_bucket(
+        {"signal_type": "Flood Alert", "location": "Thane Creek Zone A"},
+        bucket_url="http://bucket.test",
+    )
+
+    assert result["status"] == "UPLOAD_UNCONFIRMED"
+    assert result["bucket_result"]["persistence"] == "UNCONFIRMED"
+    assert result["envelope"]["parent_hash"] == last_hash

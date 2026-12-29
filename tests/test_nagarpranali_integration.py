@@ -109,6 +109,17 @@ def test_immutable_trace_propagation():
     assert trace1 != trace2, "Trace IDs must be unique per invocation"
 
 
+def test_lifecycle_does_not_claim_in_memory_replay_is_persisted():
+    result = nagarpranali_adapter.simulate_nagarpranali_lifecycle(
+        location="Thane Creek Zone A"
+    )
+
+    replay_stage = result["replay_timeline"][-1]
+    assert "Generated in-memory replay" in replay_stage
+    assert "does not persist a durable audit record" in replay_stage
+    assert "sealed in audit log" not in replay_stage
+
+
 def test_plain_language_guidance_for_citizens():
     """Verifies that citizen guidance avoids cryptic database internals."""
     req = unified_auth_runtime.NagarpranaliLifecycleRequest(location="Thane Creek Zone A")

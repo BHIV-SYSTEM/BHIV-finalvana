@@ -522,6 +522,7 @@ def test_50_frontend_phase4_wiring_markers():
 
     for marker in (
         "askVanaSubmit",
+        "window.askVanaSubmit = askVanaSubmit;",
         "loadVoiceLanguageStatusBadge",
         "PREDICTED (advisory only — not an observed result)",
         "SIMULATED (scenario output — not an observed result)",
@@ -530,3 +531,4 @@ def test_50_frontend_phase4_wiring_markers():
         "trace_id",
     ):
         assert marker in app_js, marker
+    assert "onclick=\"window.askVanaSubmit()\"" in html

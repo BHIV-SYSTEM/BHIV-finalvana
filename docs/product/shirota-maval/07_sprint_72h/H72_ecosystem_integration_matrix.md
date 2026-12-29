@@ -21,3 +21,28 @@
 | 10 | **Mitra** | Conversational access to authorised maps/reports | `POST /api/ask-vana` (`en/hi/mr/gu` text) | Local `:8080` | **`PARTIAL`** | `VA-001`, `VA-003`(local), `VA-005` PASS | Aman Pal | Prod `askVanaSubmit` undefined (`BUG-006`); STT `501`; Gujarati TTS `501` (`BUG-015` fixed). |
 | 11 | **Niyantran Kendra** | Operational / control-plane UI linkage | *Interface contract pending* | External (`bhiv-Shakti-GC-Infra`) | **`BLOCKED`** | None yet | **Raj** | Confirm interface contract, permitted operator actions & control authority boundary. |
 | 12 | **Pravah** | Internal observability, correlation IDs & traces | `POST /proxy/g2/api/group2/context/resolve` | Local `STANDIN_ACTIVE` / Prod **`502`** | **`BLOCKED`** *(Prod `502`)* | `DI-003` (**BUG-005** High) | **Rayyan / Alay** | Fix production HTTP `502`; deliver telemetry contract, correlation ID trace & error examples. |
+
+---
+
+## Phase 17–22 Follow-up Verification — 29 December 2026
+
+The table above is the 28 December snapshot and is retained as historical evidence. This dated update records what was rechecked in the current `BHIV-finalvana` checkout; mocked tests and local adapters are not evidence of external integration.
+
+| Area | Current evidence | Updated status / remaining gap |
+| :--- | :--- | :--- |
+| Intelligence contracts, inventory & manifests | `backend/intelligence_contracts.py`, `backend/intelligence_service.py`; seven predictive baseline entries and local contract tests pass. | **LOCAL VERIFIED.** Model inputs for the seven baselines are caller-supplied parameters (`USER_SUPPLIED_PARAMETERS`); live telemetry is explicitly disconnected. |
+| TTG simulation | `POST /api/intelligence/simulate` supports watershed, plantation restoration, fire intervention and mangrove intervention; all four paths return `SIMULATED`. | **LOCAL VERIFIED.** Heuristic scenarios only; no calibration or live execution-governance integration. |
+| BIQOS / RBAC | Local manifest, validation and export adapter tests pass; sensitive-coordinate masking is tested for four roles. | **LOCAL VERIFIED / EXTERNAL BLOCKED.** The `:30308` note has no host URL or credentials in this checkout; no live BIQOS or external MASTERDB request was made. |
+| MASTERDB | Local API and temporary SQLite integration tests pass; the test trace reads the seeded Gujarat ISFR state record. | **LOCAL VERIFIED / EXTERNAL BLOCKED.** External discovery/retrieval and authorization remain unverified. |
+| TANTRA | Local contract/status only; no sibling TANTRA repository, onboarding record or live execution reference is available here. | **BLOCKED.** `vana_agent` onboarding and owner approval are still required. |
+| BharatMala | Local consumer contract only; no approved contract or authoritative Shirota–Maval watershed/reservoir layers are available. | **BLOCKED.** No layer was fabricated and no live retrieval was verified. |
+| Annapurna | No Annapurna/AIAIC sibling repository or confirmation is available in this workspace. | **PENDING.** Product-owner confirmation, Maval-specific source data and an approved interface are required. |
+| MDU | Local contract checks pass; the proposal remains a proposal, not a canonical schema. | **EXTERNAL BLOCKED.** The reported `knowledge_object_id` versus `event_id + dataset_id` mismatch and service timeout could not be reproduced without an authorized endpoint/contract. |
+| Bucket | Failure-path tests now distinguish local hashes from remote submission. `LOCAL_HASH_ONLY` is not persisted; timed-out upload is `UPLOAD_UNCONFIRMED`; only a successful HTTP response is labelled `SUBMITTED`. An upstream rejection returns a structured API HTTP 502. | **LOCAL FALLBACK/API FAILURE VERIFIED / LIVE BLOCKED.** No upload, retrieval, stable remote evidence reference or duplicate-upload semantics were verified. |
+| Mitra / Ask VANA | `POST /api/ask-vana` returned HTTP 200 in a local `TestClient` run with trace `GJ-P4-ASK-ec64dbfa4208`. The browser UI handler was exercised using test-only auth/API stubs. | **LOCAL VERIFIED / PRODUCTION UNVERIFIED.** The browser test does not verify a deployed backend. Gujarati TTS remains disabled; STT remains unimplemented. |
+| BUG-006 (`askVanaSubmit`, `switchPhase3CardTab`) | Both globals are present and both interactions rendered correctly in the local browser with mocked authentication and API responses. | **LOCAL UI PASS / PRODUCTION NOT VERIFIED.** The historical production `ReferenceError` reports cannot be closed without the deployed application and its logs. |
+| Community provenance / Nagarpranali | Trace and source metadata are propagated in local response envelopes. The lifecycle endpoint now identifies its replay as in-memory rather than claiming it was sealed to a durable audit log. | **PARTIAL.** No live community feed or durable community-provenance store was verified. |
+| STT / Gujarati TTS | The Vanni-TTS STT route is an explicit HTTP 501 stub; Gujarati is disabled in the UI and absent from the configured offline model mapping. | **NOT IMPLEMENTED.** No ASR service/audio or compatible Gujarati weights are available to test. |
+| Niyantran Kendra / Pravah | No approved interface, live endpoint, shared trace or production access was available. | **BLOCKED / NOT VERIFIED.** |
+
+Targeted automated verification: 78 Python tests passed across the relevant integration suites; the frontend JavaScript syntax check passed and its 3 voice-player tests passed. Detailed trace limitations and the draft sign-off package are in [AMAN_END_TO_END_TRACE_REPORT.md](../../../AMAN_END_TO_END_TRACE_REPORT.md) and [AMAN_D7_INTEGRATION_SIGNOFF.md](../../../AMAN_D7_INTEGRATION_SIGNOFF.md).

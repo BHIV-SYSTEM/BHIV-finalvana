@@ -53,6 +53,14 @@ class BucketValidationError(Exception):
     pass
 
 
+class BucketUnavailableError(RuntimeError):
+    """Raised when Bucket cannot be reached or does not return a usable response."""
+
+
+class BucketRequestError(RuntimeError):
+    """Raised when Bucket rejects a request."""
+
+
 def validate_envelope_structure(envelope: Dict[str, Any], last_hash: Optional[str] = None, artifact_count: int = 0) -> None:
     """
     Strict validation against BIQOS schema drift and chaining rules.
@@ -129,10 +137,24 @@ def fetch_latest_hash(base_url: str = BUCKET_BASE_URL_DEFAULT, timeout: float = 
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             data = json.loads(resp.read().decode("utf-8"))
-            return data.get("last_hash"), int(data.get("artifact_count", 0))
-    except Exception as e:
-        # Return offline fallback indicators
-        return None, 0
+    except urllib.error.HTTPError as exc:
+        raise BucketRequestError(
+            f"Bucket latest-hash request was rejected with HTTP {exc.code}."
+        ) from exc
+    except (urllib.error.URLError, TimeoutError, OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise BucketUnavailableError(
+            f"Bucket latest-hash endpoint {url} is unavailable or returned invalid JSON: {exc}"
+        ) from exc
+
+    if not isinstance(data, dict):
+        raise BucketUnavailableError("Bucket latest-hash response must be a JSON object.")
+    artifact_count = data.get("artifact_count")
+    if isinstance(artifact_count, bool) or not isinstance(artifact_count, int) or artifact_count < 0:
+        raise BucketUnavailableError("Bucket latest-hash response has an invalid artifact_count.")
+    last_hash = data.get("last_hash")
+    if artifact_count > 0 and (not isinstance(last_hash, str) or not last_hash.strip()):
+        raise BucketUnavailableError("Bucket latest-hash response is missing last_hash for a non-empty store.")
+    return last_hash, artifact_count
 
 
 def build_bucket_envelope(
@@ -186,15 +208,17 @@ def submit_artifact_to_bucket(
     req = urllib.request.Request(url, data=payload_bytes, headers=headers, method="POST")
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as e:
-        err_body = e.read().decode("utf-8")
-        raise RuntimeError(f"Bucket rejected artifact HTTP {e.code}: {err_body}") from e
-    except Exception as e:
-        # Offline or unreachable
-        return {
-            "status": "OFFLINE_RECORDED",
-            "message": f"Bucket endpoint {url} unreachable. Envelope preserved with local deterministic hash.",
-            "envelope": envelope,
-            "local_hash": compute_deterministic_artifact_hash(envelope),
-        }
+            result = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        err_body = exc.read().decode("utf-8", errors="replace")
+        raise BucketRequestError(
+            f"Bucket rejected artifact HTTP {exc.code}: {err_body}"
+        ) from exc
+    except (urllib.error.URLError, TimeoutError, OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise BucketUnavailableError(
+            f"Bucket artifact endpoint {url} is unavailable or returned invalid JSON: {exc}"
+        ) from exc
+
+    if not isinstance(result, dict):
+        raise BucketUnavailableError("Bucket artifact response must be a JSON object.")
+    return result
