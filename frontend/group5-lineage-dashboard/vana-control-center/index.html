@@ -1197,8 +1197,20 @@
                   <span class="spatial-kpi-pill"><strong style="color:var(--color-warning);"
                       id="mapSummaryAwaitingVal">5</strong> Scheduled</span>
                 </div>
-                <div style="display:flex;align-items:center;gap:6px;">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="btn-header" id="btnMapLayersToggle"
+                    onclick="if(window.VanaGeoEngine)window.VanaGeoEngine.toggleLayerPanel();"
+                    aria-label="Toggle map baseline layers panel"
+                    title="Inspect available &amp; pending map layers">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                      <polyline points="2 17 12 22 22 17" />
+                      <polyline points="2 12 12 17 22 12" />
+                    </svg>
+                    <span>Layers</span>
+                  </button>
                   <button type="button" class="btn-header" id="btnMapResetView" onclick="resetMapExtent()"
+                    aria-label="Reset map view to all surveillance zones"
                     title="Reset map view to show all regional surveillance locations">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                       <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
@@ -1248,23 +1260,6 @@
                 <!-- Leaflet Map Slot -->
                 <div id="fullMapContainer" class="full-map-slot">
                   <!-- Reparented from overview when viewing this tab -->
-                </div>
-
-                <!-- Restrained Clean Map Legend Bar -->
-                <div class="map-legend-bar">
-                  <div class="map-legend-item">
-                    <span class="map-legend-dot live"></span>
-                    <span style="font-weight:600;color:var(--color-text);">Station With Data</span>
-                    <span style="color:var(--color-muted);font-size:10.5px;">(Historical / Connected)</span>
-                  </div>
-                  <div class="map-legend-item">
-                    <span class="map-legend-dot pending"></span>
-                    <span style="font-weight:600;color:var(--color-text);">Scheduled Zone</span>
-                    <span style="color:var(--color-muted);font-size:10.5px;">(Awaiting Deployment)</span>
-                  </div>
-                  <div style="font-size:10.5px;color:var(--color-muted);margin-left:auto;">
-                    Historical archives are labelled separately from live connected field sensors.
-                  </div>
                 </div>
               </div>
 
@@ -1376,6 +1371,38 @@
                 </div>
                 <div class="spatial-card-body custom-scrollbar" id="spRecentActivityBody">
                   <!-- Dynamically populated with genuine application events -->
+                </div>
+              </div>
+            </div>
+
+            <!-- Map Data Sources & Readiness Register -->
+            <div class="content-panel" id="spatialLayerRegisterCard" style="margin-top:4px;">
+              <div class="panel-header">
+                <div>
+                  <div class="panel-title">Map Data Sources &amp; Readiness</div>
+                  <div style="font-size:11.5px;color:var(--text-secondary);margin-top:2px;">
+                    Overview of active geographic feeds, statutory baselines, and datasets awaiting field survey or departmental approval.
+                  </div>
+                </div>
+                <span class="status-pill neutral" style="font-size:11px;">Data Registry</span>
+              </div>
+              <div class="panel-body" style="padding:0;">
+                <div class="table-responsive" style="border:none;border-radius:0;">
+                  <table class="plain-table" style="min-width:780px;">
+                    <thead>
+                      <tr>
+                        <th>Dataset / Location</th>
+                        <th>Coverage Area</th>
+                        <th>Data Source</th>
+                        <th>Coordinate System</th>
+                        <th>Resolution &amp; Year</th>
+                        <th>Readiness Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="spatialLayerMetadataBody">
+                      <!-- Populated dynamically by renderSpatialLayerMetadata() in app.js -->
+                    </tbody>
+                  </table>
                 </div>
               </div>
             </div>
@@ -1771,6 +1798,33 @@
               </div>
             </div>
 
+            <!-- Departmental Workflow Lifecycle Tracker (Create -> Assign -> Field Update -> Review -> Close) -->
+            <div class="content-panel" id="workflowTransitionPanel" style="margin-bottom:var(--space-md);">
+              <div class="panel-header" style="flex-wrap:wrap;gap:10px;">
+                <div>
+                  <div class="panel-title" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span>Departmental Workflow Lifecycle</span>
+                    <span class="status-pill waiting" id="workflowCurrentStateBadge" style="font-size:11px;">Created</span>
+                    <span class="status-pill neutral" style="font-size:10.5px;">MOCKED / FIXTURE · Session Workflow</span>
+                  </div>
+                  <div style="font-size:11.5px;color:var(--text-secondary);margin-top:2px;">
+                    Track role-aware workflow transitions (Create → Assign → Field Update → Review → Close) for the active pilot case. Server-side TANTRA persistence pending backend integration.
+                  </div>
+                </div>
+                <div id="workflowActionButtons" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <!-- Role-aware transition buttons populated by renderWorkflowLifecycle() -->
+                </div>
+              </div>
+              <div class="panel-body" style="padding:12px 16px;">
+                <div class="workflow-stepper-row" id="workflowStepperRow">
+                  <!-- Step pills populated dynamically -->
+                </div>
+                <div class="workflow-audit-list" id="workflowAuditList" style="margin-top:10px;">
+                  <!-- Audit trail rows populated dynamically -->
+                </div>
+              </div>
+            </div>
+
             <!-- Session Scope Clarification Banner (Hidden for clean end-user UX) -->
             <div class="governance-scope-banner" style="display:none;">
               <span class="status-dot" style="background:var(--brand);"></span>
@@ -2075,6 +2129,9 @@
               <button class="geo-mode-btn" id="btnHistForestCover" onclick="switchHistorySubTab('forestCover')">
                 <span>Forest Cover Benchmarks (FSI ISFR 2023)</span>
               </button>
+              <button class="geo-mode-btn" id="btnHistPilotReport" onclick="switchHistorySubTab('pilotReport')">
+                <span>Pilot Status Report</span>
+              </button>
             </div>
 
             <!-- SUBTAB 1: VERIFICATION CHECKLIST -->
@@ -2102,13 +2159,13 @@
               <!-- Hidden internal stage rail (DOM hook preserved) -->
               <div class="lineage-rail-track" id="lineageRailContainer" style="display:none;"></div>
 
-              <!-- Live MasterDB Persisted Observations & Datasets Table -->
+              <!-- Persisted Observations & Datasets Ledger -->
               <div class="content-panel" id="masterdbLedgerPanel" style="margin-top:0;">
                 <div class="panel-header">
                   <div>
-                    <div class="panel-title">MasterDB Persisted Observations Ledger</div>
+                    <div class="panel-title">Environmental Observations Ledger</div>
                     <div style="font-size:11.5px;color:var(--text-secondary);margin-top:2px;" id="masterdbDatasetsSummary">
-                      Live canonical records fetched from Group 1 MasterDB (GET /observations · GET /datasets · GET /official/forest-cover).
+                      Persisted environmental readings and official forest baseline records retrieved for this session.
                     </div>
                   </div>
                   <div style="display:flex;align-items:center;gap:8px;">
@@ -2262,6 +2319,31 @@
                 </div>
                 <div class="panel-body" id="officialForestCoverContainer">
                   <!-- Populated dynamically by loadOfficialForestCover() in app.js -->
+                </div>
+              </div>
+            </div>
+
+            <!-- SUBTAB 5: PILOT STATUS REPORT -->
+            <div id="subtabPilotReport" style="display:none;flex-direction:column;gap:16px;">
+              <div class="content-panel" id="shirotaReportCard">
+                <div class="panel-header" style="flex-wrap:wrap;gap:12px;">
+                  <div>
+                    <div class="panel-title" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                      <span>Shirota–Maval Candidate Pilot Status Report</span>
+                      <span class="status-pill neutral" style="font-size:10.5px;">Jalyukt Shivar 3.0</span>
+                    </div>
+                    <div style="font-size:11.5px;color:var(--text-secondary);margin-top:3px;">
+                      Executive readiness summary, verified reference baselines, pending surveys, and downloadable departmental report.
+                    </div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <button type="button" class="btn-header" onclick="renderPilotStatusReport()">Refresh</button>
+                    <button type="button" class="btn-header" onclick="downloadPilotReport('md')">Download Summary</button>
+                    <button type="button" class="btn-header primary" onclick="downloadPilotReport('json')">Download JSON</button>
+                  </div>
+                </div>
+                <div class="panel-body" id="pilotReportBody" style="padding:16px;">
+                  <!-- Populated dynamically by renderPilotStatusReport() -->
                 </div>
               </div>
             </div>
@@ -3024,57 +3106,72 @@
       </div>
     </div>
     <div class="assistant-drawer-body" id="assistantDrawerBody">
-      <!-- Ask VANA (Phase 4 — authenticated conversational interface) -->
-      <div id="askVanaSection" style="margin-bottom:12px;">
-        <div style="font-size:12.5px;font-weight:700;color:var(--text-main);margin-bottom:4px;">
-          Ask VANA (authenticated · permitted MasterDB data · traceable)
+      <!-- Ask VANA (Conversational Assistant) -->
+      <div id="askVanaSection" class="ask-vana-card">
+        <div class="ask-vana-header">
+          <span class="ask-vana-title">Ask VANA Assistant</span>
+          <span class="ask-vana-badge">AI Guide</span>
         </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-          <input type="text" id="askVanaQuestion" placeholder="Ask about MasterDB status, mangrove prediction, TTG simulation, readiness, GIS layers or voice languages…"
-            style="flex:1;min-width:220px;font-size:11.5px;padding:6px 8px;">
-          <select id="askVanaLanguage" style="font-size:11.5px;padding:6px;">
-            <option value="en" selected>English (en)</option>
-            <option value="hi">हिन्दी (hi)</option>
-            <option value="mr">मराठी (mr)</option>
-            <option value="gu" disabled title="GJ-BLK-04: Gujarati TTS is NOT IMPLEMENTED">ગુજરાતી (gu) — NOT IMPLEMENTED</option>
-          </select>
-          <label style="font-size:11px;color:var(--text-muted);display:flex;align-items:center;gap:4px;">
-            <input type="checkbox" id="askVanaSpeak"> Speak answer
-          </label>
-          <button type="button" class="btn-header primary" id="btnAskVana" onclick="window.askVanaSubmit()"
-            style="font-size:11.5px;padding:6px 10px;">Ask</button>
-          <button type="button" class="btn-header" id="btnAskVanaStt" disabled
-            title="STT (/v1/stt/transcribe) returns HTTP 501 — NOT IMPLEMENTED"
-            style="font-size:11.5px;padding:6px 10px;opacity:0.55;cursor:not-allowed;">Voice input (STT) — NOT IMPLEMENTED</button>
+
+        <div class="ask-vana-composer">
+          <input type="text" id="askVanaQuestion" class="ask-vana-input"
+            placeholder="Ask about forest status, rainfall, or forecasts…"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();window.askVanaSubmit();}">
+
+          <div class="ask-vana-controls">
+            <select id="askVanaLanguage" class="ask-vana-select" aria-label="Response language">
+              <option value="en" selected>English (en)</option>
+              <option value="hi">हिन्दी (hi)</option>
+              <option value="mr">मराठी (mr)</option>
+              <option value="gu" disabled title="Gujarati voice support coming soon">ગુજરાતી (gu) — Soon</option>
+            </select>
+
+            <label class="ask-vana-speak-toggle" title="Read answer aloud">
+              <input type="checkbox" id="askVanaSpeak">
+              <span>Speak</span>
+            </label>
+
+            <button type="button" class="btn-header ask-vana-mic-btn" id="btnAskVanaStt" disabled
+              title="Voice input coming soon" aria-label="Voice input coming soon">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                <line x1="12" y1="19" x2="12" y2="23" />
+                <line x1="8" y1="23" x2="16" y2="23" />
+              </svg>
+            </button>
+
+            <button type="button" class="btn-header primary ask-vana-ask-btn" id="btnAskVana"
+              onclick="window.askVanaSubmit()">Ask</button>
+          </div>
         </div>
-        <div id="askVanaStatus" style="font-size:11px;color:var(--text-muted);margin-top:6px;">
-          Answers carry evidence-class labels (OBSERVED / PREDICTED / SIMULATED / UNAVAILABLE), trace IDs, timestamps and service statuses. TTV generation stays BLOCKED.
+
+        <div id="askVanaStatus" class="ask-vana-status">
+          Voice ready: English, Hindi, Marathi
         </div>
-        <div id="askVanaAnswer" style="font-size:11.5px;color:var(--text-main);margin-top:6px;"></div>
-        <div id="askVanaExecutions" style="font-size:10.5px;color:var(--text-muted);margin-top:4px;"></div>
-        <div id="askVanaTrace" style="font-size:10.5px;color:var(--text-muted);margin-top:2px;"></div>
+        <div id="askVanaAnswer" class="ask-vana-answer"></div>
+        <div id="askVanaExecutions" class="ask-vana-meta"></div>
+        <div id="askVanaTrace" class="ask-vana-meta"></div>
       </div>
-      <div style="margin-bottom:12px;">
-        <div style="font-weight:700;color:var(--text-main);margin-bottom:4px;font-size:12px;"
-          data-i18n="assistant.currentAnalysis">Current Status Summary</div>
-        <div id="astGovExplanation" data-i18n="assistant.evaluatingMsg"
-          style="background:rgba(0,0,0,0.25);border:1px solid var(--border-light);border-radius:6px;padding:8px 10px;font-size:11.5px;line-height:1.45;">
+
+      <div class="ask-vana-info-block">
+        <div class="ask-vana-section-heading" data-i18n="assistant.currentAnalysis">Current Status Summary</div>
+        <div id="astGovExplanation" data-i18n="assistant.evaluatingMsg" class="ask-vana-status-box">
           Checking the latest monitoring readings for your selected Maharashtra forest zone.
         </div>
       </div>
-      <div style="margin-bottom:12px;">
-        <div style="font-weight:700;color:var(--text-main);margin-bottom:4px;font-size:12px;"
-          data-i18n="assistant.failClosedTitle">Safety Safeguard</div>
-        <div data-i18n="assistant.failClosedBody"
-          style="font-size:11.5px;color:var(--text-secondary);line-height:1.45;">
+
+      <div class="ask-vana-info-block">
+        <div class="ask-vana-section-heading" data-i18n="assistant.failClosedTitle">Safety Safeguard</div>
+        <div data-i18n="assistant.failClosedBody" class="ask-vana-body-copy">
           When sensor calibration or GPS details are incomplete, VANA pauses automated field dispatch to avoid false
           alarms.
         </div>
       </div>
-      <div>
-        <div style="font-weight:700;color:var(--text-main);margin-bottom:4px;font-size:12px;"
-          data-i18n="assistant.recoveryTitle">Recommended Next Steps</div>
-        <ol style="margin:0;padding-left:16px;font-size:11.5px;color:var(--text-secondary);line-height:1.45;">
+
+      <div class="ask-vana-info-block" style="margin-bottom:0;">
+        <div class="ask-vana-section-heading" data-i18n="assistant.recoveryTitle">Recommended Next Steps</div>
+        <ol class="ask-vana-steps-list">
           <li data-i18n="assistant.recoveryStep1">Confirm location coordinates using your device GPS.</li>
           <li data-i18n="assistant.recoveryStep2">Attach a field photo or local reading if available.</li>
           <li data-i18n="assistant.recoveryStep3">Check internet connection so observations save automatically.</li>

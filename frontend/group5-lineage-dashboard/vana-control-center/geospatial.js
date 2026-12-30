@@ -929,18 +929,18 @@
           '</div>' +
           '<div class="geo-layer-group-title">Active Layers</div>' +
           '<div class="geo-layer-item">' +
-            '<label class="geo-layer-label">' +
-              '<input type="checkbox" id="chkLayerZones" checked onchange="window.VanaGeoEngine.toggleLayer(\'zones\', this.checked)">' +
-              '<span>Regional Reference Points (' + VANA_REGIONAL_REFERENCES.length + ')</span>' +
-            '</label>' +
-            '<span class="geo-layer-badge active">Active</span>' +
+          '<label class="geo-layer-label">' +
+          '<input type="checkbox" id="chkLayerZones" checked onchange="window.VanaGeoEngine.toggleLayer(\'zones\', this.checked)">' +
+          '<span>Regional Reference Points (' + VANA_REGIONAL_REFERENCES.length + ')</span>' +
+          '</label>' +
+          '<span class="geo-layer-badge active">Active</span>' +
           '</div>' +
           '<div class="geo-layer-item">' +
           '<label class="geo-layer-label">' +
           '<input type="checkbox" id="chkLayerObs" checked onchange="window.VanaGeoEngine.toggleLayer(\'observations\', this.checked)">' +
           '<span>Authoritative Observation (1)</span>' +
           '</label>' +
-          '<span class="geo-layer-badge active">Live</span>' +
+          '<span class="geo-layer-badge active">Archive</span>' +
           '</div>' +
           '<div class="geo-layer-item">' +
           '<label class="geo-layer-label">' +
@@ -955,101 +955,8 @@
           '<span>State & Forest Boundary</span>' +
           '</label>' +
           '<span class="geo-layer-badge active">Active</span>' +
-          '</div>' +
-          '<div class="geo-layer-group-title" style="margin-top:10px">Future Layers (Unavailable)</div>' +
-          '<div class="geo-layer-item">' +
-          '<label class="geo-layer-label" style="opacity:0.6;cursor:not-allowed" title="No verified boundary shapefiles in repository">' +
-          '<input type="checkbox" disabled>' +
-          '<span>Admin Boundaries</span>' +
-          '</label>' +
-          '<span class="geo-layer-badge disabled">No Data</span>' +
-          '</div>' +
-          '<div class="geo-layer-item">' +
-          '<label class="geo-layer-label" style="opacity:0.6;cursor:not-allowed" title="Future capability: No live radar feed">' +
-          '<input type="checkbox" disabled>' +
-          '<span>Weather Satellite / Radar</span>' +
-          '</label>' +
-          '<span class="geo-layer-badge disabled">No Data</span>' +
-          '</div>' +
-          '<div class="geo-layer-item">' +
-          '<label class="geo-layer-label" style="opacity:0.6;cursor:not-allowed" title="Future capability: No gauge mesh connected">' +
-          '<input type="checkbox" disabled>' +
-          '<span>Rainfall Isohyets</span>' +
-          '</label>' +
-          '<span class="geo-layer-badge disabled">No Data</span>' +
-          '</div>' +
-          '<div class="geo-layer-item">' +
-            '<label class="geo-layer-label" style="opacity:0.6;cursor:not-allowed" title="Future capability: No DEM raster connected">' +
-              '<input type="checkbox" disabled>' +
-              '<span>Terrain Elevation Mesh</span>' +
-            '</label>' +
-            '<span class="geo-layer-badge disabled">No Data</span>' +
-          '</div>' +
-          '<div class="geo-layer-group-title" style="margin-top:10px">Gujarat Pilot Study Areas (Phase 3)</div>' +
-          '<div class="geo-layer-item">' +
-            '<label class="geo-layer-label">' +
-              '<input type="checkbox" id="chkLayerGujaratReferences" checked onchange="window.VanaGeoEngine.toggleLayer(\'zones\', this.checked)">' +
-              '<span>Gujarat Reference Points (4 Study Areas)</span>' +
-            '</label>' +
-            '<span class="geo-layer-badge active">Reference</span>' +
-          '</div>' +
-          '<div class="geo-layer-item">' +
-            '<label class="geo-layer-label" style="opacity:0.6;cursor:not-allowed" title="GJ-BLK-01: authoritative Gujarat study-area boundary shapefiles not yet supplied">' +
-              '<input type="checkbox" disabled>' +
-              '<span>Gujarat Study-Area Boundaries</span>' +
-            '</label>' +
-            '<span class="geo-layer-badge disabled">UNAVAILABLE</span>' +
-          '</div>' +
-          '<div class="geo-layer-item">' +
-            '<label class="geo-layer-label" style="opacity:0.6;cursor:not-allowed" title="GJ-BLK-02: IMD / ISRO-Bhuvan weather layer credentials not configured">' +
-              '<input type="checkbox" disabled>' +
-              '<span>Gujarat Weather Context Layer</span>' +
-            '</label>' +
-            '<span class="geo-layer-badge disabled">UNAVAILABLE</span>' +
-          '</div>' +
-          '<div class="geo-layer-item">' +
-            '<label class="geo-layer-label" style="opacity:0.6;cursor:not-allowed" title="GJ-BLK-02: India-WRIS hydrology layer credentials not configured">' +
-              '<input type="checkbox" disabled>' +
-              '<span>Gujarat Hydrology Context Layer</span>' +
-            '</label>' +
-            '<span class="geo-layer-badge disabled">UNAVAILABLE</span>' +
-          '</div>' +
-          '<div class="geo-layer-item">' +
-            '<label class="geo-layer-label" style="opacity:0.85" title="Official FSI ISFR 2023 Gujarat state aggregate benchmark (km2 tables — not study-area geometry)">' +
-              '<input type="checkbox" checked disabled>' +
-              '<span>Gujarat State Official Baseline (ISFR 2023)</span>' +
-            '</label>' +
-            '<span class="geo-layer-badge active">State-Level</span>' +
           '</div>';
         container.appendChild(layerPanel);
-      }
-
-      // 2. Legend Panel
-      if (!document.getElementById("geoLegendPanel")) {
-        const legendPanel = document.createElement("div");
-        legendPanel.id = "geoLegendPanel";
-        legendPanel.className = "geo-legend-panel"; legendPanel.style.display = "none";
-        legendPanel.innerHTML = '<div class="geo-legend-title">VANA Surveillance &amp; Reference Legend</div>' +
-          '<div class="geo-legend-list">' +
-            '<div class="geo-legend-row">' +
-              '<div class="geo-legend-bullet live"></div>' +
-              '<span>Confirmed observation (1 Zone)</span>' +
-            '</div>' +
-            '<div class="geo-legend-row">' +
-              '<div class="geo-legend-bullet pending"></div>' +
-              '<span>Regional reference / pending (' + Math.max(0, VANA_REGIONAL_REFERENCES.length - 1) + ' Zones)</span>' +
-            '</div>' +
-            '<div class="geo-legend-row">' +
-              '<div class="geo-legend-bullet alert"></div>' +
-              '<span>Active alert area</span>' +
-            '</div>' +
-            '<div class="geo-legend-row">' +
-              '<div class="geo-legend-bullet unverified"></div>' +
-              '<span>Pending field verification</span>' +
-            '</div>' +
-            '<div class="geo-legend-disclaimer">Reference locations do not imply active monitoring.</div>' +
-          '</div>';
-        container.appendChild(legendPanel);
       }
     },
 

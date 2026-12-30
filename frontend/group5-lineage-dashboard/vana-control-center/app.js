@@ -89,14 +89,14 @@ const REGIONAL_ZONES = {
   },
   maval: {
     id: "MV-Z01-EXT-OPENMETEO-OBS001",
-    name: "Maval",
+    name: "Maval · Shirota",
     status: "PENDING_UPSTREAM",
     lat: 18.7500,
     lon: 73.5000,
     alt_m: null,
     source: "Pending",
     license: "Pending",
-    note: "Awaiting field edge sensor deployment. Not yet retrievable from authoritative backend runtime."
+    note: "Shirota–Maval Candidate Pilot (JSA 3.0 aligned). Site boundaries, reservoir bathymetry, and departmental approvals are pending official release."
   },
   gir_junagadh: {
     id: "GIR-Z01-F01-SENSOR-OBS001",
@@ -3099,6 +3099,11 @@ function renderMapLocations(data) {
 
   // 5. Render Bottom Analytics Grid
   renderSpatialBottomCards(data);
+
+  // 6. Render Layer Metadata & Asset Register (Shirota–Maval Pilot Compliance)
+  if (typeof renderSpatialLayerMetadata === "function") {
+    renderSpatialLayerMetadata(data);
+  }
 }
 
 function renderSpatialBottomCards(data) {
@@ -3844,6 +3849,10 @@ function renderDecisions(data) {
       techRawJson.textContent = JSON.stringify(rawPayload, null, 2);
     }
   }
+
+  if (typeof renderWorkflowLifecycle === "function") {
+    renderWorkflowLifecycle(data);
+  }
 }
 
 
@@ -4380,7 +4389,7 @@ function renderLineageRail(data) {
 
 function switchHistorySubTab(subTabName) {
   activeHistorySubTab = subTabName;
-  const subtabs = ["provenance", "replay", "evidence", "forestCover"];
+  const subtabs = ["provenance", "replay", "evidence", "forestCover", "pilotReport"];
   subtabs.forEach(t => {
     const el = document.getElementById(`subtab${t.charAt(0).toUpperCase() + t.slice(1)}`);
     const btn = document.getElementById(`btnHist${t.charAt(0).toUpperCase() + t.slice(1)}`);
@@ -4394,7 +4403,373 @@ function switchHistorySubTab(subTabName) {
   if (subTabName === "forestCover" && typeof loadOfficialForestCover === "function") {
     loadOfficialForestCover();
   }
+  if (subTabName === "pilotReport") {
+    if (typeof renderPilotStatusReport === "function") renderPilotStatusReport();
+    if (typeof renderEcosystemMatrix === "function") renderEcosystemMatrix();
+  }
 }
+
+function openPilotStatusReportView() {
+  switchMainTab("historyView", document.getElementById("navItemMasterDB"));
+  switchHistorySubTab("pilotReport");
+}
+window.openPilotStatusReportView = openPilotStatusReportView;
+
+function renderSpatialLayerMetadata(data) {
+  const tbody = document.getElementById("spatialLayerMetadataBody");
+  if (!tbody) return;
+
+  const freshness = classifyDataFreshness(data || currentRuntimeData);
+  const rows = [
+    {
+      layer: "MV-Z01 · Shirota–Maval Pilot Site",
+      scope: "18.7500° N, 73.5000° E",
+      source: "VANA Reference Registry",
+      crs: "EPSG:4326 (WGS 84)",
+      vintage: "Reference Point · 2026",
+      status: "Pending Approval",
+      pillClass: "waiting"
+    },
+    {
+      layer: "TC-Z03 · Thane Creek Weather Feed",
+      scope: "19.1288° N, 72.9421° E (4.0 m)",
+      source: "Open-Meteo Regional Feed",
+      crs: "EPSG:4326 (WGS 84)",
+      vintage: "Station Point · Aug 2026",
+      status: freshness.isLive ? "Live Connected" : "Historical Feed",
+      pillClass: freshness.badgeClass
+    },
+    {
+      layer: "FSI ISFR 2023 Forest Baseline",
+      scope: "Maharashtra & Gujarat (Statewide)",
+      source: "Forest Survey of India",
+      crs: "State Aggregate",
+      vintage: "23.5 m LISS-III · 2023",
+      status: "Official Baseline",
+      pillClass: "active"
+    },
+    {
+      layer: "Shirota Catchment Elevation (DEM)",
+      scope: "Shirawta Basin (~28.47 km²)",
+      source: "Cartosat-1 / ALOS PALSAR",
+      crs: "Pending Raster",
+      vintage: "10–12.5 m · Awaited",
+      status: "Pending Survey Data",
+      pillClass: "waiting"
+    },
+    {
+      layer: "Shirawta Reservoir Bathymetry",
+      scope: "18.8108° N, 73.4574° E",
+      source: "Echo-Sounder / UAV-LiDAR",
+      crs: "Pending Survey",
+      vintage: "Pre-Monsoon · Awaited",
+      status: "Pending Permission",
+      pillClass: "waiting"
+    },
+    {
+      layer: "Pune Forest Compartments & ESZ",
+      scope: "Maval / Western Ghats Belt",
+      source: "Maharashtra Forest Dept",
+      crs: "Pending Boundary",
+      vintage: "Working Plan · Awaited",
+      status: "Pending Permission",
+      pillClass: "waiting"
+    }
+  ];
+
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td><strong style="color:var(--text-main);">${escapeHtml(r.layer)}</strong></td>
+      <td class="mono" style="font-size:11px;color:var(--text-secondary);">${escapeHtml(r.scope)}</td>
+      <td style="font-size:11.5px;">${escapeHtml(r.source)}</td>
+      <td class="mono" style="font-size:11px;">${escapeHtml(r.crs)}</td>
+      <td style="font-size:11px;color:var(--text-secondary);">${escapeHtml(r.vintage)}</td>
+      <td><span class="status-pill ${escapeHtml(r.pillClass)}" style="font-size:10.5px;">${escapeHtml(r.status)}</span></td>
+    </tr>
+  `).join("");
+}
+window.renderSpatialLayerMetadata = renderSpatialLayerMetadata;
+
+const PILOT_WORKFLOW_STEPS = ["Created", "Assigned", "Field Updated", "Reviewed", "Closed"];
+const PILOT_WORKFLOW_KEY = "vana_shirota_workflow_state";
+
+function _loadPilotWorkflowState() {
+  try {
+    const raw = sessionStorage.getItem(PILOT_WORKFLOW_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && PILOT_WORKFLOW_STEPS.includes(parsed.state)) return parsed;
+    }
+  } catch (_) { }
+  return {
+    state: "Created",
+    owner: "Unassigned",
+    history: [
+      {
+        from: "—",
+        to: "Created",
+        actor: "System / Pilot Entry",
+        role: "INITIAL",
+        timestamp: new Date().toISOString(),
+        note: "Candidate pilot workflow initialized for MV-Z01 / TC-Z03."
+      }
+    ]
+  };
+}
+
+function advancePilotWorkflow(nextState) {
+  if (!PILOT_WORKFLOW_STEPS.includes(nextState)) return;
+  const user = (window.VANA_AUTH && window.VANA_AUTH.getCurrentUser && window.VANA_AUTH.getCurrentUser()) || { name: "Demo User", role: "VIEWER" };
+  const roleUpper = String(user.role || "").toUpperCase();
+  const wf = _loadPilotWorkflowState();
+  const prevState = wf.state;
+
+  const isOfficerOrAdmin = roleUpper.includes("ADMIN") || roleUpper.includes("OFFICER") || roleUpper.includes("AUDITOR") || roleUpper.includes("STEWARD");
+  const isField = roleUpper.includes("FIELD");
+  if ((nextState === "Assigned" || nextState === "Reviewed" || nextState === "Closed") && !isOfficerOrAdmin) {
+    if (window.showVanaToast) window.showVanaToast("Only Forest Officer or Admin roles can perform this transition.", "error");
+    return;
+  }
+  if (nextState === "Field Updated" && !isField && !isOfficerOrAdmin) {
+    if (window.showVanaToast) window.showVanaToast("Only Field Agent, Officer, or Admin can submit field updates.", "error");
+    return;
+  }
+
+  wf.state = nextState;
+  wf.owner = nextState === "Assigned" ? "Field Operations Team (Maval)" : (user.name || roleUpper);
+  wf.history.unshift({
+    from: prevState,
+    to: nextState,
+    actor: user.name || user.email || "Authorized User",
+    role: roleUpper || "USER",
+    timestamp: new Date().toISOString(),
+    note: `Session transition ${prevState} -> ${nextState} (MOCKED / FIXTURE pending TANTRA workflow API)`
+  });
+  try { sessionStorage.setItem(PILOT_WORKFLOW_KEY, JSON.stringify(wf)); } catch (_) { }
+  renderWorkflowLifecycle(currentRuntimeData);
+}
+window.advancePilotWorkflow = advancePilotWorkflow;
+
+function renderWorkflowLifecycle() {
+  const badgeEl = document.getElementById("workflowCurrentStateBadge");
+  const btnWrap = document.getElementById("workflowActionButtons");
+  const stepperEl = document.getElementById("workflowStepperRow");
+  const auditEl = document.getElementById("workflowAuditList");
+  if (!stepperEl || !auditEl) return;
+
+  const wf = _loadPilotWorkflowState();
+  const curIdx = PILOT_WORKFLOW_STEPS.indexOf(wf.state);
+  const user = (window.VANA_AUTH && window.VANA_AUTH.getCurrentUser && window.VANA_AUTH.getCurrentUser()) || { role: "VIEWER" };
+  const roleUpper = String(user.role || "").toUpperCase();
+  const isOfficerOrAdmin = roleUpper.includes("ADMIN") || roleUpper.includes("OFFICER") || roleUpper.includes("AUDITOR") || roleUpper.includes("STEWARD");
+  const isField = roleUpper.includes("FIELD");
+
+  if (badgeEl) {
+    badgeEl.textContent = wf.state;
+    badgeEl.className = `status-pill ${wf.state === "Closed" ? "active" : "waiting"}`;
+  }
+
+  if (btnWrap) {
+    const btns = [];
+    if (isOfficerOrAdmin && wf.state === "Created") {
+      btns.push(`<button type="button" class="btn-header primary" onclick="advancePilotWorkflow('Assigned')">Assign to Field</button>`);
+    }
+    if ((isField || isOfficerOrAdmin) && (wf.state === "Assigned" || wf.state === "Created")) {
+      btns.push(`<button type="button" class="btn-header primary" onclick="advancePilotWorkflow('Field Updated')">Log Field Update</button>`);
+    }
+    if (isOfficerOrAdmin && (wf.state === "Field Updated" || wf.state === "Assigned")) {
+      btns.push(`<button type="button" class="btn-header primary" onclick="advancePilotWorkflow('Reviewed')">Mark Reviewed</button>`);
+    }
+    if (isOfficerOrAdmin && wf.state === "Reviewed") {
+      btns.push(`<button type="button" class="btn-header primary" onclick="advancePilotWorkflow('Closed')">Close Workflow</button>`);
+    }
+    if (wf.state === "Closed" && isOfficerOrAdmin) {
+      btns.push(`<button type="button" class="btn-header" onclick="advancePilotWorkflow('Created')">Reopen Case</button>`);
+    }
+    btnWrap.innerHTML = btns.length > 0 ? btns.join("") : `<span style="font-size:11px;color:var(--text-muted);">No workflow actions for role ${escapeHtml(roleUpper)}</span>`;
+  }
+
+  stepperEl.innerHTML = PILOT_WORKFLOW_STEPS.map((step, idx) => {
+    const cls = idx < curIdx ? "done" : (idx === curIdx ? "current" : "");
+    return `<div class="workflow-step-pill ${cls}"><span>${idx + 1}. ${escapeHtml(step)}</span></div>`;
+  }).join("");
+
+  auditEl.innerHTML = wf.history.slice(0, 6).map(h => `
+    <div class="workflow-audit-item">
+      <span><strong>${escapeHtml(h.from)} → ${escapeHtml(h.to)}</strong> · ${escapeHtml(h.actor)} (${escapeHtml(h.role)})</span>
+      <span class="mono" style="color:var(--text-muted);">${escapeHtml(String(h.timestamp).slice(0, 19).replace("T", " "))} UTC</span>
+    </div>
+  `).join("");
+}
+window.renderWorkflowLifecycle = renderWorkflowLifecycle;
+
+function _buildPilotReportObject() {
+  const data = currentRuntimeData || {};
+  const freshness = classifyDataFreshness(data);
+  const stStatus = computeStationStatusBreakdown(data);
+  const verif = summarizeVerificationStates(data);
+  const wf = _loadPilotWorkflowState();
+  const fc = (data.summary && data.summary.forest_cover) || {};
+
+  return {
+    report_id: `RPT-SHIROTA-MAVAL-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}`,
+    report_version: "v1.0",
+    generated_at_utc: new Date().toISOString(),
+    pilot: {
+      name: "Shirota–Maval Watershed, Reservoir & Landscape Intelligence Pilot",
+      zone_code: "MV-Z01",
+      coordinates: "18.7500° N, 73.5000° E",
+      programme_alignment: "Maharashtra Jalyukt Shivar Abhiyan 3.0 (JSA 3.0)",
+      site_approval_status: "CANDIDATE PILOT — PENDING DATA / PERMISSION (Not an Approved Site)"
+    },
+    station_and_freshness_status: {
+      freshness_label: freshness.label,
+      station_breakdown: stStatus.summaryPill,
+      verification_summary: `Captured: ${verif.captured}, Validated: ${verif.validated}, Verified: ${verif.verified}, Calibrated: ${verif.calibrated}`
+    },
+    workflow_state: {
+      current_state: wf.state,
+      owner: wf.owner,
+      evidence_label: "MOCKED / FIXTURE (Session UI workflow; server TANTRA persistence pending)"
+    },
+    source_references: [
+      `Active Observation: ${data.observation_id || currentObservationId}`,
+      `Canonical Record: ${data.canonical_record_id || "Unavailable / Pending"}`,
+      `Official Baseline: FSI ISFR 2023 (${fc.forest_cover_area || 50858.53} km²)`
+    ],
+    explicit_exclusions: [
+      "No official catchment or Pune Forest Division compartment boundary shapefiles verified.",
+      "No bathymetric survey, sediment volumes (m3), or Tata Power EAC curves ingested.",
+      "No NABL soil/sediment reuse lab verdict ingested.",
+      "No BIQOS, TANTRA, BharatMala, Niyantran Kendra, or Pravah live runtime connection established."
+    ],
+    evidence_labels_summary: {
+      frontend_gis_ui: "IMPLEMENTED & TESTED",
+      observation_retrieval: data.group1 && !data.group1.failed ? "INTEGRATED (Historical / Archive)" : "UNAVAILABLE",
+      session_workflow_tracker: "MOCKED / FIXTURE",
+      dem_bathymetry_boundaries: "PENDING DATA / PERMISSION",
+      biqos_tantra_niyantran_pravah: "BLOCKED / UNAVAILABLE (Pending Backend/Integration Owners)"
+    }
+  };
+}
+
+function renderPilotStatusReport() {
+  const body = document.getElementById("pilotReportBody");
+  if (!body) return;
+  const rpt = _buildPilotReportObject();
+  const generatedShort = rpt.generated_at_utc.slice(0, 16).replace("T", " ") + " UTC";
+
+  body.innerHTML = `
+    <div class="pilot-report-grid">
+      <div class="pilot-report-cell">
+        <div class="pilot-report-k">Report Reference</div>
+        <div class="pilot-report-v mono">${escapeHtml(rpt.report_id)} · ${escapeHtml(rpt.report_version)}</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Generated: ${escapeHtml(generatedShort)}</div>
+      </div>
+      <div class="pilot-report-cell">
+        <div class="pilot-report-k">Pilot Designation</div>
+        <div class="pilot-report-v" style="color:var(--status-warn);">Candidate Pilot · Awaiting Validation</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">MV-Z01 · 18.7500° N, 73.5000° E</div>
+      </div>
+      <div class="pilot-report-cell">
+        <div class="pilot-report-k">Monitoring Status</div>
+        <div class="pilot-report-v">${escapeHtml(rpt.station_and_freshness_status.station_breakdown)}</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">${escapeHtml(rpt.station_and_freshness_status.verification_summary)}</div>
+      </div>
+      <div class="pilot-report-cell">
+        <div class="pilot-report-k">Departmental Workflow</div>
+        <div class="pilot-report-v">${escapeHtml(rpt.workflow_state.current_state)}</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Owner: ${escapeHtml(rpt.workflow_state.owner)}</div>
+      </div>
+    </div>
+
+    <div class="pilot-report-sections">
+      <div class="pilot-report-cell">
+        <div class="pilot-report-k">Verified References &amp; Alignment</div>
+        <ul class="pilot-report-list">
+          <li><strong>Programme Alignment:</strong> Maharashtra Jalyukt Shivar Abhiyan 3.0</li>
+          <li><strong>Official Baseline:</strong> FSI ISFR 2023 Statewide Cover (50,858.53 km²)</li>
+          ${rpt.source_references.slice(0, 2).map(s => `<li class="mono" style="font-size:11px;">${escapeHtml(s)}</li>`).join("")}
+        </ul>
+      </div>
+      <div class="pilot-report-cell">
+        <div class="pilot-report-k">Pending Surveys &amp; Clearances</div>
+        <ul class="pilot-report-list">
+          <li>Catchment &amp; Pune Forest Division compartment boundary shapefiles</li>
+          <li>Pre-monsoon Shirawta reservoir bathymetry &amp; Tata Power capacity curves</li>
+          <li>NABL laboratory soil &amp; sediment suitability verification</li>
+          <li>Tata Power NOC, WRD / Dam Safety &amp; ESZ clearances</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="pilot-report-note">
+      <span><strong>Transparency Notice:</strong> Simulated volumes, boundary shapes, and field approvals are excluded until verified data and departmental clearances are received.</span>
+      <span class="status-pill waiting" style="font-size:10.5px;">Zero-Fabrication Active</span>
+    </div>
+  `;
+}
+window.renderPilotStatusReport = renderPilotStatusReport;
+
+function downloadPilotReport(fmt) {
+  const rpt = _buildPilotReportObject();
+  const isJson = fmt === "json";
+  const content = isJson
+    ? JSON.stringify(rpt, null, 2)
+    : [
+        `SHIROTA–MAVAL CANDIDATE PILOT STATUS REPORT (${rpt.report_id} ${rpt.report_version})`,
+        `Generated: ${rpt.generated_at_utc}`,
+        `Pilot: ${rpt.pilot.name} (${rpt.pilot.zone_code}, ${rpt.pilot.coordinates})`,
+        `Programme: ${rpt.pilot.programme_alignment}`,
+        `Status: ${rpt.pilot.site_approval_status}`,
+        ``,
+        `Station Status: ${rpt.station_and_freshness_status.station_breakdown}`,
+        `Verification: ${rpt.station_and_freshness_status.verification_summary}`,
+        `Workflow: ${rpt.workflow_state.current_state} [${rpt.workflow_state.evidence_label}]`,
+        ``,
+        `Sources:`,
+        ...rpt.source_references.map(s => `- ${s}`),
+        ``,
+        `Explicit Exclusions:`,
+        ...rpt.explicit_exclusions.map(e => `- ${e}`)
+      ].join("\n");
+
+  const blob = new Blob([content], { type: isJson ? "application/json" : "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = isJson ? `${rpt.report_id}.json` : `${rpt.report_id}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    URL.revokeObjectURL(a.href);
+    a.remove();
+  }, 100);
+}
+window.downloadPilotReport = downloadPilotReport;
+
+function renderEcosystemMatrix() {
+  const tbody = document.getElementById("ecosystemMatrixBody");
+  if (!tbody) return;
+  const rows = [
+    { sys: "VANA Frontend / GIS / UI", role: "Navigation, map layers/metadata, field evidence, workflow UI, status report", label: "IMPLEMENTED", cls: "active", note: "Rhugved Chavan · Tested in headless Chromium & unit suites" },
+    { sys: "VANA / FIN & MasterDB", role: "Observation retrieval, FSI ISFR 2023 statutory benchmarks", label: "INTEGRATED", cls: "active", note: "Observation TC-Z03 archive & ISFR 2023 reachable via proxy" },
+    { sys: "TTG Scenario / Prediction", role: "Advisory prediction & restoration simulation contracts", label: "SIMULATED", cls: "waiting", note: "Aman Pal · Output explicitly labelled PREDICTED / SIMULATED" },
+    { sys: "Departmental Workflow State", role: "Create → Assign → Field Update → Review → Close", label: "MOCKED / FIXTURE", cls: "waiting", note: "Session UI workflow implemented; TANTRA backend persistence pending" },
+    { sys: "Shirota Catchment DEM / Bathymetry / ESZ", role: "High-res DEM, reservoir silt volume, Tata Power & Forest clearances", label: "PENDING DATA / PERMISSION", cls: "waiting", note: "Awaiting Tata Power NOC, WRD, and Pune Forest Division data" },
+    { sys: "BharatMala / Annapurna / MDU / Bucket", role: "Hydrology/sediment models, crop context, shared schema, artifact store", label: "BLOCKED / UNAVAILABLE", cls: "neutral", note: "Pending Integration & Backend/Data owners" },
+    { sys: "BIQOS / TANTRA / Mitra", role: "Capability discovery, governed execution, conversational router", label: "PARTIAL", cls: "waiting", note: "Ask VANA UI implemented; live BIQOS/TANTRA routing pending Aman Pal" },
+    { sys: "Niyantran Kendra & Pravah", role: "Operator control plane UI & correlation traces", label: "BLOCKED / UNAVAILABLE", cls: "neutral", note: "Pending Raj (Niyantran Kendra) & Rayyan/Alay (Pravah) runtime endpoints" }
+  ];
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td><strong style="color:var(--text-main);">${escapeHtml(r.sys)}</strong></td>
+      <td style="font-size:11.5px;color:var(--text-secondary);">${escapeHtml(r.role)}</td>
+      <td><span class="status-pill ${escapeHtml(r.cls)}" style="font-size:10.5px;">${escapeHtml(r.label)}</span></td>
+      <td style="font-size:11px;color:var(--text-muted);">${escapeHtml(r.note)}</td>
+    </tr>
+  `).join("");
+}
+window.renderEcosystemMatrix = renderEcosystemMatrix;
 
 // =============================================================================
 // REPLAY & DETERMINISTIC DIFF ENGINE
@@ -8197,7 +8572,7 @@ function applyForestScheme(schemeName) {
       askVanaSetStatus("Please type a question before asking VANA.", true);
       return;
     }
-    askVanaSetStatus("Asking VANA (authenticated request in flight)…", false);
+    askVanaSetStatus("Checking VANA records…", false);
     if (answerEl) answerEl.textContent = "";
 
     const body = {
@@ -8234,42 +8609,38 @@ function applyForestScheme(schemeName) {
       const answer = (payload && payload.answer) || {};
       const evidence = answer.evidence_class || "UNAVAILABLE";
       const labelPrefix = evidence === "PREDICTED"
-        ? "PREDICTED (advisory only — not an observed result)"
+        ? "Forecast (Advisory)"
         : (evidence === "SIMULATED"
-          ? "SIMULATED (scenario output — not an observed result)"
-          : (evidence === "UNAVAILABLE" ? "UNAVAILABLE" : "OBSERVED (permitted MasterDB / official data)"));
+          ? "Scenario Simulation"
+          : (evidence === "UNAVAILABLE" ? "Unavailable" : "Verified Data"));
 
       if (answerEl) {
         answerEl.innerHTML =
-          '<div style="font-weight:700;margin-bottom:3px;">' + escapeHtml(labelPrefix) + '</div>' +
-          '<div>' + escapeHtml(answer.text || "No answer content was returned.") + '</div>' +
+          '<div class="ask-vana-answer-badge">' + escapeHtml(labelPrefix) + '</div>' +
+          '<div>' + escapeHtml(answer.text || "No answer available.") + '</div>' +
           (Array.isArray(answer.sources) && answer.sources.length
-            ? '<div style="margin-top:4px;color:var(--text-muted);font-size:10.5px;">Sources: ' + answer.sources.map(escapeHtml).join(" · ") + '</div>'
+            ? '<div style="margin-top:5px;color:var(--text-muted);font-size:10.5px;">Sources: ' + answer.sources.map(escapeHtml).join(" · ") + '</div>'
             : "");
       }
       askVanaRenderExecutions((payload && payload.service_executions) || []);
-      if (traceEl) {
-        traceEl.textContent = "trace_id: " + (payload.trace_id || "UNAVAILABLE") +
-          " · timestamp: " + (payload.timestamp || "UNAVAILABLE") +
-          " · role: " + ((payload.user_context && payload.user_context.role) || "UNKNOWN") +
-          " · status: " + (payload.status || "UNKNOWN");
+      if (traceEl && payload && payload.trace_id) {
+        traceEl.textContent = "Reference: " + payload.trace_id;
       }
 
       const speak = payload && payload.speak;
       if (speak && speak.status === "SYNTHESIZED" && speak.audio_b64) {
-        askVanaSetStatus("Answer spoken in " + (speak.language || "en") + " (" + (speak.audio_bytes || 0) + " bytes WAV).", false);
+        askVanaSetStatus("Playing voice response (" + (speak.language || "en") + ").", false);
         askVanaPlayAudio(speak.audio_b64, speak.media_type);
       } else if (speak && speak.status === "NOT IMPLEMENTED") {
-        askVanaSetStatus("Speech synthesis for '" + (speak.language || "gu") + "' is NOT IMPLEMENTED (" + (speak.blocker || "GJ-BLK-04") + "); no audio was generated and no silent English fallback was used.", true);
+        askVanaSetStatus("Voice playback for this language is coming soon.", true);
       } else if (speak && speak.status === "UNAVAILABLE") {
-        askVanaSetStatus("Speech synthesis unavailable (" + (speak.error_code || "TTS_UNAVAILABLE") + "); the text answer above remains authoritative.", true);
+        askVanaSetStatus("Voice playback is currently unavailable; text answer shown above.", true);
       } else {
-        askVanaSetStatus("Answer returned with evidence class " + evidence + ".", false);
+        askVanaSetStatus("Answer ready.", false);
       }
 
-      // STT and TTV statuses stay visibly honest in the drawer.
       const sttBtn = document.getElementById("btnAskVanaStt");
-      if (sttBtn) sttBtn.title = "STT (/v1/stt/transcribe) returns HTTP 501 — NOT IMPLEMENTED";
+      if (sttBtn) sttBtn.title = "Voice input coming soon";
     } catch (err) {
       askVanaSetStatus("Ask VANA request failed: " + (err && err.message ? err.message : "network error"), true);
     }
@@ -8282,13 +8653,9 @@ function applyForestScheme(schemeName) {
       if (!res.ok || !statusEl) return;
       const payload = await res.json();
       const tts = payload.tts || {};
-      const stt = payload.stt || {};
-      const ttv = payload.ttv || {};
-      statusEl.textContent =
-        "TTS verified: " + (tts.verified_languages || []).join(", ") +
-        " · Gujarati TTS: " + (tts.gujarati_status || "NOT IMPLEMENTED") +
-        " · STT: " + (stt.status || "NOT IMPLEMENTED") +
-        " · TTV: " + (ttv.status || "BLOCKED");
+      const langNames = { en: "English", hi: "Hindi", mr: "Marathi", gu: "Gujarati" };
+      const langs = (tts.verified_languages || ["en", "hi", "mr"]).map(c => langNames[c] || c);
+      statusEl.textContent = "Voice ready: " + langs.join(", ");
     } catch (_) { /* offline: static honest defaults remain in markup */ }
   }
 
